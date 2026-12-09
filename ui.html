@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+<meta charset="utf-8">
+<title>AI Video Grader</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Kantumruy+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0d14; --panel: #111622; --panel2: #161c2b; --line: #222a3b;
+    --text: #e8ecf3; --muted: #8b95a8; --teal: #14b8a6; --orange: #f59e0b;
+    --grad: linear-gradient(90deg, #14b8a6, #f59e0b);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body { background: var(--bg); color: var(--text); overflow: hidden;
+    font-family: "Inter", "Kantumruy Pro", "Khmer UI", "Leelawadee UI", system-ui, sans-serif; font-size: 14px;
+    display: grid; grid-template-rows: 56px 1fr; user-select: none; }
+  button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; }
+
+  /* ---------- Top bar ---------- */
+  .topbar { display: flex; align-items: center; gap: 12px; padding: 0 18px;
+    border-bottom: 1px solid var(--line); background: #0c1019; }
+  .logo { width: 32px; height: 32px; border-radius: 9px; background: var(--grad);
+    display: grid; place-items: center; font-size: 16px; }
+  .brand { font-weight: 700; font-size: 15px; }
+  .ver { font-size: 11px; color: #5eead4; border: 1px solid rgba(20,184,166,.35);
+    padding: 2px 8px; border-radius: 99px; }
+  .spacer { flex: 1; }
+  .icon-btn { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 10px;
+    color: var(--muted); transition: .15s; }
+  .icon-btn:hover { background: var(--panel2); color: var(--text); }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: #ef4444; }
+  .dot.ok { background: #22c55e; }
+
+  /* ---------- Layout ---------- */
+  .main { display: grid; grid-template-columns: 1fr 360px; min-height: 0; }
+  .stage { display: flex; flex-direction: column; padding: 18px; gap: 14px; min-width: 0; min-height: 0; }
+  .sidebar { border-left: 1px solid var(--line); background: var(--panel);
+    display: flex; flex-direction: column; min-height: 0; }
+  .side-scroll { flex: 1; overflow-y: auto; padding: 18px; }
+  .side-foot { padding: 16px 18px; border-top: 1px solid var(--line); display: grid; gap: 10px; }
+
+  /* ---------- Viewer ---------- */
+  .viewer { flex: 1; min-height: 0; border-radius: 16px; background: #05070b;
+    border: 1px solid var(--line); position: relative; overflow: hidden;
+    display: grid; place-items: center; }
+  .drop { text-align: center; cursor: pointer; padding: 40px; border-radius: 16px;
+    border: 2px dashed #2a3347; transition: .2s; width: min(440px, 80%); }
+  .drop:hover { border-color: var(--teal); background: rgba(20,184,166,.05); }
+  .drop .big { font-size: 44px; margin-bottom: 12px; }
+  .drop h2 { font-size: 18px; margin-bottom: 6px; }
+  .drop p { color: var(--muted); font-size: 13px; }
+
+  .compare { position: absolute; inset: 0; display: none; }
+  .compare img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+  .compare .after { clip-path: inset(0 0 0 var(--pos, 50%)); }
+  .compare .handle { position: absolute; top: 0; bottom: 0; left: var(--pos, 50%); width: 2px;
+    background: #fff; transform: translateX(-1px); pointer-events: none; box-shadow: 0 0 12px rgba(0,0,0,.6); }
+  .compare .handle::after { content: "";
+    background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 6l-6 6 6 6M15 6l6 6-6 6'/%3E%3C/svg%3E") center/20px no-repeat; position: absolute; top: 50%; left: 50%;
+    transform: translate(-50%,-50%); width: 36px; height: 36px; border-radius: 50%;
+    }
+  .compare input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: ew-resize; }
+  .tag { position: absolute; top: 14px; padding: 4px 10px; border-radius: 8px; font-size: 12px;
+    font-weight: 600; background: rgba(0,0,0,.6); backdrop-filter: blur(6px); }
+  .tag.l { left: 14px; } .tag.r { right: 14px; }
+  .single { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; display: none; }
+
+  /* ---------- Info bar ---------- */
+  .infobar { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 12px;
+    background: var(--panel); border: 1px solid var(--line); min-height: 52px; }
+  .infobar .name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .infobar .meta { color: var(--muted); font-size: 12px; white-space: nowrap; }
+  .infobar .explain { color: #a7f3d0; font-size: 13px; flex: 1; overflow: hidden;
+    text-overflow: ellipsis; white-space: nowrap; }
+  .ghost { padding: 7px 12px; border-radius: 9px; border: 1px solid var(--line); color: var(--muted);
+    white-space: nowrap; transition: .15s; }
+  .ghost:hover { color: var(--text); border-color: #3a4560; }
+
+  /* ---------- Sidebar ---------- */
+  .label { font-size: 13px; font-weight: 600; color: var(--muted);
+    margin: 4px 0 10px; display: flex; justify-content: space-between; }
+  .label span:last-child { color: var(--text); }
+  .styles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 22px; }
+  .card { border-radius: 12px; overflow: hidden; border: 2px solid transparent; background: var(--panel2);
+    text-align: left; transition: .15s; }
+  .card:hover { transform: translateY(-2px); border-color: #2f3a52; }
+  .card.active { border-color: var(--teal); box-shadow: 0 0 0 3px rgba(20,184,166,.18); }
+  .card .sw { height: 54px; display: grid; place-items: center; font-size: 22px; }
+  .card .nm { padding: 8px 10px; font-size: 12.5px; font-weight: 600; }
+
+  input[type=range].slider { -webkit-appearance: none; appearance: none; width: 100%; height: 6px;
+    border-radius: 99px; background: linear-gradient(90deg, var(--teal) var(--v,60%), #283044 var(--v,60%));
+    outline: none; margin-bottom: 22px; }
+  input[type=range].slider::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px;
+    border-radius: 50%; background: #fff; border: 3px solid var(--teal); cursor: pointer; }
+  .text { width: 100%; padding: 11px 12px; border-radius: 10px; background: #0c111b;
+    border: 1px solid var(--line); color: var(--text); font: inherit; outline: none; resize: none; }
+  .text:focus { border-color: var(--teal); }
+
+  .primary { height: 48px; border-radius: 12px; background: var(--grad); color: #071016;
+    font-weight: 700; font-size: 15px; transition: .15s; }
+  .primary:hover { filter: brightness(1.1); }
+  .secondary { height: 44px; border-radius: 12px; background: var(--panel2); border: 1px solid var(--line);
+    font-weight: 600; transition: .15s; }
+  .secondary:hover:not(:disabled) { border-color: var(--teal); }
+  button:disabled { opacity: .35; cursor: not-allowed; filter: none !important; }
+
+  /* ---------- Overlay / modal / toast ---------- */
+  .overlay { position: fixed; inset: 0; background: rgba(5,7,11,.72); backdrop-filter: blur(4px);
+    display: none; place-items: center; z-index: 50; }
+  .overlay.show { display: grid; }
+  .busy { text-align: center; }
+  .spinner { width: 46px; height: 46px; border-radius: 50%; margin: 0 auto 16px;
+    border: 4px solid #283044; border-top-color: var(--teal); animation: spin 0.9s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .busy p { color: var(--muted); }
+  .modal { width: 420px; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 22px; }
+  .modal h3 { margin-bottom: 6px; } .modal p { color: var(--muted); font-size: 13px; margin-bottom: 14px; }
+  .modal .row { display: flex; gap: 10px; justify-content: flex-end; margin-top: 16px; }
+  .modal .row button { padding: 10px 18px; height: auto; }
+  .toast { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%) translateY(20px);
+    background: #1b2333; border: 1px solid var(--line); padding: 12px 18px; border-radius: 12px;
+    opacity: 0; transition: .25s; z-index: 60; max-width: 70%; pointer-events: none; }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  .toast.err { border-color: #7f1d1d; background: #2a1215; }
+  ::-webkit-scrollbar { width: 8px; } ::-webkit-scrollbar-thumb { background: #283044; border-radius: 9px; }
+</style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="logo">🎬</div>
+    <div class="brand">AI Video Grader</div>
+    <div class="ver" id="ver">v—</div>
+    <div class="spacer"></div>
+    <button class="icon-btn" onclick="openSettings()"><span class="dot" id="keyDot"></span>⚙️ ការកំណត់</button>
+  </header>
+
+  <div class="main">
+    <section class="stage">
+      <div class="viewer" id="viewer">
+        <div class="drop" id="drop" onclick="pickVideo()">
+          <div class="big">🎞️</div>
+          <h2>ចុចទីនេះដើម្បីជ្រើស video</h2>
+          <p>MP4 · MOV · MKV · AVI · WEBM</p>
+        </div>
+        <img class="single" id="single">
+        <div class="compare" id="compare">
+          <img id="imgBefore"><img class="after" id="imgAfter">
+          <div class="handle"></div>
+          <span class="tag l">មុន</span><span class="tag r">ក្រោយ</span>
+          <input type="range" min="0" max="100" value="50" oninput="setPos(this.value)">
+        </div>
+      </div>
+      <div class="infobar">
+        <div style="min-width:0;max-width:40%">
+          <div class="name" id="fname">មិនទាន់មាន video</div>
+          <div class="meta" id="fmeta">ជ្រើស video ដើម្បីចាប់ផ្តើម</div>
+        </div>
+        <div class="explain" id="explain"></div>
+        <button class="ghost" onclick="pickVideo()">📂 ប្តូរ video</button>
+      </div>
+    </section>
+
+    <aside class="sidebar">
+      <div class="side-scroll">
+        <div class="label"><span>ស្ទីលពណ៌</span></div>
+        <div class="styles" id="styles"></div>
+
+        <div class="label"><span>កម្រិតខ្លាំង</span><span id="intVal">60%</span></div>
+        <input type="range" class="slider" id="intensity" min="0" max="100" step="5" value="60"
+               oninput="setIntensity(this.value)">
+
+        <div class="label"><span>ចំណាំបន្ថែម</span><span style="color:var(--muted)">មិនចាំបាច់</span></div>
+        <textarea class="text" id="note" rows="2" placeholder="ឧ. កុំឲ្យស្បែកមនុស្សលឿងពេក"></textarea>
+      </div>
+      <div class="side-foot">
+        <button class="primary" id="btnGrade" onclick="grade()">✨ កែពណ៌</button>
+        <button class="secondary" id="btnExport" onclick="exportVideo()" disabled>💾 Export video</button>
+      </div>
+    </aside>
+  </div>
+
+  <div class="overlay" id="busy"><div class="busy"><div class="spinner"></div><h3 id="busyTitle">កំពុងដំណើរការ…</h3><p id="busyMsg"></p></div></div>
+
+  <div class="overlay" id="settings"><div class="modal">
+    <h3>⚙️ ការកំណត់</h3>
+    <p>Claude API key — រក្សាទុកតែលើកុំព្យូទ័រនេះប៉ុណ្ណោះ។ បង្កើតបាននៅ console.anthropic.com</p>
+    <input class="text" id="keyInput" type="password" placeholder="sk-ant-...">
+    <div class="row">
+      <button class="secondary" onclick="closeSettings()">បោះបង់</button>
+      <button class="primary" onclick="saveKey()">រក្សាទុក</button>
+    </div>
+  </div></div>
+
+  <div class="toast" id="toast"></div>
+
+<script>
+const S = { preset: "Cinematic", video: null, chain: null, hasKey: false };
+const $ = id => document.getElementById(id);
+
+function toast(msg, err) {
+  const t = $("toast"); t.textContent = msg; t.className = "toast show" + (err ? " err" : "");
+  clearTimeout(t._h); t._h = setTimeout(() => t.className = "toast" + (err ? " err" : ""), err ? 6000 : 3500);
+}
+function busy(on, title, msg) {
+  $("busy").classList.toggle("show", on);
+  if (title) $("busyTitle").textContent = title; $("busyMsg").textContent = msg || "";
+}
+function errMsg(e) { return (e && (e.message || e.toString())) || "មាន error"; }
+function setPos(v) { $("compare").style.setProperty("--pos", v + "%"); }
+function setIntensity(v) { $("intVal").textContent = v + "%"; $("intensity").style.setProperty("--v", v + "%"); }
+
+function renderStyles(presets) {
+  $("styles").innerHTML = presets.map(p => `
+    <button class="card ${p.name === S.preset ? "active" : ""}" data-n="${p.name}">
+      <div class="sw" style="background:linear-gradient(135deg,${p.colors.join(",")})">${p.icon}</div>
+      <div class="nm">${p.name}</div>
+    </button>`).join("");
+  document.querySelectorAll(".card").forEach(c => c.onclick = () => {
+    S.preset = c.dataset.n;
+    document.querySelectorAll(".card").forEach(x => x.classList.toggle("active", x === c));
+  });
+}
+function setKeyState(has) { S.hasKey = has; $("keyDot").classList.toggle("ok", has); }
+
+function showSingle(src) {
+  $("drop").style.display = "none"; $("compare").style.display = "none";
+  $("single").src = src; $("single").style.display = "block";
+}
+function showCompare(before, after) {
+  $("drop").style.display = "none"; $("single").style.display = "none";
+  $("imgBefore").src = before; $("imgAfter").src = after;
+  $("compare").style.display = "block"; setPos(50);
+  document.querySelector("#compare input").value = 50;
+}
+
+async function pickVideo() {
+  try {
+    const v = await pywebview.api.pick_video();
+    if (!v) return;
+    S.video = v; S.chain = null; $("btnExport").disabled = true; $("explain").textContent = "";
+    $("fname").textContent = v.name; $("fmeta").textContent = v.meta;
+    showSingle(v.thumb);
+  } catch (e) { toast(errMsg(e), true); }
+}
+
+async function grade() {
+  if (!S.video) return pickVideo();
+  if (!S.hasKey) { openSettings(); return toast("សូមដាក់ Claude API key ជាមុនសិន", true); }
+  busy(true, "Claude កំពុងវិភាគពណ៌…", S.preset + " · " + $("intensity").value + "%");
+  try {
+    const r = await pywebview.api.grade(S.preset, +$("intensity").value, $("note").value);
+    S.chain = r.chain; showCompare(r.before, r.after);
+    $("explain").textContent = "💡 " + r.explanation; $("explain").title = r.explanation;
+    $("btnExport").disabled = false; toast("✅ រួចរាល់ — អូសរូបដើម្បីប្រៀបធៀប");
+  } catch (e) { toast(errMsg(e), true); }
+  busy(false);
+}
+
+async function exportVideo() {
+  busy(true, "កំពុង Export video…", "អាចយូរបន្តិច អាស្រ័យលើប្រវែង video");
+  try {
+    const out = await pywebview.api.export_video(S.chain);
+    if (out) toast("✅ រក្សាទុករួច៖ " + out);
+  } catch (e) { toast(errMsg(e), true); }
+  busy(false);
+}
+
+function openSettings() { $("settings").classList.add("show"); $("keyInput").focus(); }
+function closeSettings() { $("settings").classList.remove("show"); }
+async function saveKey() {
+  const k = $("keyInput").value.trim();
+  if (!k) return toast("សូមដាក់ API key", true);
+  await pywebview.api.save_key(k); setKeyState(true); closeSettings(); toast("✅ រក្សាទុក API key រួច");
+}
+
+async function init() {
+  const st = await pywebview.api.get_state();
+  $("ver").textContent = "v" + st.version;
+  renderStyles(st.presets); setKeyState(st.has_key); setIntensity(60);
+  if (st.key) $("keyInput").value = st.key;
+  if (!st.has_key) openSettings();
+}
+window.addEventListener("pywebviewready", init);
+</script>
+</body>
+</html>
