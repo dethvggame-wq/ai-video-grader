@@ -13,10 +13,10 @@ def q(s):  # PowerShell single-quote
     return "'" + s.replace("'", "''") + "'"
 
 
-for folder_expr in ("[Environment]::GetFolderPath('Desktop')",
-                    "[Environment]::GetFolderPath('Programs')"):
+for folder in ("Desktop", "Programs"):
     script = (
-        f"$p = Join-Path {folder_expr} 'AI Video Grader.lnk';"
+        f"$d = [Environment]::GetFolderPath('{folder}');"
+        "$p = Join-Path $d 'AI Video Grader.lnk';"
         "$s = (New-Object -ComObject WScript.Shell).CreateShortcut($p);"
         f"$s.TargetPath = {q(pythonw)};"
         f"$s.Arguments = {q(chr(34) + app + chr(34))};"
