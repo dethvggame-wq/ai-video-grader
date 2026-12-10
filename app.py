@@ -170,6 +170,12 @@ class Api:
         path, vig = grader.make_lut(chain)
         return {"lut": "data:image/png;base64," + _b64file(path), "n": 64, "vignette": vig}
 
+    def make_proxy(self):
+        """បង្កើត video preview ដែល browser ចាក់បាន (HDR → SDR, HEVC → H.264)"""
+        if not VIDEO:
+            return None
+        return videoserver.serve(grader.make_proxy(VIDEO["path"]))
+
     def get_font(self, family):
         files = fonts.get(family)
         if not files["400"]:

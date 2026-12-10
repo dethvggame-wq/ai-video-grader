@@ -955,10 +955,13 @@ function drawStage() {
   if (!isStage() || !S.video) return;
   if (!view.w) sizeStage();
   sctx.clearRect(0, 0, view.w, view.h);
-  const live = S.playing && S.useVid && vid.readyState >= 2;
-  let src = live ? vid : S.frameImg;
-  if (live && lgActive()) { try { src = lgDraw(vid, view.w, view.h); } catch (e) { console.log("live grade off", e); LG.ok = false; LG.ready = false; } }
-  $("liveTag").classList.toggle("show", live && hasColor() && !lgActive());
+  const live = S.canPlay && vid.readyState >= 2 && (S.playing ? S.useVid : S.vidReady);
+  const graded = live && hasColor() && lgActive();
+  let src = live && (!hasColor() || graded) ? vid : S.frameImg;
+  if (graded) { try { src = lgDraw(vid, view.w, view.h); } catch (e) { console.log("live grade off", e); LG.ok = false; LG.ready = false; src = S.frameImg || vid; } }
+  const spatial = +S.adj.sharpen > 0 || +S.adj.grain > 0;
+  $("liveTag").textContent = live && hasColor() && !graded && S.playing ? "▶ ពណ៌ពេញលេញបង្ហាញពេលផ្អាក" : "ℹ️ Sharpen / Grain មាននៅក្នុង video ដែល export";
+  $("liveTag").classList.toggle("show", (live && hasColor() && !graded && S.playing) || (live && graded && spatial));
   if (src) sctx.drawImage(src, 0, 0, view.w, view.h); else { sctx.fillStyle = "#000"; sctx.fillRect(0, 0, view.w, view.h); }
   const bb = TextFX.drawBlurPreview(sctx, view.w, view.h, S.layers, S.T, src, live ? "v" + vid.currentTime.toFixed(3) : undefined);
   bounds = Object.assign(bb, TextFX.drawAll(sctx, view.w, view.h, S.layers, S.T));
@@ -1091,9 +1094,12 @@ window.addEventListener("mouseup", () => {
   renderLayers(); syncEditor(); if (moved) fetchFrame(); else selectLayer(S.sel); scheduleCommit();
 });
 let _ft;
-function onScrub(v) { if (S.playing) togglePlay(); setT(v / 1000 * S.info.duration); drawStage(); clearTimeout(_ft); _ft = setTimeout(fetchFrame, 150); }
+function onScrub(v) { if (S.playing) togglePlay(); setT(v / 1000 * S.info.duration); if (S.canPlay) seekVid(S.T); drawStage(); clearTimeout(_ft); _ft = setTimeout(fetchFrame, 150); }
 async function fetchFrame() {
-  if (!S.video) return; lgUpdate(); const my = ++S.fseq; $("rendering").classList.add("show");
+  if (!S.video) return; lgUpdate();
+  // frame ពី video + GPU (ដូចពេលចាក់)
+  if (seekVid(S.T) && (!hasColor() || lgActive())) return;
+  const my = ++S.fseq; $("rendering").classList.add("show");
   try {
     const src = await pywebview.api.frame_at(S.T, S.preset, +$("intensity").value, S.auto, S.adj);
     if (my !== S.fseq) return;
@@ -1152,7 +1158,7 @@ async function lgUpdate() {
     const gl = LG.gl; gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_3D, LG.texLut);
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
     gl.texImage3D(gl.TEXTURE_3D, 0, gl.RGBA8, r.n, r.n, r.n, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(px.buffer));
-    LG.n = r.n; LG.vig = r.vignette || 0; LG.key = key; LG.ready = true;
+    LG.n = r.n; LG.vig = r.vignette || 0; LG.key = key; LG.ready = true; drawStage();
   } catch (e) { console.log("LUT failed", e); LG.ready = false; }
   finally { LG.busy = false; if (lgKey() !== LG.key && hasColor()) lgUpdate(); }
 }
@@ -1169,8 +1175,25 @@ const lgActive = () => LG.ready && hasColor() && LG.key === lgKey();
 
 let _raf, _last;
 const vid = $("vid");
-vid.addEventListener("error", () => { S.canPlay = false; });
-vid.addEventListener("loadeddata", () => { S.canPlay = true; });
+vid.addEventListener("error", () => { S.canPlay = false; if (S.video && !S.proxy) useProxy(); });
+vid.addEventListener("loadeddata", () => { S.canPlay = true; if (!S.playing) seekVid(S.T); });
+vid.addEventListener("seeked", () => { if (!S.playing) { S.vidReady = true; drawStage(); $("rendering").classList.remove("show"); } });
+async function useProxy() {           // browser ចាក់មិនបាន ឬ HDR → បង្កើត preview H.264 SDR
+  if (S.proxy) return; S.proxy = "making";
+  try {
+    busy(true, "កំពុងរៀបចំ video សម្រាប់ preview…", "ធ្វើតែម្តងសម្រាប់ video នេះ");
+    const url = await pywebview.api.make_proxy();
+    if (url) { S.proxy = url; vid.crossOrigin = "anonymous"; vid.src = url; vid.load(); }
+  } catch (e) { S.proxy = "failed"; console.log("proxy failed", e); }
+  busy(false);
+}
+let _seekT = null;
+function seekVid(t) {                  // បង្ហាញ frame ពី video ផ្ទាល់ (ដូចពេលចាក់ 100%)
+  if (!S.canPlay) return false;
+  S.vidReady = false; _seekT = t;
+  if (Math.abs(vid.currentTime - t) < 0.001 && vid.readyState >= 2) { S.vidReady = true; drawStage(); return true; }
+  $("rendering").classList.add("show"); vid.currentTime = t; return true;
+}
 function togglePlay() {
   S.playing = !S.playing; $("playBtn").textContent = S.playing ? "❚❚" : "▶";
   if (S.playing) {
@@ -1185,6 +1208,7 @@ function togglePlay() {
     _raf = requestAnimationFrame(tick);
   } else {
     cancelAnimationFrame(_raf); vid.pause(); S.useVid = false; $("liveTag").classList.remove("show");
+    if (S.canPlay) { S.T = vid.currentTime; S.vidReady = true; updateTimeUI(); }
     drawStage(); fetchFrame();
   }
 }
@@ -1207,7 +1231,9 @@ async function pickVideo() {
     const v = await pywebview.api.pick_video(); busy(false);
     if (!v) return;
     S.video = v; S.info = v.info; S.thumbs = v.thumbs || {};
-    S.canPlay = false; vid.crossOrigin = "anonymous"; vid.src = v.url || ""; if (v.url) vid.load();
+    S.canPlay = false; S.vidReady = false; S.proxy = null; LG.key = null; LG.ready = false;
+    if (v.info.hdr) useProxy();                          // HDR → preview ដូច export
+    else { vid.crossOrigin = "anonymous"; vid.src = v.url || ""; if (v.url) vid.load(); }
     S.layers.forEach(l => { l.start = Math.min(l.start, v.info.duration - 0.5); l.end = Math.min(l.end, v.info.duration); });
     $("fname").textContent = v.name; $("fmeta").textContent = v.meta;
     $("imgBefore").src = v.original; $("single").src = v.original;

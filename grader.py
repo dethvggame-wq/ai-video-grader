@@ -65,6 +65,52 @@ def get_duration(video_path):
     return float(out.stdout.strip())
 
 
+_COLOR = {}
+HDR_TRC = ("smpte2084", "arib-std-b67")
+TONEMAP = {   # HLG (ទូរស័ព្ទភាគច្រើន) បំប្លែងផ្ទាល់; HDR10/PQ ប្រើ tonemap mobius ការពារកន្លែងភ្លឺ
+    "arib-std-b67": "zscale=t=bt709:p=bt709:m=bt709:r=tv:npl=100,format=yuv420p",
+    "smpte2084": ("zscale=t=linear:npl=100,format=gbrpf32le,zscale=p=bt709,"
+                  "tonemap=tonemap=mobius:desat=0,zscale=t=bt709:m=bt709:r=tv,format=yuv420p"),
+}
+
+
+def color_info(video_path):
+    """ព័ត៌មានពណ៌របស់ video (HDR? full range? BT.709?) — cache"""
+    if video_path in _COLOR:
+        return _COLOR[video_path]
+    info = {}
+    try:
+        r = _run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries",
+                  "stream=pix_fmt,color_space,color_transfer,color_primaries,color_range",
+                  "-of", "json", video_path])
+        info = json.loads(r.stdout)["streams"][0]
+    except Exception:  # noqa: BLE001
+        pass
+    info["hdr"] = info.get("color_transfer") in HDR_TRC
+    _COLOR[video_path] = info
+    return info
+
+
+def pre_filter(video_path):
+    """filter មុនគេបង្អស់៖ បំប្លែង HDR (ទូរស័ព្ទ) → ពណ៌ធម្មតា (SDR BT.709)"""
+    ci = color_info(video_path)
+    return TONEMAP[ci["color_transfer"]] + "," if ci.get("hdr") else ""
+
+
+def out_color_flags(video_path):
+    """ចម្លង tag ពណ៌ពី video ដើម ដើម្បីកុំឲ្យ video ដែល export ភ្លឺ/ស្លេកខុសពីដើមក្នុង player ផ្សេង"""
+    ci = color_info(video_path)
+    if ci.get("hdr"):
+        return ["-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv"]
+    flags = []
+    for key, flag in (("color_space", "-colorspace"), ("color_primaries", "-color_primaries"),
+                      ("color_transfer", "-color_trc"), ("color_range", "-color_range")):
+        v = ci.get(key)
+        if v and v not in ("unknown", "reserved"):
+            flags += [flag, v]
+    return flags
+
+
 def extract_frames(video_path, count=3, width=960):
     duration = get_duration(video_path)
     folder = tempfile.mkdtemp(dir=WORK, prefix="frames_")
@@ -73,7 +119,7 @@ def extract_frames(video_path, count=3, width=960):
         t = duration * (i + 1) / (count + 1)
         p = os.path.join(folder, f"frame_{i}.jpg")
         _run(["ffmpeg", "-y", "-loglevel", "error", "-ss", f"{t:.2f}", "-i", video_path,
-              "-frames:v", "1", "-vf", f"scale={width}:-2", "-q:v", "2", p], check=True)
+              "-frames:v", "1", "-vf", f"{pre_filter(video_path)}scale={width}:-2", "-q:v", "2", p], check=True)
         paths.append(p)
     return paths
 
@@ -139,13 +185,13 @@ def apply_to_image(image_path, chain, out_path):
 
 def apply_to_video(video_path, chain, out_path):
     """Export video ពេញ (រក្សាសំឡេងដើម)"""
-    r = _run(["ffmpeg", "-y", "-loglevel", "error", "-i", video_path, "-vf", chain,
+    r = _run(["ffmpeg", "-y", "-loglevel", "error", "-i", video_path, "-vf", pre_filter(video_path) + chain,
               "-c:v", "libx264", "-preset", "veryfast", "-crf", "18", "-pix_fmt", "yuv420p",
-              "-c:a", "copy", out_path])
+              *out_color_flags(video_path), "-c:a", "copy", out_path])
     if r.returncode != 0:  # បើ copy សំឡេងមិនបាន (ឧ. ទម្រង់ចាស់) បំប្លែងជា AAC
-        r = _run(["ffmpeg", "-y", "-loglevel", "error", "-i", video_path, "-vf", chain,
+        r = _run(["ffmpeg", "-y", "-loglevel", "error", "-i", video_path, "-vf", pre_filter(video_path) + chain,
                   "-c:v", "libx264", "-preset", "veryfast", "-crf", "18",
-                  "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", out_path])
+                  "-pix_fmt", "yuv420p", *out_color_flags(video_path), "-c:a", "aac", "-b:a", "192k", out_path])
     if r.returncode != 0:
         raise RuntimeError(r.stderr[-500:])
     return out_path
@@ -168,7 +214,23 @@ def video_info(video_path):
     fps = float(num) / float(den or 1) if float(num) else 30.0
     if not 1 <= fps <= 120:
         fps = 30.0
-    return {"w": w, "h": h, "fps": round(fps, 3), "duration": get_duration(video_path)}
+    return {"w": w, "h": h, "fps": round(fps, 3), "duration": get_duration(video_path),
+            "hdr": bool(color_info(video_path).get("hdr"))}
+
+
+def make_proxy(video_path):
+    """Video សម្រាប់ preview (H.264, SDR, ≤1280px, keyframe ញឹក) — ប្រើពេល HDR ឬ browser ចាក់មិនបាន"""
+    out = os.path.join(WORK, f"proxy_{abs(hash(video_path)) % 10**10}.mp4")
+    if os.path.exists(out):
+        return out
+    vf = (pre_filter(video_path) +
+          "scale='if(gt(iw,ih),min(1280,iw),-2)':'if(gt(iw,ih),-2,min(1280,ih))',format=yuv420p")
+    r = _run(["ffmpeg", "-y", "-loglevel", "error", "-i", video_path, "-vf", vf, "-c:v", "libx264",
+              "-preset", "ultrafast", "-crf", "20", "-g", "15", "-colorspace", "bt709", "-color_primaries", "bt709",
+              "-color_trc", "bt709", "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart", out])
+    if r.returncode != 0:
+        raise RuntimeError(r.stderr[-300:])
+    return out
 
 
 def frame_at(video_path, t, width=960):
@@ -178,7 +240,7 @@ def frame_at(video_path, t, width=960):
         if os.path.exists(out):
             os.remove(out)
         _run(["ffmpeg", "-y", "-loglevel", "error", "-ss", f"{max(0, t - back):.3f}", "-i", video_path,
-              "-frames:v", "1", "-vf", f"scale={width}:-2", "-q:v", "2", out])
+              "-frames:v", "1", "-vf", f"{pre_filter(video_path)}scale={width}:-2", "-q:v", "2", out])
         if os.path.exists(out) and os.path.getsize(out) > 0:
             return out
     raise RuntimeError("មិនអាចយករូបពី video នៅពេលនេះបានទេ")
@@ -202,7 +264,7 @@ def export_full(video_path, color_chain, text_dir, fps, t0, out_path, blur_jobs=
         return apply_to_video(video_path, color_chain or "null", out_path)
     W, H = size
     inputs = ["-i", video_path]
-    fc = [f"[0:v]{color_chain or 'null'},format=yuv444p[c0]"]
+    fc = [f"[0:v]{pre_filter(video_path)}{color_chain or 'null'},format=yuv444p[c0]"]
     cur, idx = "c0", 1
     for n, j in enumerate(jobs):
         s0, s1 = float(j["start"]), float(j["end"])
@@ -221,7 +283,8 @@ def export_full(video_path, color_chain, text_dir, fps, t0, out_path, blur_jobs=
         cur = "ct"
     fc.append(f"[{cur}]format=yuv420p[v]")
     base = ["ffmpeg", "-y", "-loglevel", "error", *inputs, "-filter_complex", ";".join(fc),
-            "-map", "[v]", "-map", "0:a?", "-c:v", "libx264", "-preset", "veryfast", "-crf", "18"]
+            "-map", "[v]", "-map", "0:a?", "-c:v", "libx264", "-preset", "veryfast", "-crf", "18",
+            *out_color_flags(video_path)]
     r = _run(base + ["-c:a", "copy", out_path])
     if r.returncode != 0:
         r = _run(base + ["-c:a", "aac", "-b:a", "192k", out_path])

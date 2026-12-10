@@ -38,7 +38,9 @@ const I18N_DICT = {
   "◆ Keyframe ទី១ · ឥឡូវទាញ timeline ទៅពេលផ្សេង ហើយអូស/ប្តូរទំហំ → keyframe ថ្មីបង្កើតដោយស្វ័យប្រវត្តិ": "◆ First keyframe · now move the timeline to another time and drag/resize → a new keyframe is created automatically",
   "នៅ timeline ដើម្បីដាក់ keyframe ទីមួយ → ទាញ timeline ទៅពេលផ្សេង → អូសប្រអប់ទៅលើមុខម្តងទៀត។ Keyframe ថ្មីនឹងបង្កើតដោយស្វ័យប្រវត្តិ ហើយប្រអប់នឹងរំកិលតាមរវាងពេលទាំងនោះ។": "on the timeline to add the first keyframe → move the timeline to another time → drag the box over the face again. A new keyframe is created automatically and the box moves smoothly between them.",
   "បន្ថែម LUT (.cube)": "Add LUT (.cube)", "ដកចេញ": "Remove", "រក្សាទុករួច៖": "Saved:", "✅ រក្សាទុករួច៖": "✅ Saved:",
-  "នាទី": "min", "កំពុងគូរអក្សរ…": "Drawing text…",
+  "នាទី": "min",
+  "កំពុងរៀបចំ video សម្រាប់ preview…": "Preparing video for preview…", "ធ្វើតែម្តងសម្រាប់ video នេះ": "Only once for this video",
+  "ℹ️ Sharpen / Grain មាននៅក្នុង video ដែល export": "ℹ️ Sharpen / Grain appear in the exported video", "កំពុងគូរអក្សរ…": "Drawing text…",
   // animations
   "រអិលឡើង": "Slide up", "រអិលចុះ": "Slide down", "រអិលពីឆ្វេង": "Slide from left", "រអិលទៅឆ្វេង": "Slide left",
   "រអិលទៅស្តាំ": "Slide right", "វាយម្តងមួយតួ": "Typewriter", "លុបម្តងមួយតួ": "Untype", "Zoom តូច": "Zoom out",
