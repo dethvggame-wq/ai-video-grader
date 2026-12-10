@@ -960,8 +960,11 @@ function drawStage() {
   if (!isStage() || !S.video) return;
   if (!view.w) sizeStage();
   sctx.clearRect(0, 0, view.w, view.h);
-  const live = S.canPlay && vid.readyState >= 2 && (S.playing ? S.useVid : S.vidReady);
-  const native = live && S.playing && (!hasColor() || S.slowGrade);   // video ចាក់ដោយកុំព្យូទ័រផ្ទាល់ (រលូនបំផុត)
+  // ពេលចុច Play/Pause បន្តបង្ហាញ frame ពី video ដដែល (មិនលោតទៅរូបចាស់) → មិនញ៉ាក់
+  const live = S.canPlay && vid.readyState >= 2 && (S.playing || S.vidReady);
+  // ប្រើ pipeline តែមួយគ្រប់ពេល (canvas) → ពណ៌ និងរូបមិនលោតពេល Play/Pause
+  // (លើកលែងតែកុំព្យូទ័រ GPU ខ្សោយពេក ទើបចាក់ video ផ្ទាល់)
+  const native = live && S.playing && S.useVid && hasColor() && S.slowGrade;
   setVis(vid, native && isStage());
   if (native) {
     sctx.clearRect(0, 0, view.w, view.h);
@@ -1283,12 +1286,13 @@ function togglePlay() {
 let _vfc = null;
 function nextTick() {
   // មាន video + ពណ៌ → គូរតែពេលមាន frame ថ្មី (មិនគូរលើស 144 ដង/វិនាទី លើអេក្រង់ Hz ខ្ពស់)
-  if (S.useVid && hasColor() && vid.requestVideoFrameCallback) _vfc = vid.requestVideoFrameCallback(() => tick(performance.now()));
+  if (S.useVid && vid.requestVideoFrameCallback) _vfc = vid.requestVideoFrameCallback(() => tick(performance.now()));
   else _raf = requestAnimationFrame(tick);
 }
 function tick(now) {
   _raf = _vfc = null; if (!S.playing) return;
-  if (S.useVid) setT(vid.currentTime); else setT(S.T + (now - _last) / 1000);
+  if (S.useVid) setT(vid.currentTime);
+  else if (!S.canPlay) setT(S.T + (now - _last) / 1000);   // គ្មាន video → ចលនាអក្សរតែឯង; មាន video → រង់ចាំ video ចាប់ផ្តើម
   _last = now;
   const t0 = performance.now(); drawStage();
   if (S.useVid && hasColor() && !S.slowGrade) {        // វាស់ល្បឿន៖ បើគូរយឺតពេក → ចាក់ធម្មតា កុំឲ្យទាក់
