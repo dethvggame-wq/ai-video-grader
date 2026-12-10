@@ -301,3 +301,28 @@ def full_chain(preset_filter, intensity, auto, adj):
         base = auto
     chain = ",".join(x for x in (base, extra) if x)
     return chain or None
+
+
+# ---------------------------------------------------------------- live preview LUT
+_SPATIAL = re.compile(r"(?<![\w])(vignette|noise|unsharp)=[^,;\[]*")
+
+
+def make_lut(chain, level=8):
+    """បំប្លែងការកែពណ៌ទាំងមូលទៅជា Hald CLUT (64³ ពណ៌) សម្រាប់ preview ពេលចាក់ video (GPU)
+    ត្រឡប់ (path PNG, កម្រិត vignette)"""
+    vig = 0.0
+    for m in re.finditer(r"vignette=(?:angle=)?([^,;:\[]+)", chain or ""):
+        expr = m.group(1).strip()
+        try:
+            val = float(eval(expr, {"__builtins__": {}}, {"PI": 3.141592653589793}))  # noqa: S307 — តែលេខ/PI
+        except Exception:  # noqa: BLE001
+            val = 0.628
+        vig = max(vig, val)
+    flat = _SPATIAL.sub("null", chain or "null")
+    out = os.path.join(WORK, f"lut_{abs(hash(flat)) % 10**10}.png")
+    if not os.path.exists(out):
+        r = _run(["ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi", "-i", f"haldclutsrc=level={level}",
+                  "-vf", f"{flat},format=rgb24", "-frames:v", "1", out])
+        if r.returncode != 0:
+            raise RuntimeError(r.stderr[-300:])
+    return out, vig

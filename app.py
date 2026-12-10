@@ -160,6 +160,16 @@ class Api:
             dst = os.path.join(grader.WORK, f"ft_{next(COUNTER)}.jpg")
             return _b64(grader.apply_to_image(raw, chain, dst))
 
+    def color_lut(self, preset_id, intensity, auto, adj=None):
+        """LUT សម្រាប់កែពណ៌ពេលចាក់ video (preview លើ GPU)"""
+        if not VIDEO:
+            return None
+        chain = _chain(preset_id, intensity, auto, adj)
+        if not chain:
+            return None
+        path, vig = grader.make_lut(chain)
+        return {"lut": "data:image/png;base64," + _b64file(path), "n": 64, "vignette": vig}
+
     def get_font(self, family):
         files = fonts.get(family)
         if not files["400"]:

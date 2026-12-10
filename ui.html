@@ -251,7 +251,7 @@
           <input type="range" min="0" max="100" value="50" oninput="setPos(this.value)">
         </div>
         <canvas id="stageCanvas"></canvas>
-        <video id="vid" preload="auto" playsinline style="display:none"></video>
+        <video id="vid" preload="auto" playsinline crossorigin="anonymous" style="display:none"></video>
         <div class="live" id="liveTag">▶ ពណ៌ពេញលេញបង្ហាញពេលផ្អាក</div>
         <div class="rendering" id="rendering">⏳ កំពុងផ្ទុក…</div>
       </div>
@@ -955,7 +955,10 @@ function drawStage() {
   if (!isStage() || !S.video) return;
   if (!view.w) sizeStage();
   sctx.clearRect(0, 0, view.w, view.h);
-  const live = S.playing && S.useVid && vid.readyState >= 2, src = live ? vid : S.frameImg;
+  const live = S.playing && S.useVid && vid.readyState >= 2;
+  let src = live ? vid : S.frameImg;
+  if (live && lgActive()) { try { src = lgDraw(vid, view.w, view.h); } catch (e) { console.log("live grade off", e); LG.ok = false; LG.ready = false; } }
+  $("liveTag").classList.toggle("show", live && hasColor() && !lgActive());
   if (src) sctx.drawImage(src, 0, 0, view.w, view.h); else { sctx.fillStyle = "#000"; sctx.fillRect(0, 0, view.w, view.h); }
   const bb = TextFX.drawBlurPreview(sctx, view.w, view.h, S.layers, S.T, src, live ? "v" + vid.currentTime.toFixed(3) : undefined);
   bounds = Object.assign(bb, TextFX.drawAll(sctx, view.w, view.h, S.layers, S.T));
@@ -1090,7 +1093,7 @@ window.addEventListener("mouseup", () => {
 let _ft;
 function onScrub(v) { if (S.playing) togglePlay(); setT(v / 1000 * S.info.duration); drawStage(); clearTimeout(_ft); _ft = setTimeout(fetchFrame, 150); }
 async function fetchFrame() {
-  if (!S.video) return; const my = ++S.fseq; $("rendering").classList.add("show");
+  if (!S.video) return; lgUpdate(); const my = ++S.fseq; $("rendering").classList.add("show");
   try {
     const src = await pywebview.api.frame_at(S.T, S.preset, +$("intensity").value, S.auto, S.adj);
     if (my !== S.fseq) return;
@@ -1098,6 +1101,72 @@ async function fetchFrame() {
   } catch (e) { toast(errMsg(e), true); }
   if (my === S.fseq) $("rendering").classList.remove("show");
 }
+/* ---- កែពណ៌ពេលចាក់ video (GPU + 3D LUT) — ពណ៌ដូចពេលផ្អាក និងដូច export ---- */
+const LG = { gl: null, cv: null, prog: null, key: null, ready: false, busy: false, vig: 0, ok: true };
+function lgInit() {
+  if (LG.gl || !LG.ok) return !!LG.gl;
+  try {
+    LG.cv = document.createElement("canvas"); const gl = LG.cv.getContext("webgl2", { premultipliedAlpha: false });
+    if (!gl) { LG.ok = false; return false; }
+    const sh = (t, src) => { const x = gl.createShader(t); gl.shaderSource(x, src); gl.compileShader(x);
+      if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(x)); return x; };
+    const vs = `#version 300 es
+      in vec2 p; out vec2 uv; void main(){ uv = p * 0.5 + 0.5; uv.y = 1.0 - uv.y; gl_Position = vec4(p, 0.0, 1.0); }`;
+    const fs = `#version 300 es
+      precision highp float; precision highp sampler3D;
+      uniform sampler2D img; uniform sampler3D lut; uniform float n, vig; uniform vec2 wh;
+      in vec2 uv; out vec4 o;
+      void main(){
+        vec3 c = texture(img, uv).rgb;
+        c = texture(lut, c * ((n - 1.0) / n) + 0.5 / n).rgb;
+        if (vig > 0.0) { vec2 d = (uv - 0.5) * wh; float r = length(d) / length(wh * 0.5);
+          c *= pow(cos(min(r * vig, 1.5707)), 4.0); }
+        o = vec4(c, 1.0);
+      }`;
+    const pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, fs));
+    gl.linkProgram(pr); gl.useProgram(pr);
+    const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+    const loc = gl.getAttribLocation(pr, "p"); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+    LG.texImg = gl.createTexture(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, LG.texImg);
+    for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+    LG.texLut = gl.createTexture(); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_3D, LG.texLut);
+    for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_R, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_3D, k, v);
+    gl.uniform1i(gl.getUniformLocation(pr, "img"), 0); gl.uniform1i(gl.getUniformLocation(pr, "lut"), 1);
+    LG.uN = gl.getUniformLocation(pr, "n"); LG.uVig = gl.getUniformLocation(pr, "vig"); LG.uWH = gl.getUniformLocation(pr, "wh");
+    LG.gl = gl; LG.prog = pr; return true;
+  } catch (e) { console.log("WebGL2 unavailable", e); LG.ok = false; return false; }
+}
+function lgKey() { return JSON.stringify([S.preset, +$("intensity").value, S.auto, S.adj]); }
+async function lgUpdate() {
+  if (!S.video || !hasColor()) { LG.ready = false; LG.key = null; return; }
+  const key = lgKey(); if (key === LG.key || LG.busy || !lgInit()) return;
+  LG.busy = true;
+  try {
+    const r = await pywebview.api.color_lut(S.preset, +$("intensity").value, S.auto, S.adj);
+    if (!r) { LG.ready = false; return; }
+    const im = new Image(); im.src = r.lut; await im.decode();
+    const c = document.createElement("canvas"); c.width = im.width; c.height = im.height;
+    const cx = c.getContext("2d"); cx.drawImage(im, 0, 0);
+    const px = cx.getImageData(0, 0, c.width, c.height).data;   // Hald: index = r + g·n + b·n² = លំដាប់ 3D texture
+    const gl = LG.gl; gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_3D, LG.texLut);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+    gl.texImage3D(gl.TEXTURE_3D, 0, gl.RGBA8, r.n, r.n, r.n, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(px.buffer));
+    LG.n = r.n; LG.vig = r.vignette || 0; LG.key = key; LG.ready = true;
+  } catch (e) { console.log("LUT failed", e); LG.ready = false; }
+  finally { LG.busy = false; if (lgKey() !== LG.key && hasColor()) lgUpdate(); }
+}
+function lgDraw(src, w, h) {
+  const gl = LG.gl; if (LG.cv.width !== w || LG.cv.height !== h) { LG.cv.width = w; LG.cv.height = h; }
+  gl.viewport(0, 0, w, h);
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, LG.texImg);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, src);
+  gl.uniform1f(LG.uN, LG.n); gl.uniform1f(LG.uVig, LG.vig); gl.uniform2f(LG.uWH, w, h);
+  gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  return LG.cv;
+}
+const lgActive = () => LG.ready && hasColor() && LG.key === lgKey();
+
 let _raf, _last;
 const vid = $("vid");
 vid.addEventListener("error", () => { S.canPlay = false; });
@@ -1109,7 +1178,8 @@ function togglePlay() {
     _last = performance.now(); S.useVid = false;
     if (S.canPlay) {                                  // ចាក់ video ពិត (មានសំឡេង)
       vid.currentTime = S.T;
-      vid.play().then(() => { if (S.playing) { S.useVid = true; $("liveTag").classList.toggle("show", hasColor()); } })
+      lgUpdate();
+      vid.play().then(() => { if (S.playing) { S.useVid = true; } })
         .catch(() => { S.useVid = false; });
     }
     _raf = requestAnimationFrame(tick);
@@ -1137,7 +1207,7 @@ async function pickVideo() {
     const v = await pywebview.api.pick_video(); busy(false);
     if (!v) return;
     S.video = v; S.info = v.info; S.thumbs = v.thumbs || {};
-    S.canPlay = false; vid.src = v.url || ""; if (v.url) vid.load();
+    S.canPlay = false; vid.crossOrigin = "anonymous"; vid.src = v.url || ""; if (v.url) vid.load();
     S.layers.forEach(l => { l.start = Math.min(l.start, v.info.duration - 0.5); l.end = Math.min(l.end, v.info.duration); });
     $("fname").textContent = v.name; $("fmeta").textContent = v.meta;
     $("imgBefore").src = v.original; $("single").src = v.original;
