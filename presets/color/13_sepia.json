@@ -1,0 +1,9 @@
+{
+  "name": "Sepia",
+  "icon": "☕",
+  "colors": [
+    "#78350f",
+    "#fcd9a8"
+  ],
+  "filter": "hue=s=0,colorbalance=rs=0.15:gs=0.05:bs=-0.15:rm=0.12:gm=0.04:bm=-0.12:rh=0.08:bh=-0.08,eq=contrast=1.06"
+}

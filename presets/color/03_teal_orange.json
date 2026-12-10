@@ -1,0 +1,9 @@
+{
+  "name": "Teal & Orange",
+  "icon": "🌅",
+  "colors": [
+    "#0f766e",
+    "#f97316"
+  ],
+  "filter": "colorbalance=rs=-0.15:gs=0.02:bs=0.14:rh=0.12:gh=0.02:bh=-0.12,eq=contrast=1.08:saturation=1.05"
+}

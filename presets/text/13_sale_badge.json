@@ -1,0 +1,25 @@
+{
+  "name": "ស្លាកបញ្ចុះតម្លៃ",
+  "icon": "🔥",
+  "category": "badge",
+  "layer": {
+    "text": "-50%\nSALE",
+    "font": "Anton",
+    "weight": 400,
+    "size": 0.075,
+    "x": 0.82,
+    "y": 0.22,
+    "box": {
+      "color": "#ef4444",
+      "opacity": 1,
+      "radius": 0.35,
+      "padX": 0.5,
+      "padY": 0.2,
+      "mode": "block"
+    },
+    "rotate": -8,
+    "wiggle": true,
+    "anim": "pop",
+    "lineGap": 1.15
+  }
+}

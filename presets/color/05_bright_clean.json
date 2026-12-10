@@ -1,0 +1,9 @@
+{
+  "name": "Bright & Clean",
+  "icon": "☀️",
+  "colors": [
+    "#7dd3fc",
+    "#fef9c3"
+  ],
+  "filter": "eq=brightness=0.05:contrast=1.04:saturation=1.08,curves=all='0/0 0.5/0.56 1/1'"
+}

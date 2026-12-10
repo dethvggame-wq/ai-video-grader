@@ -1,0 +1,16 @@
+{
+  "name": "អក្សរមានគែម",
+  "icon": "🔠",
+  "category": "title",
+  "layer": {
+    "text": "ពិសេស!",
+    "font": "Bayon",
+    "weight": 400,
+    "size": 0.14,
+    "color": "#facc15",
+    "stroke": "#111111",
+    "strokeW": 0.09,
+    "anim": "zoom",
+    "y": 0.45
+  }
+}

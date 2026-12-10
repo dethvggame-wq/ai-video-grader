@@ -45,31 +45,21 @@ except Exception as e:  # noqa: BLE001
     sys.exit(1)
 
 import base64
-import json
+import itertools
+import shutil
 import subprocess
+import tempfile
+import threading
 
-SETTINGS = os.path.join(HERE, "settings.json")
+import fonts
+
 WINDOW = None  # ទុកនៅខាងក្រៅ Api (pywebview មិនត្រូវការមើល object នេះ)
 VIDEO = {}
-
-PRESET_STYLE = {
-    "Cinematic": ("🎬", ["#1e3a5f", "#c2885a"]),
-    "Teal & Orange": ("🌅", ["#0f766e", "#f97316"]),
-    "Vintage Film": ("📼", ["#7c5a3a", "#e3c08d"]),
-    "Bright & Clean": ("☀️", ["#7dd3fc", "#fef9c3"]),
-    "Moody Dark": ("🌙", ["#0f172a", "#334155"]),
-    "Warm Golden Hour": ("🌇", ["#b45309", "#fcd34d"]),
-    "Black & White": ("🖤", ["#111111", "#d4d4d4"]),
-}
+PRESETS = {}
+EXPORT = {}
+LOCK = threading.Lock()
+COUNTER = itertools.count()
 VIDEO_TYPES = ("Video files (*.mp4;*.mov;*.mkv;*.avi;*.webm;*.m4v)",)
-
-
-def _load_key():
-    try:
-        with open(SETTINGS, encoding="utf-8") as f:
-            return json.load(f).get("api_key", "")
-    except (OSError, ValueError):
-        return os.environ.get("ANTHROPIC_API_KEY", "")
 
 
 def _b64(path):
@@ -84,22 +74,46 @@ def _dialog(kind):
     return {"OPEN": webview.OPEN_DIALOG, "SAVE": webview.SAVE_DIALOG}[kind]
 
 
+def _reload():
+    PRESETS.clear()
+    for p in grader.load_presets():
+        PRESETS[p["id"]] = p
+    return [{k: p[k] for k in ("id", "name", "icon", "colors", "user")} for p in PRESETS.values()]
+
+
+def _chain(preset_id, intensity, auto):
+    """filter ពណ៌ — None បើមិនបានជ្រើស preset និងមិនបើក auto"""
+    auto_f = VIDEO.get("auto", "") if auto else ""
+    p = PRESETS.get(preset_id) if preset_id else None
+    if not p:
+        return auto_f or None
+    return grader.build_chain(p["filter"], intensity, auto_f)
+
+
+def _b64file(path):
+    if not path:
+        return None
+    with open(path, "rb") as f:
+        return base64.b64encode(f.read()).decode()
+
+
+def _thumbs():
+    out = {}
+    if not VIDEO:
+        return out
+    for pid, p in PRESETS.items():
+        dst = os.path.join(grader.WORK, f"t_{next(COUNTER)}.jpg")
+        try:
+            out[pid] = _b64(grader.apply_to_image(VIDEO["thumb"], grader.build_chain(p["filter"]), dst))
+        except Exception as e:  # noqa: BLE001
+            print(f"thumb failed {pid}: {e}")
+    return out
+
+
 class Api:
     def get_state(self):
-        key = _load_key()
-        return {
-            "version": updater.local_version(),
-            "has_key": bool(key),
-            "key": key,
-            "presets": [{"name": n, "icon": PRESET_STYLE.get(n, ("🎨", []))[0],
-                         "colors": PRESET_STYLE.get(n, ("", ["#334155", "#64748b"]))[1]}
-                        for n in grader.PRESETS],
-        }
-
-    def save_key(self, key):
-        with open(SETTINGS, "w", encoding="utf-8") as f:
-            json.dump({"api_key": key.strip()}, f)
-        return True
+        return {"version": updater.local_version(), "presets": _reload(),
+                "templates": grader.load_text_templates(), "fonts": fonts.catalog()}
 
     def pick_video(self):
         res = WINDOW.create_file_dialog(_dialog("OPEN"), file_types=VIDEO_TYPES)
@@ -107,47 +121,88 @@ class Api:
             return None
         path = res[0] if isinstance(res, (list, tuple)) else res
         frames = grader.extract_frames(path)
-        dur = grader.get_duration(path)
+        info = grader.video_info(path)
         VIDEO.clear()
-        VIDEO.update(path=path, frames=frames)
+        VIDEO.update(path=path, frame=frames[1], thumb=grader.make_thumb(frames[1]),
+                     auto=grader.auto_filter(grader.analyze(frames)), info=info)
+        dur = info["duration"]
         size = os.path.getsize(path) / 1024 / 1024
         return {"name": os.path.basename(path),
-                "meta": f"{int(dur // 60)}:{int(dur % 60):02d} នាទី · {size:.1f} MB",
-                "thumb": _b64(frames[1])}
+                "meta": f"{int(dur // 60)}:{int(dur % 60):02d} នាទី · {info['w']}×{info['h']} · {size:.1f} MB",
+                "info": info, "original": _b64(frames[1]), "thumbs": _thumbs()}
 
-    def grade(self, preset, intensity, note):
+    def render(self, preset_id, intensity, auto):
         if not VIDEO:
             raise ValueError("សូមជ្រើស video ជាមុនសិន")
-        key = _load_key()
-        if not key:
-            raise ValueError("សូមដាក់ Claude API key ក្នុង ⚙️ ការកំណត់")
-        try:
-            chain, explanation = grader.ask_claude(VIDEO["frames"], preset, int(intensity),
-                                                   note or "", key)
-        except Exception as e:  # noqa: BLE001
-            msg = str(e)
-            if "authentication" in msg.lower() or "401" in msg:
-                raise ValueError("API key មិនត្រឹមត្រូវ — សូមពិនិត្យក្នុង ⚙️ ការកំណត់") from e
-            if "credit" in msg.lower() or "billing" in msg.lower():
-                raise ValueError("គណនី Claude API អស់លុយ — សូមបញ្ចូលលុយនៅ console.anthropic.com") from e
-            raise
-        after = grader.apply_to_image(VIDEO["frames"][1], chain)
-        return {"before": _b64(VIDEO["frames"][1]), "after": _b64(after),
-                "explanation": explanation, "chain": chain}
+        with LOCK:
+            chain = _chain(preset_id, intensity, auto) or "null"
+            dst = os.path.join(grader.WORK, f"r_{next(COUNTER)}.jpg")
+            return _b64(grader.apply_to_image(VIDEO["frame"], chain, dst))
 
-    def export_video(self, chain):
+    def frame_at(self, t, preset_id, intensity, auto):
+        """រូបពី video នៅវិនាទី t (មានកែពណ៌បើបានជ្រើស)"""
         if not VIDEO:
             raise ValueError("សូមជ្រើស video ជាមុនសិន")
-        chain = grader.validate_filter(chain or "")
+        with LOCK:
+            raw = grader.frame_at(VIDEO["path"], float(t))
+            chain = _chain(preset_id, intensity, auto)
+            if not chain:
+                return _b64(raw)
+            dst = os.path.join(grader.WORK, f"ft_{next(COUNTER)}.jpg")
+            return _b64(grader.apply_to_image(raw, chain, dst))
+
+    def get_font(self, family):
+        files = fonts.get(family)
+        if not files["400"]:
+            raise ValueError(f"មិនអាចទាញយក font '{family}' បានទេ — ពិនិត្យ internet (ត្រូវការតែលើកដំបូង)")
+        return {"400": _b64file(files["400"]), "700": _b64file(files["700"])}
+
+    def reload_presets(self):
+        presets = _reload()
+        return {"presets": presets, "thumbs": _thumbs(), "templates": grader.load_text_templates()}
+
+    def open_user_presets(self):
+        os.makedirs(grader.USER_DIR, exist_ok=True)
+        if os.name == "nt":
+            os.startfile(grader.USER_DIR)  # noqa: S606
+        return grader.USER_DIR
+
+    # ---------- Export (ពណ៌ + អក្សរ) ----------
+    def export_begin(self, preset_id, intensity, auto, t0, t1):
+        if not VIDEO:
+            raise ValueError("សូមជ្រើស video ជាមុនសិន")
         base = os.path.splitext(os.path.basename(VIDEO["path"]))[0]
-        res = WINDOW.create_file_dialog(_dialog("SAVE"), save_filename=f"{base}_graded.mp4",
+        res = WINDOW.create_file_dialog(_dialog("SAVE"), save_filename=f"{base}_edited.mp4",
                                         file_types=("MP4 video (*.mp4)",))
         if not res:
             return None
         out = res[0] if isinstance(res, (list, tuple)) else res
         if not out.lower().endswith(".mp4"):
             out += ".mp4"
-        grader.apply_to_video(VIDEO["path"], chain, out)
+        info = VIDEO["info"]
+        t0 = max(0.0, float(t0 or 0))
+        t1 = min(info["duration"], float(t1 or 0))
+        n = max(0, int(round((t1 - t0) * info["fps"])))
+        folder = tempfile.mkdtemp(dir=grader.WORK, prefix="text_")
+        EXPORT.clear()
+        EXPORT.update(out=out, dir=folder, t0=t0, chain=_chain(preset_id, intensity, auto))
+        return {"w": info["w"], "h": info["h"], "fps": info["fps"], "t0": t0, "frames": n}
+
+    def export_frames(self, start, frames):
+        for i, data in enumerate(frames):
+            raw = base64.b64decode(data.split(",", 1)[1])
+            with open(os.path.join(EXPORT["dir"], f"f_{start + i:05d}.png"), "wb") as f:
+                f.write(raw)
+        return True
+
+    def export_finish(self):
+        info = VIDEO["info"]
+        try:
+            grader.export_full(VIDEO["path"], EXPORT["chain"], EXPORT["dir"], info["fps"],
+                               EXPORT["t0"], EXPORT["out"])
+        finally:
+            shutil.rmtree(EXPORT["dir"], ignore_errors=True)
+        out = EXPORT["out"]
         if os.name == "nt":
             subprocess.Popen(["explorer", "/select,", os.path.normpath(out)])
         return out
@@ -160,6 +215,9 @@ def main():
         return
     with open(os.path.join(HERE, "ui.html"), encoding="utf-8") as f:
         html = f.read()
+    with open(os.path.join(HERE, "textfx.js"), encoding="utf-8") as f:
+        html = html.replace("<!--TEXTFX-->", "<script>" + f.read() + "</script>")
+    fonts.prefetch_all()  # ទាញ font នៅ background សម្រាប់ប្រើ offline
     WINDOW = webview.create_window("AI Video Grader", html=html, js_api=Api(),
                                    width=1360, height=860, min_size=(1000, 660),
                                    background_color="#0a0d14")

@@ -1,0 +1,25 @@
+{
+  "name": "ស្លាកមូល",
+  "icon": "💊",
+  "category": "lower",
+  "layer": {
+    "text": "@yourpage",
+    "font": "Poppins",
+    "weight": 700,
+    "size": 0.05,
+    "align": "left",
+    "x": 0.06,
+    "y": 0.86,
+    "box": {
+      "color": "#ffffff",
+      "opacity": 0.95,
+      "radius": 1,
+      "padX": 0.6,
+      "padY": 0.25,
+      "mode": "block"
+    },
+    "color": "#0f172a",
+    "shadow": false,
+    "anim": "pop"
+  }
+}

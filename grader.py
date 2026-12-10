@@ -1,7 +1,9 @@
 """
-ផ្នែកស្នូល៖ ចាប់ frame ពី video, សួរ Claude, និងកែពណ៌ video ដោយ FFmpeg
+ម៉ាស៊ីនកែពណ៌ offline — ប្រើ FFmpeg ទាំងស្រុង មិនត្រូវការ internet ឬ API
+- Preset មកពី folder presets/*.json (មកជាមួយ app, update តាម GitHub)
+- Preset របស់អ្នកប្រើ៖ file .cube (LUT) ក្នុង folder my_presets/
 """
-import base64
+import glob
 import json
 import os
 import re
@@ -9,117 +11,200 @@ import shutil
 import subprocess
 import tempfile
 
-MODEL = "claude-sonnet-5-5"
+HERE = os.path.dirname(os.path.abspath(__file__))
+PRESET_DIR = os.path.join(HERE, "presets", "color")
+USER_DIR = os.path.join(HERE, "my_presets")
+WORK = tempfile.mkdtemp(prefix="avg_")          # កន្លែងធ្វើការបណ្តោះអាសន្ន
+NO_WINDOW = 0x08000000 if os.name == "nt" else 0  # កុំឲ្យលោតផ្ទាំង cmd
 
-# ---------- Preset ដែលអ្នកប្រើចុចជ្រើស (កែ ឬបន្ថែមបានតាមចិត្ត) ----------
-PRESETS = {
-    "Cinematic": "a cinematic film look: slightly lifted blacks, gentle contrast, soft desaturation, subtle warm highlights",
-    "Teal & Orange": "the Hollywood teal-and-orange look: teal/cyan shadows, warm orange skin tones and highlights",
-    "Vintage Film": "a vintage 1970s film look: faded blacks, warm yellow cast, reduced saturation, soft contrast",
-    "Bright & Clean": "a bright, clean, airy look: higher exposure, clean whites, natural but vivid colors",
-    "Moody Dark": "a moody dark look: deeper shadows, cool tones, low saturation, strong contrast",
-    "Warm Golden Hour": "a warm golden-hour look: warm golden highlights, glowing skin, soft contrast",
-    "Black & White": "a rich black-and-white look with good contrast and deep blacks",
-}
+USER_COLORS = [["#6d28d9", "#db2777"], ["#0369a1", "#22d3ee"], ["#15803d", "#a3e635"],
+               ["#b91c1c", "#fb923c"], ["#4338ca", "#a78bfa"]]
 
-# FFmpeg filter ដែលអនុញ្ញាតឲ្យ Claude ប្រើ (ការពារកុំឲ្យដំណើរការ filter ផ្សេងៗ)
-ALLOWED_FILTERS = {"eq", "colorbalance", "curves", "hue", "colortemperature",
-                   "vibrance", "colorchannelmixer", "unsharp", "vignette", "noise"}
 
-SYSTEM_PROMPT = """You are an expert video colorist. You receive frames from a video and a target look.
-Return ONLY a JSON object, no other text, in this exact form:
-{"filter": "<ffmpeg -vf filter chain>", "explanation": "<one short sentence>"}
-
-Rules for the filter chain:
-- Use ONLY these FFmpeg filters: eq, colorbalance, curves, hue, colortemperature, vibrance, colorchannelmixer, unsharp, vignette, noise
-- Separate filters with commas. No input/output labels, no file names, no quotes inside.
-- Base your values on what you see in the frames (exposure, white balance, skin tones), so the result looks natural and well balanced.
-- Scale the strength of the look by the requested intensity (0-100)."""
+def _run(args, **kw):
+    return subprocess.run(args, capture_output=True, text=True, cwd=WORK,
+                          creationflags=NO_WINDOW, **kw)
 
 
 def check_ffmpeg():
     return shutil.which("ffmpeg") is not None and shutil.which("ffprobe") is not None
 
 
+# ---------------------------------------------------------------- presets
+def load_presets():
+    """ត្រឡប់ list នៃ preset៖ {id, name, icon, colors, filter}"""
+    presets = []
+    for path in sorted(glob.glob(os.path.join(PRESET_DIR, "*.json"))):
+        try:
+            with open(path, encoding="utf-8") as f:
+                p = json.load(f)
+            presets.append({"id": os.path.splitext(os.path.basename(path))[0],
+                            "name": p["name"], "icon": p.get("icon", "🎨"),
+                            "colors": p.get("colors", ["#334155", "#64748b"]),
+                            "filter": p["filter"], "user": False})
+        except (OSError, ValueError, KeyError) as e:
+            print(f"preset error {path}: {e}")
+
+    os.makedirs(USER_DIR, exist_ok=True)
+    cubes = sorted(glob.glob(os.path.join(USER_DIR, "*.cube")) +
+                   glob.glob(os.path.join(USER_DIR, "*.CUBE")))
+    for i, path in enumerate(dict.fromkeys(cubes)):
+        safe = f"user_{i}.cube"  # ចម្លងទៅឈ្មោះសាមញ្ញ ដើម្បីកុំឲ្យ path ខ្មែរ/ដកឃ្លា បង្កបញ្ហា
+        shutil.copy2(path, os.path.join(WORK, safe))
+        name = os.path.splitext(os.path.basename(path))[0].replace("_", " ")
+        presets.append({"id": f"user:{i}", "name": name, "icon": "🎨",
+                        "colors": USER_COLORS[i % len(USER_COLORS)],
+                        "filter": f"lut3d={safe}", "user": True})
+    return presets
+
+
+# ---------------------------------------------------------------- video
 def get_duration(video_path):
-    out = subprocess.run(
-        ["ffprobe", "-v", "error", "-show_entries", "format=duration",
-         "-of", "default=noprint_wrappers=1:nokey=1", video_path],
-        capture_output=True, text=True, check=True)
+    out = _run(["ffprobe", "-v", "error", "-show_entries", "format=duration",
+                "-of", "default=noprint_wrappers=1:nokey=1", video_path], check=True)
     return float(out.stdout.strip())
 
 
-def extract_frames(video_path, count=3, width=768):
-    """ចាប់ frame ពីកន្លែងផ្សេងៗក្នុង video (បង្រួមទំហំ ដើម្បីសន្សំថ្លៃ API)"""
+def extract_frames(video_path, count=3, width=960):
     duration = get_duration(video_path)
-    tmpdir = tempfile.mkdtemp(prefix="frames_")
+    folder = tempfile.mkdtemp(dir=WORK, prefix="frames_")
     paths = []
     for i in range(count):
         t = duration * (i + 1) / (count + 1)
-        p = os.path.join(tmpdir, f"frame_{i}.jpg")
-        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-ss", f"{t:.2f}",
-                        "-i", video_path, "-frames:v", "1",
-                        "-vf", f"scale={width}:-2", "-q:v", "3", p], check=True)
+        p = os.path.join(folder, f"frame_{i}.jpg")
+        _run(["ffmpeg", "-y", "-loglevel", "error", "-ss", f"{t:.2f}", "-i", video_path,
+              "-frames:v", "1", "-vf", f"scale={width}:-2", "-q:v", "2", p], check=True)
         paths.append(p)
     return paths
 
 
-def validate_filter(chain):
-    """ពិនិត្យថា filter ពី Claude មានសុវត្ថិភាព"""
-    chain = chain.strip()
-    if not chain or len(chain) > 1000:
-        raise ValueError("Filter ទទេ ឬវែងពេក")
-    if re.search(r"[\[\];'\"`$|&<>]", chain):
-        raise ValueError(f"Filter មានតួអក្សរមិនអនុញ្ញាត: {chain}")
-    for part in chain.split(","):
-        name = part.split("=", 1)[0].strip()
-        if name not in ALLOWED_FILTERS:
-            raise ValueError(f"Filter '{name}' មិនត្រូវបានអនុញ្ញាត")
-    return chain
-
-
-def ask_claude(frame_paths, preset, intensity, extra_note="", api_key=None):
-    """ផ្គុំ prompt ដោយស្វ័យប្រវត្តិ ហើយសួរ Claude"""
-    import anthropic
-    client = anthropic.Anthropic(api_key=api_key or os.environ.get("ANTHROPIC_API_KEY"))
-
-    content = []
-    for p in frame_paths:
-        with open(p, "rb") as f:
-            data = base64.standard_b64encode(f.read()).decode()
-        content.append({"type": "image",
-                        "source": {"type": "base64", "media_type": "image/jpeg", "data": data}})
-    text = f"Target look: {PRESETS[preset]}\nIntensity: {intensity}/100"
-    if extra_note.strip():
-        text += f"\nExtra request from the user: {extra_note.strip()}"
-    content.append({"type": "text", "text": text})
-
-    msg = client.messages.create(model=MODEL, max_tokens=800, system=SYSTEM_PROMPT,
-                                 messages=[{"role": "user", "content": content}])
-    return parse_response(msg.content[0].text)
-
-
-def parse_response(raw):
-    match = re.search(r"\{.*\}", raw, re.DOTALL)
-    if not match:
-        raise ValueError(f"Claude មិនបានឆ្លើយជា JSON: {raw[:200]}")
-    data = json.loads(match.group(0))
-    return validate_filter(data["filter"]), data.get("explanation", "")
-
-
-def apply_to_image(image_path, chain):
-    out = image_path.replace(".jpg", "_graded.jpg")
-    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", image_path,
-                    "-vf", chain, "-q:v", "3", out], check=True)
+def make_thumb(frame, width=240):
+    out = frame.replace(".jpg", "_thumb.jpg")
+    _run(["ffmpeg", "-y", "-loglevel", "error", "-i", frame, "-vf", f"scale={width}:-2",
+          "-q:v", "4", out], check=True)
     return out
+
+
+# ---------------------------------------------------------------- auto
+def analyze(frames):
+    """វាស់ពន្លឺ និងពណ៌លើស (color cast) ជាមធ្យមពី frame ទាំងអស់"""
+    ys, us, vs = [], [], []
+    for fr in frames:
+        r = _run(["ffmpeg", "-loglevel", "error", "-i", fr, "-vf",
+                  "signalstats,metadata=print:file=-", "-f", "null", "-"])
+        txt = r.stdout
+        for key, arr in (("YAVG", ys), ("UAVG", us), ("VAVG", vs)):
+            m = re.search(rf"lavfi\.signalstats\.{key}=([\d.]+)", txt)
+            if m:
+                arr.append(float(m.group(1)))
+    avg = lambda a, d: sum(a) / len(a) if a else d  # noqa: E731
+    return {"y": avg(ys, 118), "u": avg(us, 128), "v": avg(vs, 128)}
+
+
+def auto_filter(stats):
+    """បង្កើត filter កែពន្លឺ + white balance ដោយស្វ័យប្រវត្តិ"""
+    clamp = lambda x, a: max(-a, min(a, x))  # noqa: E731
+    bright = clamp((118 - stats["y"]) / 255 * 0.5, 0.08)
+    # U ខ្ពស់ = ពណ៌ខៀវលើស, V ខ្ពស់ = ពណ៌ក្រហមលើស
+    bm = clamp(-(stats["u"] - 128) / 128 * 0.8, 0.1)
+    rm = clamp(-(stats["v"] - 128) / 128 * 0.8, 0.1)
+    parts = []
+    if abs(bright) > 0.01:
+        parts.append(f"eq=brightness={bright:.3f}")
+    if abs(bm) > 0.01 or abs(rm) > 0.01:
+        parts.append(f"colorbalance=rm={rm:.3f}:bm={bm:.3f}")
+    return ",".join(parts)
+
+
+# ---------------------------------------------------------------- build
+def build_chain(preset_filter, intensity=100, auto=""):
+    """ផ្គុំ filter៖ auto-correct → preset ដែលលាយតាមកម្រិតខ្លាំង"""
+    a = max(0, min(100, int(intensity))) / 100
+    head = f"{auto}," if auto else ""
+    if a >= 0.99:
+        return f"{head}format=yuv444p,{preset_filter},format=yuv444p"
+    if a <= 0.01:
+        return f"{head}null" if not auto else auto
+    return (f"{head}format=yuv444p,split[o][g];[g]{preset_filter},format=yuv444p[f];"
+            f"[f][o]blend=all_mode=normal:all_opacity={a:.2f}")
+
+
+def apply_to_image(image_path, chain, out_path):
+    r = _run(["ffmpeg", "-y", "-loglevel", "error", "-i", image_path, "-vf", chain,
+              "-q:v", "3", out_path])
+    if r.returncode != 0:
+        raise RuntimeError(r.stderr[-400:])
+    return out_path
 
 
 def apply_to_video(video_path, chain, out_path):
     """Export video ពេញ (រក្សាសំឡេងដើម)"""
-    result = subprocess.run(
-        ["ffmpeg", "-y", "-loglevel", "error", "-i", video_path, "-vf", chain,
-         "-c:v", "libx264", "-preset", "veryfast", "-crf", "18", "-pix_fmt", "yuv420p",
-         "-c:a", "copy", out_path], capture_output=True, text=True)
-    if result.returncode != 0:
-        raise RuntimeError(result.stderr[-500:])
+    r = _run(["ffmpeg", "-y", "-loglevel", "error", "-i", video_path, "-vf", chain,
+              "-c:v", "libx264", "-preset", "veryfast", "-crf", "18", "-pix_fmt", "yuv420p",
+              "-c:a", "copy", out_path])
+    if r.returncode != 0:  # បើ copy សំឡេងមិនបាន (ឧ. ទម្រង់ចាស់) បំប្លែងជា AAC
+        r = _run(["ffmpeg", "-y", "-loglevel", "error", "-i", video_path, "-vf", chain,
+                  "-c:v", "libx264", "-preset", "veryfast", "-crf", "18",
+                  "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", out_path])
+    if r.returncode != 0:
+        raise RuntimeError(r.stderr[-500:])
     return out_path
+
+
+# ---------------------------------------------------------------- text / export
+def video_info(video_path):
+    """ទំហំបង្ហាញ (គិតការបង្វិលទូរស័ព្ទ), fps, ប្រវែង"""
+    r = _run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries",
+              "stream=width,height,r_frame_rate:stream_tags=rotate:stream_side_data=rotation",
+              "-of", "json", video_path], check=True)
+    st = json.loads(r.stdout)["streams"][0]
+    w, h = int(st["width"]), int(st["height"])
+    rot = st.get("tags", {}).get("rotate")
+    for sd in st.get("side_data_list", []) or []:
+        rot = sd.get("rotation", rot)
+    if rot is not None and abs(int(float(rot))) % 180 == 90:
+        w, h = h, w
+    num, den = (st.get("r_frame_rate") or "30/1").split("/")
+    fps = float(num) / float(den or 1) if float(num) else 30.0
+    if not 1 <= fps <= 120:
+        fps = 30.0
+    return {"w": w, "h": h, "fps": round(fps, 3), "duration": get_duration(video_path)}
+
+
+def frame_at(video_path, t, width=960):
+    out = os.path.join(WORK, f"at_{int(t * 1000)}_{os.getpid()}.jpg")
+    _run(["ffmpeg", "-y", "-loglevel", "error", "-ss", f"{max(0, t):.3f}", "-i", video_path,
+          "-frames:v", "1", "-vf", f"scale={width}:-2", "-q:v", "2", out], check=True)
+    return out
+
+
+def export_full(video_path, color_chain, text_dir, fps, t0, out_path):
+    """Export៖ ពណ៌ + អក្សរ (PNG sequence ពី text_dir ចាប់ផ្តើមនៅវិនាទី t0)"""
+    has_text = bool(text_dir) and bool(glob.glob(os.path.join(text_dir, "f_*.png")))
+    if not has_text:
+        return apply_to_video(video_path, color_chain or "null", out_path)
+    chain = color_chain or "null"
+    fc = f"[0:v]{chain}[c];[1:v]format=rgba,setpts=PTS+{t0:.3f}/TB[t];[c][t]overlay=0:0:eof_action=pass:format=auto,format=yuv420p[v]"
+    base = ["ffmpeg", "-y", "-loglevel", "error", "-i", video_path,
+            "-framerate", f"{fps}", "-i", os.path.join(text_dir, "f_%05d.png"),
+            "-filter_complex", fc, "-map", "[v]", "-map", "0:a?",
+            "-c:v", "libx264", "-preset", "veryfast", "-crf", "18"]
+    r = _run(base + ["-c:a", "copy", out_path])
+    if r.returncode != 0:
+        r = _run(base + ["-c:a", "aac", "-b:a", "192k", out_path])
+    if r.returncode != 0:
+        raise RuntimeError(r.stderr[-600:])
+    return out_path
+
+
+def load_text_templates():
+    out = []
+    for path in sorted(glob.glob(os.path.join(HERE, "presets", "text", "*.json"))):
+        try:
+            with open(path, encoding="utf-8") as f:
+                t = json.load(f)
+            t["id"] = os.path.splitext(os.path.basename(path))[0]
+            out.append(t)
+        except (OSError, ValueError) as e:
+            print(f"text template error {path}: {e}")
+    return out

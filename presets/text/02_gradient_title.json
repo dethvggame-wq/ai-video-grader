@@ -1,0 +1,17 @@
+{
+  "name": "ចំណងជើង Gradient",
+  "icon": "🌈",
+  "category": "title",
+  "layer": {
+    "text": "BIG TITLE",
+    "font": "Bebas Neue",
+    "weight": 400,
+    "size": 0.15,
+    "color": "#2dd4bf",
+    "color2": "#f59e0b",
+    "anim": "slide_up",
+    "y": 0.45,
+    "stroke": "#0b1220",
+    "strokeW": 0.04
+  }
+}

@@ -3,8 +3,6 @@
 <head>
 <meta charset="utf-8">
 <title>AI Video Grader</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Kantumruy+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
   :root {
     --bg: #0a0d14; --panel: #111622; --panel2: #161c2b; --line: #222a3b;
@@ -17,114 +15,161 @@
     font-family: "Inter", "Kantumruy Pro", "Khmer UI", "Leelawadee UI", system-ui, sans-serif; font-size: 14px;
     display: grid; grid-template-rows: 56px 1fr; user-select: none; }
   button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; }
+  input, textarea, select { font: inherit; color: inherit; }
 
-  /* ---------- Top bar ---------- */
-  .topbar { display: flex; align-items: center; gap: 12px; padding: 0 18px;
-    border-bottom: 1px solid var(--line); background: #0c1019; }
-  .logo { width: 32px; height: 32px; border-radius: 9px; background: var(--grad);
-    display: grid; place-items: center; font-size: 16px; }
+  /* top bar */
+  .topbar { display: flex; align-items: center; gap: 12px; padding: 0 18px; border-bottom: 1px solid var(--line); background: #0c1019; }
+  .logo { width: 32px; height: 32px; border-radius: 9px; background: var(--grad); display: grid; place-items: center; font-size: 16px; }
   .brand { font-weight: 700; font-size: 15px; }
-  .ver { font-size: 11px; color: #5eead4; border: 1px solid rgba(20,184,166,.35);
-    padding: 2px 8px; border-radius: 99px; }
+  .ver { font-size: 11px; color: #5eead4; border: 1px solid rgba(20,184,166,.35); padding: 2px 8px; border-radius: 99px; }
   .spacer { flex: 1; }
-  .icon-btn { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 10px;
-    color: var(--muted); transition: .15s; }
-  .icon-btn:hover { background: var(--panel2); color: var(--text); }
-  .dot { width: 8px; height: 8px; border-radius: 50%; background: #ef4444; }
-  .dot.ok { background: #22c55e; }
+  .chip { font-size: 12px; color: var(--muted); padding: 4px 10px; border-radius: 99px; border: 1px solid var(--line); }
 
-  /* ---------- Layout ---------- */
-  .main { display: grid; grid-template-columns: 1fr 360px; min-height: 0; }
-  .stage { display: flex; flex-direction: column; padding: 18px; gap: 14px; min-width: 0; min-height: 0; }
-  .sidebar { border-left: 1px solid var(--line); background: var(--panel);
-    display: flex; flex-direction: column; min-height: 0; }
-  .side-scroll { flex: 1; overflow-y: auto; padding: 18px; }
-  .side-foot { padding: 16px 18px; border-top: 1px solid var(--line); display: grid; gap: 10px; }
+  /* layout */
+  .main { display: grid; grid-template-columns: 1fr 380px; min-height: 0; }
+  .stage { display: flex; flex-direction: column; padding: 16px; gap: 12px; min-width: 0; min-height: 0; }
+  .sidebar { border-left: 1px solid var(--line); background: var(--panel); display: flex; flex-direction: column; min-height: 0; }
+  .side-scroll { flex: 1; overflow-y: auto; padding: 16px 18px; }
+  .side-foot { padding: 14px 18px 16px; border-top: 1px solid var(--line); display: grid; gap: 6px; background: #0e131e; }
 
-  /* ---------- Viewer ---------- */
-  .viewer { flex: 1; min-height: 0; border-radius: 16px; background: #05070b;
-    border: 1px solid var(--line); position: relative; overflow: hidden;
-    display: grid; place-items: center; }
-  .drop { text-align: center; cursor: pointer; padding: 40px; border-radius: 16px;
-    border: 2px dashed #2a3347; transition: .2s; width: min(440px, 80%); }
+  /* viewer */
+  .viewer { flex: 1; min-height: 0; border-radius: 16px; background: #05070b; border: 1px solid var(--line);
+    position: relative; overflow: hidden; display: grid; place-items: center; }
+  .drop { text-align: center; cursor: pointer; padding: 40px; border-radius: 16px; border: 2px dashed #2a3347; transition: .2s; width: min(440px, 80%); }
   .drop:hover { border-color: var(--teal); background: rgba(20,184,166,.05); }
-  .drop .big { font-size: 44px; margin-bottom: 12px; }
-  .drop h2 { font-size: 18px; margin-bottom: 6px; }
-  .drop p { color: var(--muted); font-size: 13px; }
-
+  .drop .big { font-size: 44px; margin-bottom: 12px; } .drop h2 { font-size: 18px; margin-bottom: 6px; } .drop p { color: var(--muted); font-size: 13px; }
   .compare { position: absolute; inset: 0; display: none; }
   .compare img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
   .compare .after { clip-path: inset(0 0 0 var(--pos, 50%)); }
-  .compare .handle { position: absolute; top: 0; bottom: 0; left: var(--pos, 50%); width: 2px;
-    background: #fff; transform: translateX(-1px); pointer-events: none; box-shadow: 0 0 12px rgba(0,0,0,.6); }
-  .compare .handle::after { content: "";
-    background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 6l-6 6 6 6M15 6l6 6-6 6'/%3E%3C/svg%3E") center/20px no-repeat; position: absolute; top: 50%; left: 50%;
-    transform: translate(-50%,-50%); width: 36px; height: 36px; border-radius: 50%;
-    }
+  .compare .handle { position: absolute; top: 0; bottom: 0; left: var(--pos, 50%); width: 2px; background: #fff;
+    transform: translateX(-1px); pointer-events: none; box-shadow: 0 0 12px rgba(0,0,0,.6); }
+  .compare .handle::after { content: ""; position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%);
+    width: 36px; height: 36px; border-radius: 50%;
+    background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 6l-6 6 6 6M15 6l6 6-6 6'/%3E%3C/svg%3E") center/20px no-repeat; }
   .compare input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: ew-resize; }
-  .tag { position: absolute; top: 14px; padding: 4px 10px; border-radius: 8px; font-size: 12px;
-    font-weight: 600; background: rgba(0,0,0,.6); backdrop-filter: blur(6px); }
+  .tag { position: absolute; top: 14px; padding: 4px 10px; border-radius: 8px; font-size: 12px; font-weight: 600; background: rgba(0,0,0,.6); }
   .tag.l { left: 14px; } .tag.r { right: 14px; }
   .single { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; display: none; }
+  #stageCanvas { display: none; cursor: default; }
+  .rendering { position: absolute; right: 14px; bottom: 14px; padding: 5px 10px; border-radius: 8px; background: rgba(0,0,0,.65); font-size: 12px; display: none; }
+  .rendering.show { display: block; }
 
-  /* ---------- Info bar ---------- */
-  .infobar { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 12px;
-    background: var(--panel); border: 1px solid var(--line); min-height: 52px; }
+  /* timeline */
+  .timeline { display: none; gap: 12px; align-items: center; padding: 10px 14px; border-radius: 12px; background: var(--panel); border: 1px solid var(--line); }
+  .timeline.show { display: flex; }
+  .play { width: 38px; height: 38px; border-radius: 50%; background: var(--teal); color: #071016; font-size: 15px; font-weight: 700; flex: none; }
+  .tl-time { font-variant-numeric: tabular-nums; font-size: 12px; color: var(--muted); width: 92px; flex: none; }
+  .tl-body { flex: 1; position: relative; height: 44px; }
+  .tl-track { position: absolute; left: 0; right: 0; top: 22px; height: 18px; }
+  .tl-bar { position: absolute; top: 0; height: 18px; border-radius: 5px; background: rgba(20,184,166,.35); border: 1px solid rgba(20,184,166,.7);
+    font-size: 10.5px; padding: 0 6px; overflow: hidden; white-space: nowrap; line-height: 16px; cursor: pointer; }
+  .tl-bar.sel { background: rgba(245,158,11,.4); border-color: var(--orange); }
+  .scrub { -webkit-appearance: none; appearance: none; position: absolute; left: 0; right: 0; top: 2px; width: 100%; height: 14px; background: transparent; }
+  .scrub::-webkit-slider-runnable-track { height: 4px; border-radius: 9px; background: #283044; }
+  .scrub::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; margin-top: -5px; border-radius: 50%; background: #fff; }
+
+  /* infobar */
+  .infobar { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 12px; background: var(--panel); border: 1px solid var(--line); }
   .infobar .name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .infobar .meta { color: var(--muted); font-size: 12px; white-space: nowrap; }
-  .infobar .explain { color: #a7f3d0; font-size: 13px; flex: 1; overflow: hidden;
-    text-overflow: ellipsis; white-space: nowrap; }
-  .ghost { padding: 7px 12px; border-radius: 9px; border: 1px solid var(--line); color: var(--muted);
-    white-space: nowrap; transition: .15s; }
+  .ghost { padding: 7px 12px; border-radius: 9px; border: 1px solid var(--line); color: var(--muted); white-space: nowrap; transition: .15s; }
   .ghost:hover { color: var(--text); border-color: #3a4560; }
 
-  /* ---------- Sidebar ---------- */
-  .label { font-size: 13px; font-weight: 600; color: var(--muted);
-    margin: 4px 0 10px; display: flex; justify-content: space-between; }
+  /* sidebar */
+  .tabs { display: grid; grid-template-columns: repeat(3,1fr); gap: 6px; padding: 4px; border-radius: 12px; background: #0c111b; border: 1px solid var(--line); margin-bottom: 16px; }
+  .tab { padding: 9px 4px; border-radius: 9px; font-weight: 600; font-size: 13px; color: var(--muted); position: relative; }
+  .tab.active { background: var(--panel2); color: var(--text); }
+  .tab.soon::after { content: "ឆាប់ៗ"; position: absolute; top: -7px; right: 4px; font-size: 9.5px; padding: 1px 6px; border-radius: 99px; background: #f59e0b; color: #111; }
+  .label { font-size: 13px; font-weight: 600; color: var(--muted); margin: 4px 0 10px; display: flex; justify-content: space-between; align-items: center; }
   .label span:last-child { color: var(--text); }
-  .styles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 22px; }
-  .card { border-radius: 12px; overflow: hidden; border: 2px solid transparent; background: var(--panel2);
-    text-align: left; transition: .15s; }
+  .mini { font-size: 12px; color: var(--muted); padding: 2px 8px; border-radius: 7px; }
+  .mini:hover { color: var(--text); background: var(--panel2); }
+  .styles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 18px; }
+  .card { border-radius: 12px; overflow: hidden; border: 2px solid transparent; background: var(--panel2); text-align: left; transition: .15s; }
   .card:hover { transform: translateY(-2px); border-color: #2f3a52; }
   .card.active { border-color: var(--teal); box-shadow: 0 0 0 3px rgba(20,184,166,.18); }
-  .card .sw { height: 54px; display: grid; place-items: center; font-size: 22px; }
-  .card .nm { padding: 8px 10px; font-size: 12.5px; font-weight: 600; }
+  .card .sw { height: 54px; display: grid; place-items: center; font-size: 22px; position: relative; overflow: hidden; }
+  .card .sw img, .card .sw canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .card .badge { position: absolute; top: 5px; left: 5px; font-size: 10px; padding: 1px 6px; border-radius: 6px; background: rgba(0,0,0,.6); }
+  .card .nm { padding: 8px 10px; font-size: 12.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .card.add { border: 2px dashed #2a3347; background: transparent; display: grid; place-items: center; min-height: 92px; color: var(--muted); font-weight: 600; font-size: 12.5px; text-align: center; padding: 8px; }
+  .card.add:hover { border-color: var(--teal); color: var(--text); }
+  .tpl .sw { height: 70px; }
 
-  input[type=range].slider { -webkit-appearance: none; appearance: none; width: 100%; height: 6px;
-    border-radius: 99px; background: linear-gradient(90deg, var(--teal) var(--v,60%), #283044 var(--v,60%));
-    outline: none; margin-bottom: 22px; }
-  input[type=range].slider::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px;
-    border-radius: 50%; background: #fff; border: 3px solid var(--teal); cursor: pointer; }
-  .text { width: 100%; padding: 11px 12px; border-radius: 10px; background: #0c111b;
-    border: 1px solid var(--line); color: var(--text); font: inherit; outline: none; resize: none; }
+  input[type=range].slider { -webkit-appearance: none; appearance: none; width: 100%; height: 6px; border-radius: 99px;
+    background: linear-gradient(90deg, var(--teal) var(--v,60%), #283044 var(--v,60%)); outline: none; }
+  input[type=range].slider::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; border-radius: 50%; background: #fff; border: 3px solid var(--teal); cursor: pointer; }
+  .text { width: 100%; padding: 10px 12px; border-radius: 10px; background: #0c111b; border: 1px solid var(--line); color: var(--text); outline: none; resize: vertical; }
   .text:focus { border-color: var(--teal); }
+  .toggle { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 11px 14px; border-radius: 12px; background: var(--panel2); border: 1px solid var(--line); cursor: pointer; }
+  .toggle .t1 { font-weight: 600; font-size: 13.5px; } .toggle .t2 { color: var(--muted); font-size: 12px; margin-top: 2px; }
+  .sw-toggle { width: 40px; height: 22px; border-radius: 99px; background: #2a3347; position: relative; flex: none; transition: .2s; }
+  .sw-toggle::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: .2s; }
+  .toggle.on .sw-toggle { background: var(--teal); } .toggle.on .sw-toggle::after { left: 21px; }
 
-  .primary { height: 48px; border-radius: 12px; background: var(--grad); color: #071016;
-    font-weight: 700; font-size: 15px; transition: .15s; }
+  .primary { height: 48px; border-radius: 12px; background: var(--grad); color: #071016; font-weight: 700; font-size: 15px; transition: .15s; }
   .primary:hover { filter: brightness(1.1); }
-  .secondary { height: 44px; border-radius: 12px; background: var(--panel2); border: 1px solid var(--line);
-    font-weight: 600; transition: .15s; }
+  .secondary { height: 40px; border-radius: 10px; background: var(--panel2); border: 1px solid var(--line); font-weight: 600; transition: .15s; padding: 0 12px; }
   .secondary:hover:not(:disabled) { border-color: var(--teal); }
   button:disabled { opacity: .35; cursor: not-allowed; filter: none !important; }
 
-  /* ---------- Overlay / modal / toast ---------- */
-  .overlay { position: fixed; inset: 0; background: rgba(5,7,11,.72); backdrop-filter: blur(4px);
-    display: none; place-items: center; z-index: 50; }
+  /* text editor */
+  .layers { display: grid; gap: 6px; margin-bottom: 16px; }
+  .layer { display: flex; align-items: center; gap: 8px; padding: 9px 10px; border-radius: 10px; background: var(--panel2); border: 1px solid var(--line); cursor: pointer; }
+  .layer.sel { border-color: var(--orange); background: rgba(245,158,11,.08); }
+  .layer .lt { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 13px; }
+  .layer .ls { font-size: 11px; color: var(--muted); }
+  .layer .x { width: 24px; height: 24px; border-radius: 6px; color: var(--muted); }
+  .layer .x:hover { background: #3b1d1d; color: #fca5a5; }
+  .empty { color: var(--muted); font-size: 12.5px; padding: 12px; border: 1px dashed var(--line); border-radius: 10px; text-align: center; margin-bottom: 16px; }
+  .editor { display: none; gap: 14px; padding: 14px; border-radius: 14px; background: #0d121c; border: 1px solid var(--line); margin-bottom: 8px; }
+  .editor.show { display: grid; }
+  .row { display: flex; gap: 8px; align-items: center; }
+  .field { display: grid; gap: 7px; }
+  .field > .fl { font-size: 12px; font-weight: 600; color: var(--muted); display: flex; justify-content: space-between; }
+  .fontbtn { flex: 1; text-align: left; padding: 10px 12px; border-radius: 10px; background: #0c111b; border: 1px solid var(--line); font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .fontbtn:hover { border-color: var(--teal); }
+  .bbtn { width: 42px; height: 42px; border-radius: 10px; background: #0c111b; border: 1px solid var(--line); font-weight: 800; }
+  .bbtn.on { background: var(--teal); color: #071016; border-color: var(--teal); }
+  .colors { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .cbox { display: grid; gap: 5px; font-size: 11px; color: var(--muted); }
+  .cbox .cw { display: flex; align-items: center; gap: 6px; padding: 5px; border-radius: 9px; background: #0c111b; border: 1px solid var(--line); }
+  .cbox input[type=color] { -webkit-appearance: none; width: 28px; height: 24px; border: 0; border-radius: 6px; background: none; cursor: pointer; padding: 0; }
+  .cbox input[type=color]::-webkit-color-swatch-wrapper { padding: 0; } .cbox input[type=color]::-webkit-color-swatch { border: 0; border-radius: 6px; }
+  .cbox input[type=checkbox] { accent-color: var(--teal); }
+  .anims { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .anim { padding: 8px 4px; border-radius: 9px; background: #0c111b; border: 1px solid var(--line); font-size: 12px; }
+  .anim.on { border-color: var(--teal); background: rgba(20,184,166,.15); color: #fff; }
+  .pos { display: grid; grid-template-columns: repeat(3, 34px); gap: 4px; }
+  .pos button { height: 26px; border-radius: 6px; background: #0c111b; border: 1px solid var(--line); }
+  .pos button:hover { border-color: var(--teal); }
+  .pos button::after { content: ""; display: block; width: 6px; height: 6px; border-radius: 50%; background: var(--muted); margin: auto; }
+  .num { width: 74px; padding: 8px; border-radius: 9px; background: #0c111b; border: 1px solid var(--line); outline: none; }
+  .num:focus { border-color: var(--teal); }
+
+  /* overlays */
+  .overlay { position: fixed; inset: 0; background: rgba(5,7,11,.72); backdrop-filter: blur(4px); display: none; place-items: center; z-index: 50; }
   .overlay.show { display: grid; }
-  .busy { text-align: center; }
-  .spinner { width: 46px; height: 46px; border-radius: 50%; margin: 0 auto 16px;
-    border: 4px solid #283044; border-top-color: var(--teal); animation: spin 0.9s linear infinite; }
+  .busy { text-align: center; min-width: 320px; }
+  .spinner { width: 46px; height: 46px; border-radius: 50%; margin: 0 auto 16px; border: 4px solid #283044; border-top-color: var(--teal); animation: spin .9s linear infinite; }
   @keyframes spin { to { transform: rotate(360deg); } }
-  .busy p { color: var(--muted); }
-  .modal { width: 420px; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 22px; }
-  .modal h3 { margin-bottom: 6px; } .modal p { color: var(--muted); font-size: 13px; margin-bottom: 14px; }
-  .modal .row { display: flex; gap: 10px; justify-content: flex-end; margin-top: 16px; }
-  .modal .row button { padding: 10px 18px; height: auto; }
-  .toast { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%) translateY(20px);
-    background: #1b2333; border: 1px solid var(--line); padding: 12px 18px; border-radius: 12px;
-    opacity: 0; transition: .25s; z-index: 60; max-width: 70%; pointer-events: none; }
+  .busy p { color: var(--muted); margin-top: 6px; }
+  .bar { height: 6px; border-radius: 9px; background: #283044; margin-top: 14px; overflow: hidden; display: none; }
+  .bar div { height: 100%; width: 0; background: var(--grad); transition: width .2s; }
+  .modal { width: 560px; max-height: 80vh; display: flex; flex-direction: column; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
+  .modal-h { display: flex; align-items: center; gap: 10px; padding: 16px 18px; border-bottom: 1px solid var(--line); }
+  .modal-h h3 { flex: 1; font-size: 16px; }
+  .fonts-tabs { display: flex; gap: 6px; padding: 12px 18px 0; }
+  .fonts-list { overflow-y: auto; padding: 12px 18px 18px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .fitem { text-align: left; padding: 10px 12px; border-radius: 10px; background: var(--panel2); border: 2px solid transparent; }
+  .fitem:hover { border-color: #2f3a52; } .fitem.on { border-color: var(--teal); }
+  .fitem .fs { font-size: 22px; line-height: 1.5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .fitem .fn { font-size: 11px; color: var(--muted); }
+  .toast { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%) translateY(20px); background: #1b2333; border: 1px solid var(--line);
+    padding: 12px 18px; border-radius: 12px; opacity: 0; transition: .25s; z-index: 60; max-width: 70%; pointer-events: none; }
   .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
   .toast.err { border-color: #7f1d1d; background: #2a1215; }
+  .hide { display: none !important; }
   ::-webkit-scrollbar { width: 8px; } ::-webkit-scrollbar-thumb { background: #283044; border-radius: 9px; }
 </style>
 </head>
@@ -134,7 +179,7 @@
     <div class="brand">AI Video Grader</div>
     <div class="ver" id="ver">v—</div>
     <div class="spacer"></div>
-    <button class="icon-btn" onclick="openSettings()"><span class="dot" id="keyDot"></span>⚙️ ការកំណត់</button>
+    <span class="chip">🟢 Offline · ឥតគិតថ្លៃ</span>
   </header>
 
   <div class="main">
@@ -149,139 +194,487 @@
         <div class="compare" id="compare">
           <img id="imgBefore"><img class="after" id="imgAfter">
           <div class="handle"></div>
-          <span class="tag l">មុន</span><span class="tag r">ក្រោយ</span>
+          <span class="tag l">មុន</span><span class="tag r" id="tagAfter">ក្រោយ</span>
           <input type="range" min="0" max="100" value="50" oninput="setPos(this.value)">
         </div>
+        <canvas id="stageCanvas"></canvas>
+        <div class="rendering" id="rendering">⏳ កំពុងផ្ទុក…</div>
       </div>
+
+      <div class="timeline" id="timeline">
+        <button class="play" id="playBtn" onclick="togglePlay()">▶</button>
+        <div class="tl-time" id="tlTime">0:00.0 / 0:00</div>
+        <div class="tl-body">
+          <input type="range" class="scrub" id="scrub" min="0" max="1000" value="0" oninput="onScrub(this.value)">
+          <div class="tl-track" id="track"></div>
+        </div>
+      </div>
+
       <div class="infobar">
-        <div style="min-width:0;max-width:40%">
+        <div style="min-width:0;flex:1">
           <div class="name" id="fname">មិនទាន់មាន video</div>
           <div class="meta" id="fmeta">ជ្រើស video ដើម្បីចាប់ផ្តើម</div>
         </div>
-        <div class="explain" id="explain"></div>
         <button class="ghost" onclick="pickVideo()">📂 ប្តូរ video</button>
       </div>
     </section>
 
     <aside class="sidebar">
       <div class="side-scroll">
-        <div class="label"><span>ស្ទីលពណ៌</span></div>
-        <div class="styles" id="styles"></div>
+        <div class="tabs">
+          <button class="tab active" data-tab="color" onclick="setTab('color')">🎨 ពណ៌</button>
+          <button class="tab" data-tab="text" onclick="setTab('text')">🔤 អក្សរ</button>
+          <button class="tab soon" onclick="toast('🎬 Motion effect សម្រាប់ video នឹងមកដល់ក្នុង update ក្រោយ')">🎬 Motion</button>
+        </div>
 
-        <div class="label"><span>កម្រិតខ្លាំង</span><span id="intVal">60%</span></div>
-        <input type="range" class="slider" id="intensity" min="0" max="100" step="5" value="60"
-               oninput="setIntensity(this.value)">
+        <!-- ពណ៌ -->
+        <div id="panel-color">
+          <div class="label"><span>ស្ទីលពណ៌</span>
+            <button class="mini" onclick="reloadPresets()">🔄 ផ្ទុកឡើងវិញ</button></div>
+          <div class="styles" id="styles"></div>
+        </div>
 
-        <div class="label"><span>ចំណាំបន្ថែម</span><span style="color:var(--muted)">មិនចាំបាច់</span></div>
-        <textarea class="text" id="note" rows="2" placeholder="ឧ. កុំឲ្យស្បែកមនុស្សលឿងពេក"></textarea>
+        <!-- អក្សរ -->
+        <div id="panel-text" class="hide">
+          <div class="label"><span>អក្សររបស់អ្នក</span><span id="layerCount" style="color:var(--muted)"></span></div>
+          <div class="layers" id="layers"></div>
+
+          <div class="editor" id="editor">
+            <div class="field">
+              <div class="fl"><span>✏️ អក្សរ</span><span>Enter = បន្ទាត់ថ្មី</span></div>
+              <textarea class="text" id="eText" rows="3" oninput="upd('text', this.value)"></textarea>
+            </div>
+            <div class="field">
+              <div class="fl"><span>🔤 Font</span></div>
+              <div class="row">
+                <button class="fontbtn" id="eFont" onclick="openFonts()">Kantumruy Pro</button>
+                <button class="bbtn" id="eBold" onclick="upd('weight', cur().weight >= 600 ? 400 : 700); syncEditor()" title="Bold">B</button>
+              </div>
+            </div>
+            <div class="field">
+              <div class="fl"><span>📏 ទំហំ</span><span id="eSizeV"></span></div>
+              <input type="range" class="slider" id="eSize" min="2" max="25" step="0.5" oninput="upd('size', this.value/100); syncEditor()">
+            </div>
+            <div class="field">
+              <div class="fl"><span>🎨 ពណ៌</span></div>
+              <div class="colors">
+                <label class="cbox">អក្សរ<div class="cw"><input type="color" id="eColor" oninput="upd('color', this.value)"></div></label>
+                <label class="cbox">Gradient<div class="cw"><input type="checkbox" id="eGradOn" onchange="toggleGrad(this.checked)"><input type="color" id="eColor2" oninput="upd('color2', this.value)"></div></label>
+                <label class="cbox">គែមអក្សរ<div class="cw"><input type="checkbox" id="eStrokeOn" onchange="upd('stroke', this.checked ? $('eStroke').value : null)"><input type="color" id="eStroke" oninput="upd('stroke', this.value); $('eStrokeOn').checked = true"></div></label>
+                <label class="cbox">ប្រអប់<div class="cw"><input type="checkbox" id="eBoxOn" onchange="toggleBox(this.checked)"><input type="color" id="eBox" oninput="setBoxColor(this.value)"></div></label>
+                <label class="cbox">Bullet<div class="cw"><select id="eBullet" class="text" style="padding:2px 4px;border:0;background:none" onchange="upd('bullet', this.value)">
+                  <option value="">គ្មាន</option><option value="check">✓</option><option value="num">១២៣</option><option value="dot">•</option></select>
+                  <input type="color" id="eBulletC" oninput="upd('bulletColor', this.value)"></div></label>
+                <label class="cbox">ស្រមោល<div class="cw"><input type="checkbox" id="eShadow" onchange="upd('shadow', this.checked)"> <span style="font-size:12px">Shadow</span></div></label>
+              </div>
+            </div>
+            <div class="field">
+              <div class="fl"><span>✨ Effect ពេលចូល</span></div>
+              <div class="anims" id="eAnims"></div>
+            </div>
+            <div class="field">
+              <div class="fl"><span>📍 ទីតាំង</span><span>ឬអូសលើរូប</span></div>
+              <div class="row" style="justify-content:space-between">
+                <div class="pos" id="ePos"></div>
+                <div style="display:grid;gap:6px;justify-items:end">
+                  <div class="row"><span style="font-size:12px;color:var(--muted)">តម្រឹម</span>
+                    <select class="num" id="eAlign" style="width:96px" onchange="upd('align', this.value)">
+                      <option value="left">ឆ្វេង</option><option value="center">កណ្តាល</option><option value="right">ស្តាំ</option></select></div>
+                </div>
+              </div>
+            </div>
+            <div class="field">
+              <div class="fl"><span>⏱ ពេលបង្ហាញ (វិនាទី)</span></div>
+              <div class="row">
+                <span style="font-size:12px;color:var(--muted)">ចាប់ផ្តើម</span><input class="num" id="eStart" type="number" step="0.1" min="0" onchange="setTime('start', this.value)">
+                <span style="font-size:12px;color:var(--muted)">ដល់</span><input class="num" id="eEnd" type="number" step="0.1" min="0" onchange="setTime('end', this.value)">
+              </div>
+              <button class="secondary" onclick="moveToNow()">⏱ ចាប់ផ្តើមត្រង់ពេលបច្ចុប្បន្ន</button>
+            </div>
+            <div class="row">
+              <button class="secondary" style="flex:1" onclick="dupLayer()">⧉ ចម្លង</button>
+              <button class="secondary" style="flex:1;color:#fca5a5" onclick="delLayer(S.sel)">🗑 លុប</button>
+            </div>
+          </div>
+
+          <div class="label" style="margin-top:14px"><span>➕ បន្ថែម Template អក្សរ</span></div>
+          <div class="styles" id="tpls"></div>
+        </div>
       </div>
+
       <div class="side-foot">
-        <button class="primary" id="btnGrade" onclick="grade()">✨ កែពណ៌</button>
-        <button class="secondary" id="btnExport" onclick="exportVideo()" disabled>💾 Export video</button>
+        <div id="foot-color">
+          <div class="label" style="margin:0 0 8px"><span>កម្រិតខ្លាំង</span><span id="intVal">100%</span></div>
+          <input type="range" class="slider" id="intensity" min="0" max="100" step="5" value="100" style="margin-bottom:12px"
+                 oninput="setIntensity(this.value); queueRender()">
+          <div class="toggle" id="autoT" onclick="toggleAuto()" style="margin-bottom:8px">
+            <div><div class="t1">⚡ កែពន្លឺ & ពណ៌ស្វ័យប្រវត្តិ</div><div class="t2">ជួសជុល video ងងឹតពេក ឬពណ៌ខុស</div></div>
+            <div class="sw-toggle"></div>
+          </div>
+        </div>
+        <button class="primary" id="btnExport" onclick="exportVideo()" disabled>💾 Export video</button>
       </div>
     </aside>
   </div>
 
-  <div class="overlay" id="busy"><div class="busy"><div class="spinner"></div><h3 id="busyTitle">កំពុងដំណើរការ…</h3><p id="busyMsg"></p></div></div>
+  <div class="overlay" id="busy"><div class="busy"><div class="spinner"></div><h3 id="busyTitle">កំពុងដំណើរការ…</h3>
+    <p id="busyMsg"></p><div class="bar" id="busyBar"><div></div></div></div></div>
 
-  <div class="overlay" id="settings"><div class="modal">
-    <h3>⚙️ ការកំណត់</h3>
-    <p>Claude API key — រក្សាទុកតែលើកុំព្យូទ័រនេះប៉ុណ្ណោះ។ បង្កើតបាននៅ console.anthropic.com</p>
-    <input class="text" id="keyInput" type="password" placeholder="sk-ant-...">
-    <div class="row">
-      <button class="secondary" onclick="closeSettings()">បោះបង់</button>
-      <button class="primary" onclick="saveKey()">រក្សាទុក</button>
+  <div class="overlay" id="fontModal" onclick="if(event.target===this)closeFonts()"><div class="modal">
+    <div class="modal-h"><h3>🔤 ជ្រើស Font</h3><button class="mini" onclick="closeFonts()">✕ បិទ</button></div>
+    <div class="fonts-tabs">
+      <button class="anim on" id="ftKm" onclick="showFonts('km')">ខ្មែរ</button>
+      <button class="anim" id="ftEn" onclick="showFonts('en')">English</button>
     </div>
+    <div class="fonts-list" id="fontList"></div>
   </div></div>
 
   <div class="toast" id="toast"></div>
 
+<!--TEXTFX-->
 <script>
-const S = { preset: "Cinematic", video: null, chain: null, hasKey: false };
+const S = { tab: "color", preset: null, video: null, info: null, auto: false, presets: [], thumbs: {},
+            templates: [], fonts: [], layers: [], sel: null, T: 0, playing: false, frameImg: null, seq: 0, fseq: 0 };
 const $ = id => document.getElementById(id);
+const esc = t => String(t).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const fmt = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, "0")}`;
+let UID = 1;
 
 function toast(msg, err) {
   const t = $("toast"); t.textContent = msg; t.className = "toast show" + (err ? " err" : "");
   clearTimeout(t._h); t._h = setTimeout(() => t.className = "toast" + (err ? " err" : ""), err ? 6000 : 3500);
 }
-function busy(on, title, msg) {
+function busy(on, title, msg, prog) {
   $("busy").classList.toggle("show", on);
   if (title) $("busyTitle").textContent = title; $("busyMsg").textContent = msg || "";
+  $("busyBar").style.display = prog == null ? "none" : "block";
+  if (prog != null) $("busyBar").firstElementChild.style.width = (prog * 100).toFixed(1) + "%";
 }
 function errMsg(e) { return (e && (e.message || e.toString())) || "មាន error"; }
 function setPos(v) { $("compare").style.setProperty("--pos", v + "%"); }
 function setIntensity(v) { $("intVal").textContent = v + "%"; $("intensity").style.setProperty("--v", v + "%"); }
 
-function renderStyles(presets) {
-  $("styles").innerHTML = presets.map(p => `
-    <button class="card ${p.name === S.preset ? "active" : ""}" data-n="${p.name}">
-      <div class="sw" style="background:linear-gradient(135deg,${p.colors.join(",")})">${p.icon}</div>
-      <div class="nm">${p.name}</div>
-    </button>`).join("");
-  document.querySelectorAll(".card").forEach(c => c.onclick = () => {
-    S.preset = c.dataset.n;
-    document.querySelectorAll(".card").forEach(x => x.classList.toggle("active", x === c));
+/* ======================= Tabs ======================= */
+function setTab(t) {
+  S.tab = t; if (S.playing) togglePlay();
+  document.querySelectorAll(".tab[data-tab]").forEach(b => b.classList.toggle("active", b.dataset.tab === t));
+  $("panel-color").classList.toggle("hide", t !== "color"); $("panel-text").classList.toggle("hide", t !== "text");
+  $("foot-color").classList.toggle("hide", t !== "color");
+  $("timeline").classList.toggle("show", t === "text" && !!S.video);
+  showView();
+  if (t === "text") { renderTemplates(); renderLayers(); if (S.video) fetchFrame(); }
+}
+function showView() {
+  const v = !!S.video;
+  $("drop").style.display = v ? "none" : "block";
+  $("single").style.display = v && S.tab === "color" && !S.preset ? "block" : "none";
+  $("compare").style.display = v && S.tab === "color" && S.preset ? "block" : "none";
+  $("stageCanvas").style.display = v && S.tab === "text" ? "block" : "none";
+  if (v && S.tab === "text") { sizeStage(); drawStage(); }
+}
+
+/* ======================= Color ======================= */
+function renderStyles() {
+  $("styles").innerHTML = S.presets.map(p => `
+    <button class="card ${p.id === S.preset ? "active" : ""}" data-id="${esc(p.id)}" title="${esc(p.name)}">
+      <div class="sw" style="background:linear-gradient(135deg,${p.colors.join(",")})">${p.icon}
+        ${S.thumbs[p.id] ? `<img src="${S.thumbs[p.id]}">` : ""}${p.user ? '<span class="badge">LUT</span>' : ""}</div>
+      <div class="nm">${esc(p.name)}</div></button>`).join("") +
+    `<button class="card add" onclick="addPreset()">＋<br>បន្ថែម LUT (.cube)</button>`;
+  document.querySelectorAll("#styles .card[data-id]").forEach(c => c.onclick = () => selectPreset(c.dataset.id));
+}
+function selectPreset(id) {
+  if (!S.video) { toast("សូមជ្រើស video ជាមុនសិន"); return pickVideo(); }
+  S.preset = S.preset === id ? null : id;       // ចុចម្តងទៀត = ដកចេញ
+  document.querySelectorAll("#styles .card[data-id]").forEach(x => x.classList.toggle("active", x.dataset.id === S.preset));
+  const p = S.presets.find(x => x.id === S.preset); $("tagAfter").textContent = p ? p.name : "ក្រោយ";
+  showView(); updateExportBtn(); doRender();
+}
+let _t; function queueRender() { clearTimeout(_t); _t = setTimeout(doRender, 120); }
+async function doRender() {
+  if (!S.video || !S.preset) return;
+  const my = ++S.seq; $("rendering").classList.add("show");
+  try {
+    const img = await pywebview.api.render(S.preset, +$("intensity").value, S.auto);
+    if (my !== S.seq) return;
+    $("imgAfter").src = img; showView();
+  } catch (e) { toast(errMsg(e), true); }
+  if (my === S.seq) $("rendering").classList.remove("show");
+}
+function toggleAuto() { S.auto = !S.auto; $("autoT").classList.toggle("on", S.auto); updateExportBtn(); doRender(); }
+async function addPreset() { await pywebview.api.open_user_presets(); toast("📁 ដាក់ file .cube ចូល folder ដែលទើបបើក រួចចុច 🔄 ផ្ទុកឡើងវិញ"); }
+async function reloadPresets() {
+  try { const r = await pywebview.api.reload_presets(); S.presets = r.presets; S.thumbs = r.thumbs || {}; S.templates = r.templates;
+        renderStyles(); renderTemplates(); toast("✅ ផ្ទុក preset រួច"); } catch (e) { toast(errMsg(e), true); }
+}
+
+/* ======================= Fonts ======================= */
+const fontWait = {};
+function ensureFont(family) {
+  if (!family || TextFX.isLoaded(family)) return Promise.resolve();
+  if (!fontWait[family]) fontWait[family] = pywebview.api.get_font(family)
+      .then(files => TextFX.loadFont(family, files))
+      .catch(e => { delete fontWait[family]; throw e; });
+  return fontWait[family];
+}
+function fontReady(family, redraw) { ensureFont(family).then(redraw).catch(e => toast(errMsg(e), true)); }
+
+let fontTab = "km";
+function openFonts() { $("fontModal").classList.add("show"); showFonts(fontTab); }
+function closeFonts() { $("fontModal").classList.remove("show"); }
+function showFonts(script) {
+  fontTab = script; $("ftKm").classList.toggle("on", script === "km"); $("ftEn").classList.toggle("on", script === "en");
+  const list = S.fonts.filter(f => f.script === script), L = cur();
+  const sample = script === "km" ? "សួស្តី កម្ពុជា" : "Hello World";
+  $("fontList").innerHTML = list.map(f => `
+    <button class="fitem ${L && L.font === f.family ? "on" : ""}" data-f="${esc(f.family)}">
+      <div class="fs" style="font-family:'${esc(f.family)}','Kantumruy Pro'">${sample}</div>
+      <div class="fn">${esc(f.family)} <span class="st"></span></div></button>`).join("");
+  document.querySelectorAll(".fitem").forEach(b => {
+    b.onclick = () => { upd("font", b.dataset.f); syncEditor(); closeFonts(); fontReady(b.dataset.f, () => { drawStage(); renderTemplates(); }); };
+    const st = b.querySelector(".st");
+    if (!TextFX.isLoaded(b.dataset.f)) { st.textContent = "· កំពុងផ្ទុក…";
+      ensureFont(b.dataset.f).then(() => st.textContent = "").catch(() => st.textContent = "· ⚠️ ត្រូវការ internet"); }
   });
 }
-function setKeyState(has) { S.hasKey = has; $("keyDot").classList.toggle("ok", has); }
 
-function showSingle(src) {
-  $("drop").style.display = "none"; $("compare").style.display = "none";
-  $("single").src = src; $("single").style.display = "block";
+/* ======================= Text templates & layers ======================= */
+function tplLayer(t) { return Object.assign({}, TextFX.DEFAULTS, JSON.parse(JSON.stringify(t.layer))); }
+function renderTemplates() {
+  $("tpls").innerHTML = S.templates.map(t => `
+    <button class="card tpl" data-id="${esc(t.id)}" title="${esc(t.name)}">
+      <div class="sw" style="background:linear-gradient(135deg,#1e293b,#334155)"><canvas width="320" height="140"></canvas></div>
+      <div class="nm">${t.icon} ${esc(t.name)}</div></button>`).join("");
+  document.querySelectorAll("#tpls .card").forEach(c => {
+    const t = S.templates.find(x => x.id === c.dataset.id);
+    c.onclick = () => addLayer(t);
+    const cv = c.querySelector("canvas"), draw = () => {
+      const ctx = cv.getContext("2d"); ctx.clearRect(0, 0, cv.width, cv.height);
+      const L = tplLayer(t), lines = String(L.text).split("\n").length, at = L.durIn + L.stagger * lines + 1.2;
+      L.start = 0; L.end = 99; L.id = "p"; L.x = 0.5; L.y = 0.5; L.rotate = 0; L.wiggle = false;
+      if (L.align !== "center") L.x = L.align === "left" ? 0.06 : 0.94;
+      L.size = 0.3;                                   // វាស់ម្តង រួចពង្រីក/បង្រួមឲ្យពេញកាត
+      const b = TextFX.drawLayer(ctx, cv.width, cv.height, L, at) || { w: 1, h: 1 };
+      L.size *= Math.min(0.9 * cv.width / b.w, 0.8 * cv.height / b.h);
+      ctx.clearRect(0, 0, cv.width, cv.height);
+      if (L.align !== "center") { const b2 = TextFX.drawLayer(document.createElement("canvas").getContext("2d"), cv.width, cv.height, L, at);
+        if (b2) L.x = L.align === "left" ? (cv.width - b2.w) / 2 / cv.width : 1 - (cv.width - b2.w) / 2 / cv.width; }
+      TextFX.drawLayer(ctx, cv.width, cv.height, L, at);
+    };
+    draw(); if (t.layer.font) ensureFont(t.layer.font).then(draw).catch(() => {});
+  });
 }
-function showCompare(before, after) {
-  $("drop").style.display = "none"; $("single").style.display = "none";
-  $("imgBefore").src = before; $("imgAfter").src = after;
-  $("compare").style.display = "block"; setPos(50);
-  document.querySelector("#compare input").value = 50;
+function cur() { return S.layers.find(l => l.id === S.sel) || null; }
+function addLayer(t) {
+  if (!S.video) { toast("សូមជ្រើស video ជាមុនសិន"); return pickVideo(); }
+  const L = tplLayer(t), d = Math.max(1, (t.layer.end || 4) - (t.layer.start || 0));
+  L.id = "L" + (UID++); L.tpl = t.name;
+  L.start = Math.min(S.T, Math.max(0, S.info.duration - 1)); L.end = Math.min(S.info.duration, L.start + d);
+  S.layers.push(L); S.sel = L.id;
+  renderLayers(); syncEditor(); updateExportBtn();
+  setT(L.start); drawStage();
+  fontReady(L.font, drawStage);
+  toast("✏️ កែអក្សរនៅក្នុងប្រអប់ខាងលើ · អូសអក្សរលើរូបដើម្បីប្តូរទីតាំង");
+  $("panel-text").parentElement.scrollTop = 0; setTimeout(() => $("eText").focus(), 50);
 }
+function delLayer(id) {
+  if (!id) return;
+  S.layers = S.layers.filter(l => l.id !== id); if (S.sel === id) S.sel = null;
+  renderLayers(); syncEditor(); drawStage(); updateExportBtn();
+}
+function dupLayer() {
+  const L = cur(); if (!L) return;
+  const c = JSON.parse(JSON.stringify(L)); c.id = "L" + (UID++); c.y = Math.min(0.95, c.y + 0.08);
+  S.layers.push(c); S.sel = c.id; renderLayers(); syncEditor(); drawStage();
+}
+function selectLayer(id) { S.sel = id; renderLayers(); syncEditor(); const L = cur(); if (L && (S.T < L.start || S.T > L.end)) setT(L.start + Math.min(1.5, (L.end - L.start) / 2)); drawStage(); }
+function renderLayers() {
+  $("layerCount").textContent = S.layers.length ? S.layers.length + " layer" : "";
+  $("layers").innerHTML = S.layers.length ? S.layers.map(l => `
+    <div class="layer ${l.id === S.sel ? "sel" : ""}" data-id="${l.id}">
+      <div style="min-width:0;flex:1"><div class="lt">${esc(String(l.text).split("\n")[0] || "(ទទេ)")}</div>
+      <div class="ls">${esc(l.tpl || "")} · ${l.start.toFixed(1)}s → ${l.end.toFixed(1)}s</div></div>
+      <button class="x" data-x="${l.id}" title="លុប">✕</button></div>`).join("")
+    : `<div class="empty">មិនទាន់មានអក្សរ — ចុចលើ Template ខាងក្រោម ដើម្បីបន្ថែម</div>`;
+  document.querySelectorAll(".layer").forEach(d => d.onclick = e => { if (e.target.dataset.x) delLayer(e.target.dataset.x); else selectLayer(d.dataset.id); });
+  $("editor").classList.toggle("show", !!cur());
+  renderTrack();
+}
+function upd(k, v) { const L = cur(); if (!L) return; L[k] = v; if (k === "text") renderLayersLite(); drawStage(); }
+function renderLayersLite() {
+  const L = cur(), el = document.querySelector(`.layer[data-id="${L.id}"] .lt`);
+  if (el) el.textContent = String(L.text).split("\n")[0] || "(ទទេ)"; renderTrack();
+}
+function toggleGrad(on) { upd("color2", on ? $("eColor2").value : null); }
+function toggleBox(on) {
+  const L = cur(); if (!L) return;
+  L.box = on ? Object.assign({ color: $("eBox").value, opacity: 0.85, radius: 0.2, padX: 0.45, padY: 0.2, mode: "line" }, L._box || {}) : null;
+  if (!on) L._box = null; drawStage();
+}
+function setBoxColor(c) { const L = cur(); if (!L) return; if (!L.box) { $("eBoxOn").checked = true; toggleBox(true); } L.box.color = c; drawStage(); }
+function setTime(k, v) {
+  const L = cur(); if (!L) return; v = Math.max(0, Math.min(S.info.duration, parseFloat(v) || 0));
+  L[k] = v; if (L.end <= L.start + 0.2) { if (k === "start") L.end = Math.min(S.info.duration, v + 1); else L.start = Math.max(0, v - 1); }
+  syncEditor(); renderLayers(); drawStage();
+}
+function moveToNow() { const L = cur(); if (!L) return; const d = L.end - L.start; L.start = S.T; L.end = Math.min(S.info.duration, S.T + d); syncEditor(); renderLayers(); drawStage(); }
+function syncEditor() {
+  const L = cur(); $("editor").classList.toggle("show", !!L); if (!L) return;
+  if (document.activeElement !== $("eText")) $("eText").value = L.text;
+  $("eFont").textContent = L.font; $("eFont").style.fontFamily = `'${L.font}','Kantumruy Pro'`;
+  $("eBold").classList.toggle("on", L.weight >= 600);
+  $("eSize").value = (L.size * 100).toFixed(1); $("eSize").style.setProperty("--v", ((L.size * 100 - 2) / 23 * 100) + "%");
+  $("eSizeV").textContent = Math.round(L.size * 100) + "";
+  $("eColor").value = L.color; $("eGradOn").checked = !!L.color2; if (L.color2) $("eColor2").value = L.color2;
+  $("eStrokeOn").checked = !!L.stroke; if (L.stroke) $("eStroke").value = L.stroke;
+  $("eBoxOn").checked = !!L.box; if (L.box) $("eBox").value = L.box.color;
+  $("eBullet").value = L.bullet || ""; $("eBulletC").value = L.bulletColor || "#22c55e"; $("eShadow").checked = !!L.shadow;
+  $("eAlign").value = L.align; $("eStart").value = L.start.toFixed(1); $("eEnd").value = L.end.toFixed(1);
+  $("eAnims").innerHTML = Object.entries(TextFX.ANIMS).map(([k, n]) => `<button class="anim ${L.anim === k ? "on" : ""}" data-a="${k}">${n}</button>`).join("");
+  document.querySelectorAll("#eAnims .anim").forEach(b => b.onclick = () => {
+    upd("anim", b.dataset.a); if (b.dataset.a === "highlight" && !L.highlight) { L.highlight = "#facc15"; L.color = "#111111"; }
+    syncEditor(); previewAnim(); });
+  const P = [[0.08,0.12,"left"],[0.5,0.12,"center"],[0.92,0.12,"right"],[0.08,0.5,"left"],[0.5,0.5,"center"],[0.92,0.5,"right"],[0.08,0.85,"left"],[0.5,0.85,"center"],[0.92,0.85,"right"]];
+  $("ePos").innerHTML = P.map((p, i) => `<button data-i="${i}"></button>`).join("");
+  document.querySelectorAll("#ePos button").forEach(b => b.onclick = () => { const p = P[b.dataset.i]; L.x = p[0]; L.y = p[1]; L.align = p[2]; syncEditor(); drawStage(); });
+}
+function previewAnim() { const L = cur(); if (!L) return; setT(L.start); if (!S.playing) togglePlay(); }
 
+/* ======================= Stage (canvas) ======================= */
+const cv = $("stageCanvas"), sctx = cv.getContext("2d"); let bounds = {}, view = { w: 0, h: 0 };
+function sizeStage() {
+  if (!S.info) return;
+  const r = $("viewer").getBoundingClientRect(), ar = S.info.w / S.info.h;
+  let w = r.width - 2, h = w / ar; if (h > r.height - 2) { h = r.height - 2; w = h * ar; }
+  const dpr = window.devicePixelRatio || 1;
+  cv.style.width = w + "px"; cv.style.height = h + "px"; cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+  view = { w: cv.width, h: cv.height, dpr };
+}
+function drawStage() {
+  if (S.tab !== "text" || !S.video) return;
+  if (!view.w) sizeStage();
+  sctx.clearRect(0, 0, view.w, view.h);
+  if (S.frameImg) sctx.drawImage(S.frameImg, 0, 0, view.w, view.h); else { sctx.fillStyle = "#000"; sctx.fillRect(0, 0, view.w, view.h); }
+  bounds = TextFX.drawAll(sctx, view.w, view.h, S.layers, S.T);
+  const b = bounds[S.sel];
+  if (b && !S.playing) { sctx.save(); sctx.strokeStyle = "#f59e0b"; sctx.lineWidth = 2 * view.dpr; sctx.setLineDash([8 * view.dpr, 6 * view.dpr]);
+    sctx.strokeRect(b.x - 6, b.y - 6, b.w + 12, b.h + 12); sctx.restore(); }
+  updateTimeUI();
+}
+let drag = null;
+cv.addEventListener("mousedown", e => {
+  const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) * view.dpr, y = (e.clientY - r.top) * view.dpr;
+  const hit = [...S.layers].reverse().find(l => { const b = bounds[l.id]; return b && x >= b.x - 10 && x <= b.x + b.w + 10 && y >= b.y - 10 && y <= b.y + b.h + 10; });
+  if (!hit) { S.sel = null; renderLayers(); drawStage(); return; }
+  if (S.sel !== hit.id) { S.sel = hit.id; renderLayers(); syncEditor(); }
+  drag = { x: e.clientX, y: e.clientY, lx: hit.x, ly: hit.y, L: hit }; cv.style.cursor = "grabbing";
+});
+window.addEventListener("mousemove", e => {
+  if (drag) { const r = cv.getBoundingClientRect();
+    drag.L.x = Math.max(0, Math.min(1, drag.lx + (e.clientX - drag.x) / r.width));
+    drag.L.y = Math.max(0, Math.min(1, drag.ly + (e.clientY - drag.y) / r.height)); drawStage(); return; }
+  if (S.tab === "text" && e.target === cv) {
+    const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) * view.dpr, y = (e.clientY - r.top) * view.dpr;
+    cv.style.cursor = Object.values(bounds).some(b => x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) ? "grab" : "default";
+  }
+});
+window.addEventListener("mouseup", () => { if (drag) { drag = null; cv.style.cursor = "grab"; } });
+window.addEventListener("resize", () => { view.w = 0; drawStage(); });
+
+/* ======================= Timeline / playback ======================= */
+function setT(t) { S.T = Math.max(0, Math.min(S.info ? S.info.duration : 0, t)); updateTimeUI(); }
+function updateTimeUI() {
+  if (!S.info) return;
+  $("tlTime").textContent = `${fmt(S.T)} / ${fmt(S.info.duration).replace(/\.\d$/, "")}`;
+  if (document.activeElement !== $("scrub")) $("scrub").value = Math.round(S.T / S.info.duration * 1000);
+}
+function renderTrack() {
+  if (!S.info) return; const D = S.info.duration;
+  $("track").innerHTML = S.layers.map(l => `<div class="tl-bar ${l.id === S.sel ? "sel" : ""}" data-id="${l.id}"
+      style="left:${l.start / D * 100}%;width:${Math.max(1, (l.end - l.start) / D * 100)}%">${esc(String(l.text).split("\n")[0])}</div>`).join("");
+  document.querySelectorAll(".tl-bar").forEach(b => b.onclick = () => selectLayer(b.dataset.id));
+}
+let _ft;
+function onScrub(v) { if (S.playing) togglePlay(); setT(v / 1000 * S.info.duration); drawStage(); clearTimeout(_ft); _ft = setTimeout(fetchFrame, 150); }
+async function fetchFrame() {
+  if (!S.video) return; const my = ++S.fseq; $("rendering").classList.add("show");
+  try {
+    const src = await pywebview.api.frame_at(S.T, S.preset, +$("intensity").value, S.auto);
+    if (my !== S.fseq) return;
+    const img = new Image(); img.src = src; await img.decode(); S.frameImg = img; drawStage();
+  } catch (e) { toast(errMsg(e), true); }
+  if (my === S.fseq) $("rendering").classList.remove("show");
+}
+let _raf, _last;
+function togglePlay() {
+  S.playing = !S.playing; $("playBtn").textContent = S.playing ? "❚❚" : "▶";
+  if (S.playing) { if (S.T >= S.info.duration - 0.05) setT(0); _last = performance.now(); _raf = requestAnimationFrame(tick); }
+  else { cancelAnimationFrame(_raf); drawStage(); fetchFrame(); }
+}
+function tick(now) {
+  setT(S.T + (now - _last) / 1000); _last = now; drawStage();
+  if (S.T >= S.info.duration) { togglePlay(); return; }
+  _raf = requestAnimationFrame(tick);
+}
+window.addEventListener("keydown", e => {
+  if (S.tab !== "text" || ["TEXTAREA", "INPUT", "SELECT"].includes(document.activeElement.tagName)) return;
+  if (e.code === "Space") { e.preventDefault(); togglePlay(); }
+  if ((e.key === "Delete" || e.key === "Backspace") && S.sel) delLayer(S.sel);
+});
+
+/* ======================= Video / export ======================= */
 async function pickVideo() {
   try {
-    const v = await pywebview.api.pick_video();
+    busy(true, "កំពុងបើក video…", "កំពុងរៀបចំរូបគំរូ");
+    const v = await pywebview.api.pick_video(); busy(false);
     if (!v) return;
-    S.video = v; S.chain = null; $("btnExport").disabled = true; $("explain").textContent = "";
+    S.video = v; S.info = v.info; S.thumbs = v.thumbs || {};
+    S.layers.forEach(l => { l.start = Math.min(l.start, v.info.duration - 0.5); l.end = Math.min(l.end, v.info.duration); });
     $("fname").textContent = v.name; $("fmeta").textContent = v.meta;
-    showSingle(v.thumb);
-  } catch (e) { toast(errMsg(e), true); }
+    $("imgBefore").src = v.original; $("single").src = v.original;
+    const img = new Image(); img.src = v.original; await img.decode(); S.frameImg = img;
+    setT(0); view.w = 0; renderStyles(); renderTrack();
+    $("timeline").classList.toggle("show", S.tab === "text"); showView(); updateExportBtn();
+    if (S.preset) doRender(); if (S.tab === "text") fetchFrame();
+    else if (!S.preset) toast("👉 ជ្រើសស្ទីលពណ៌ ឬចូល 🔤 អក្សរ ដើម្បីដាក់អក្សរ");
+  } catch (e) { busy(false); toast(errMsg(e), true); }
 }
-
-async function grade() {
-  if (!S.video) return pickVideo();
-  if (!S.hasKey) { openSettings(); return toast("សូមដាក់ Claude API key ជាមុនសិន", true); }
-  busy(true, "Claude កំពុងវិភាគពណ៌…", S.preset + " · " + $("intensity").value + "%");
-  try {
-    const r = await pywebview.api.grade(S.preset, +$("intensity").value, $("note").value);
-    S.chain = r.chain; showCompare(r.before, r.after);
-    $("explain").textContent = "💡 " + r.explanation; $("explain").title = r.explanation;
-    $("btnExport").disabled = false; toast("✅ រួចរាល់ — អូសរូបដើម្បីប្រៀបធៀប");
-  } catch (e) { toast(errMsg(e), true); }
-  busy(false);
-}
+function updateExportBtn() { $("btnExport").disabled = !S.video || (!S.preset && !S.auto && !S.layers.length); }
 
 async function exportVideo() {
-  busy(true, "កំពុង Export video…", "អាចយូរបន្តិច អាស្រ័យលើប្រវែង video");
+  if (S.playing) togglePlay();
+  const L = S.layers.filter(l => String(l.text).trim());
   try {
-    const out = await pywebview.api.export_video(S.chain);
-    if (out) toast("✅ រក្សាទុករួច៖ " + out);
-  } catch (e) { toast(errMsg(e), true); }
-  busy(false);
-}
-
-function openSettings() { $("settings").classList.add("show"); $("keyInput").focus(); }
-function closeSettings() { $("settings").classList.remove("show"); }
-async function saveKey() {
-  const k = $("keyInput").value.trim();
-  if (!k) return toast("សូមដាក់ API key", true);
-  await pywebview.api.save_key(k); setKeyState(true); closeSettings(); toast("✅ រក្សាទុក API key រួច");
+    busy(true, "កំពុងរៀបចំ font…", "");
+    await Promise.all([...new Set(L.map(l => l.font))].map(f => ensureFont(f).catch(() => {})));
+    const t0 = L.length ? Math.min(...L.map(l => l.start)) : 0, t1 = L.length ? Math.max(...L.map(l => l.end)) : 0;
+    busy(false);
+    const job = await pywebview.api.export_begin(S.preset, +$("intensity").value, S.auto, t0, t1);
+    if (!job) return;
+    if (L.length && job.frames > 0) {
+      const oc = document.createElement("canvas"); oc.width = job.w; oc.height = job.h; const ctx = oc.getContext("2d");
+      const B = 6;
+      for (let i = 0; i < job.frames; i += B) {
+        const batch = [];
+        for (let k = i; k < Math.min(job.frames, i + B); k++) {
+          ctx.clearRect(0, 0, job.w, job.h); TextFX.drawAll(ctx, job.w, job.h, L, job.t0 + k / job.fps);
+          batch.push(oc.toDataURL("image/png"));
+        }
+        await pywebview.api.export_frames(i, batch);
+        busy(true, "កំពុងគូរអក្សរ…", `${Math.min(job.frames, i + B)} / ${job.frames} frames`, (i + B) / job.frames * 0.5);
+      }
+    }
+    busy(true, "កំពុង Export video…", "កំពុងបញ្ចូលពណ៌ និងអក្សរទៅក្នុង video — អាចយូរបន្តិច", L.length ? 0.6 : null);
+    const out = await pywebview.api.export_finish();
+    busy(false); toast("✅ រក្សាទុករួច៖ " + out);
+  } catch (e) { busy(false); toast(errMsg(e), true); }
 }
 
 async function init() {
   const st = await pywebview.api.get_state();
-  $("ver").textContent = "v" + st.version;
-  renderStyles(st.presets); setKeyState(st.has_key); setIntensity(60);
-  if (st.key) $("keyInput").value = st.key;
-  if (!st.has_key) openSettings();
+  $("ver").textContent = "v" + st.version; S.presets = st.presets; S.templates = st.templates; S.fonts = st.fonts;
+  renderStyles(); setIntensity(100); renderLayers();
+  ["Kantumruy Pro", "Inter"].forEach(f => ensureFont(f).then(() => { renderTemplates(); drawStage(); }).catch(() => {}));
 }
 window.addEventListener("pywebviewready", init);
 </script>

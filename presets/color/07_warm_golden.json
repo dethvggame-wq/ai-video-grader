@@ -1,0 +1,9 @@
+{
+  "name": "Warm Golden Hour",
+  "icon": "🌇",
+  "colors": [
+    "#b45309",
+    "#fcd34d"
+  ],
+  "filter": "colorbalance=rm=0.08:gm=0.03:bm=-0.08:rh=0.1:gh=0.04:bh=-0.1,eq=saturation=1.1"
+}

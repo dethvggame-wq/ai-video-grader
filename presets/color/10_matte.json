@@ -1,0 +1,9 @@
+{
+  "name": "Matte",
+  "icon": "🎞️",
+  "colors": [
+    "#52525b",
+    "#d6d3d1"
+  ],
+  "filter": "curves=all='0/0.1 0.5/0.5 1/0.92',eq=saturation=0.88"
+}

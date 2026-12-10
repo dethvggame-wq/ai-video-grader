@@ -1,0 +1,23 @@
+{
+  "name": "Subtitle",
+  "icon": "💬",
+  "category": "sub",
+  "layer": {
+    "text": "អក្សររត់ខាងក្រោម / Subtitle",
+    "font": "Kantumruy Pro",
+    "weight": 500,
+    "size": 0.048,
+    "y": 0.88,
+    "box": {
+      "color": "#000000",
+      "opacity": 0.55,
+      "radius": 0.15,
+      "padX": 0.4,
+      "padY": 0.15,
+      "mode": "block"
+    },
+    "shadow": false,
+    "anim": "fade",
+    "durIn": 0.3
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "name": "Korean Soft",
+  "icon": "🌸",
+  "colors": [
+    "#f9a8d4",
+    "#fde68a"
+  ],
+  "filter": "curves=all='0/0.06 0.5/0.55 1/0.98',eq=contrast=0.94:saturation=0.9,colorbalance=rh=0.04:bh=0.03"
+}

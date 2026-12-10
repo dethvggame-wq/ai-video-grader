@@ -1,0 +1,23 @@
+{
+  "name": "វាយអក្សរ",
+  "icon": "⌨️",
+  "category": "title",
+  "layer": {
+    "text": "អក្សរដែលវាយម្តងមួយតួ",
+    "font": "Kantumruy Pro",
+    "weight": 500,
+    "size": 0.065,
+    "box": {
+      "color": "#000000",
+      "opacity": 0.6,
+      "radius": 0.2,
+      "padX": 0.5,
+      "padY": 0.35,
+      "mode": "block"
+    },
+    "shadow": false,
+    "anim": "typewriter",
+    "durIn": 1.6,
+    "y": 0.5
+  }
+}

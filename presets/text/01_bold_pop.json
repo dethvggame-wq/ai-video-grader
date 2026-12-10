@@ -1,0 +1,13 @@
+{
+  "name": "ចំណងជើង Pop",
+  "icon": "💥",
+  "category": "title",
+  "layer": {
+    "text": "ចំណងជើងធំ",
+    "font": "Koulen",
+    "weight": 400,
+    "size": 0.12,
+    "anim": "pop",
+    "y": 0.45
+  }
+}

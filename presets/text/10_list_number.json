@@ -1,0 +1,19 @@
+{
+  "name": "បញ្ជីលេខរៀង",
+  "icon": "🔢",
+  "category": "list",
+  "layer": {
+    "text": "ជំហានទី១\nជំហានទី២\nជំហានទី៣",
+    "font": "Kantumruy Pro",
+    "size": 0.06,
+    "align": "left",
+    "x": 0.1,
+    "y": 0.5,
+    "bullet": "num",
+    "bulletColor": "#f59e0b",
+    "anim": "pop",
+    "stagger": 0.45,
+    "lineGap": 1.7,
+    "end": 6
+  }
+}

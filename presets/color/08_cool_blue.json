@@ -1,0 +1,9 @@
+{
+  "name": "Cool Blue",
+  "icon": "❄️",
+  "colors": [
+    "#1d4ed8",
+    "#bae6fd"
+  ],
+  "filter": "colorbalance=rs=-0.06:bs=0.15:rm=-0.08:bm=0.12:rh=-0.04:bh=0.06,eq=saturation=0.95:contrast=1.05"
+}

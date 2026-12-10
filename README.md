@@ -1,6 +1,6 @@
 # AI Video Grader
 
-កែ color tone របស់ video ដោយគ្រាន់តែចុចជ្រើសស្ទីល ហើយ Claude ជាអ្នកគណនាការកែឲ្យ។
+កែ color tone របស់ video ដោយគ្រាន់តែចុចជ្រើសស្ទីល — ដំណើរការ offline ឥតគិតថ្លៃ។
 
 ## ១. ដំឡើងកម្មវិធីចាំបាច់ (ធ្វើតែម្តង)
 
@@ -13,8 +13,6 @@
 
 ពិនិត្យ៖ វាយ `ffmpeg -version` បើចេញលេខ version គឺត្រូវហើយ។
 
-**Claude API key** — បង្កើតនៅ https://console.anthropic.com (ត្រូវបញ្ចូលលុយបន្តិចដើម្បីប្រើ)
-
 ## ២. ដំឡើង app (ធ្វើតែម្តង)
 
 1. ពន្លា zip (ចុចស្តាំ → Extract All) ហើយទុក folder នៅកន្លែងអចិន្ត្រៃយ៍ ឧ. `Documents` (កុំលុប ឬផ្លាស់ទីវាក្រោយដំឡើង)
@@ -26,21 +24,33 @@
 
 **បើមានបញ្ហា** — ចុច **debug.bat** ដើម្បីមើល error ឬផ្ញើ file `app.log` ទៅ Claude។
 
-**កុំឲ្យវាយ API key រាល់ដង** — កំណត់វាទុកម្តង៖
-- Windows៖ `setx ANTHROPIC_API_KEY "sk-ant-..."` (បិទបើក Terminal ឡើងវិញ)
-- Mac៖ បន្ថែម `export ANTHROPIC_API_KEY="sk-ant-..."` ទៅក្នុង `~/.zshrc`
-
 ## ៤. របៀបប្រើ
 
-1. ដាក់ video ចូល
-2. ជ្រើសស្ទីល និងទាញកម្រិតខ្លាំង
-3. ចុច **Preview** — មើលរូបមុន/ក្រោយ
-4. ពេញចិត្តហើយ ចុច **Export video** — ឯកសាររក្សាទុកក្នុង folder Videos (Windows) ឬ Movies (Mac)
+1. ចុចកណ្តាលអេក្រង់ ដើម្បីជ្រើស video
+2. ចុចលើស្ទីលពណ៌ណាមួយនៅខាងស្តាំ — ឃើញលទ្ធផលភ្លាម (អូសខ្សែពណ៌សដើម្បីប្រៀបធៀប)
+3. ទាញ **កម្រិតខ្លាំង** ឬបើក **កែពន្លឺ & ពណ៌ស្វ័យប្រវត្តិ** បើចង់
+4. ចុច **Export video** ហើយជ្រើសកន្លែងរក្សាទុក
 
-## បន្ថែម preset ថ្មី
+## ដាក់អក្សរមានចលនា
 
-បើក `grader.py` ហើយបន្ថែមបន្ទាត់ក្នុង `PRESETS` ឧ.៖
+1. ចូល tab **🔤 អក្សរ** ហើយចុចលើ Template ណាមួយ
+2. វាយអក្សរក្នុងប្រអប់ (Enter = បន្ទាត់ថ្មី), ជ្រើស Font, ពណ៌, Effect
+3. អូសអក្សរលើរូបដើម្បីប្តូរទីតាំង; កំណត់ពេលបង្ហាញក្នុង "⏱ ពេលបង្ហាញ"
+4. ចុច ▶ ដើម្បីមើល ហើយចុច **Export video**
 
-```python
-"Korean Drama": "a soft Korean drama look: bright, pastel, gentle pink skin tones, low contrast",
-```
+Font ត្រូវការ internet តែលើកដំបូង (ទាញយកដោយស្វ័យប្រវត្តិ) រួចប្រើ offline បាន។
+
+## បន្ថែម preset ខ្លួនឯង (LUT)
+
+1. ទាញយក file LUT (`.cube`) ពីអ៊ីនធឺណិត (ស្វែងរក "free cube LUT")
+2. ក្នុង app ចុចកាត **＋ បន្ថែម LUT** — folder `my_presets` នឹងបើក
+3. ដាក់ file `.cube` ចូល folder នោះ រួចចុច **🔄 ផ្ទុកឡើងវិញ**
+
+Preset ក្នុង `my_presets` មិនត្រូវបានលុបពេល app update ទេ។
+
+## សម្រាប់អ្នកអភិវឌ្ឍ — preset ក្នុង app
+
+- `presets/color/*.json` — preset ពណ៌ (`name`, `icon`, `colors`, `filter` ជា FFmpeg filter)
+- `presets/text/*.json` — Template អក្សរ (`name`, `icon`, `category`, `layer`)
+- `presets/fonts.json` — បញ្ជី Font (ឈ្មោះ Google Fonts)
+- `presets/motion/` — សម្រាប់ Motion effect នាពេលក្រោយ

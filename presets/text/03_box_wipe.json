@@ -1,0 +1,21 @@
+{
+  "name": "ចំណងជើងក្នុងប្រអប់",
+  "icon": "🟩",
+  "category": "title",
+  "layer": {
+    "text": "ចំណងជើងក្នុងប្រអប់",
+    "font": "Battambang",
+    "size": 0.075,
+    "box": {
+      "color": "#14b8a6",
+      "opacity": 1,
+      "radius": 0.18,
+      "padX": 0.5,
+      "padY": 0.25,
+      "mode": "line"
+    },
+    "shadow": false,
+    "anim": "wipe",
+    "y": 0.45
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "name": "Neon",
+  "icon": "💡",
+  "category": "title",
+  "layer": {
+    "text": "NEON GLOW",
+    "font": "Righteous",
+    "weight": 400,
+    "size": 0.12,
+    "color": "#ecfeff",
+    "glow": "#22d3ee",
+    "shadow": false,
+    "anim": "blur",
+    "durIn": 0.8,
+    "y": 0.45
+  }
+}

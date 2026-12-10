@@ -1,0 +1,9 @@
+{
+  "name": "Vivid Travel",
+  "icon": "🏝️",
+  "colors": [
+    "#059669",
+    "#38bdf8"
+  ],
+  "filter": "vibrance=intensity=0.4,eq=contrast=1.1:saturation=1.12"
+}

@@ -13,7 +13,7 @@ import zipfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 # file ដែលមិនត្រូវជំនួសពេល update
-KEEP = {"app.log", "update.json", "settings.json", "_backup"}
+KEEP = {"app.log", "update.json", "settings.json", "_backup", "my_presets", "fonts"}
 
 
 def _config():

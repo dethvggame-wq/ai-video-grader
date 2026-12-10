@@ -1,0 +1,9 @@
+{
+  "name": "Natural Pop",
+  "icon": "✨",
+  "colors": [
+    "#0ea5e9",
+    "#facc15"
+  ],
+  "filter": "eq=contrast=1.06:saturation=1.15,vibrance=intensity=0.15"
+}

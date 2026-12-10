@@ -1,0 +1,9 @@
+{
+  "name": "Vintage Film",
+  "icon": "📼",
+  "colors": [
+    "#7c5a3a",
+    "#e3c08d"
+  ],
+  "filter": "curves=r='0/0.08 1/0.96':g='0/0.06 1/0.92':b='0/0.14 1/0.82',eq=saturation=0.75,noise=alls=5:allf=t"
+}

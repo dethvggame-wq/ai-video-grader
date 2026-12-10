@@ -1,0 +1,16 @@
+{
+  "name": "Highlight",
+  "icon": "🖍️",
+  "category": "title",
+  "layer": {
+    "text": "ចំណុចសំខាន់",
+    "font": "Battambang",
+    "size": 0.08,
+    "color": "#111111",
+    "highlight": "#facc15",
+    "shadow": false,
+    "anim": "highlight",
+    "durIn": 0.8,
+    "y": 0.45
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "name": "ឈ្មោះ & តួនាទី",
+  "icon": "🏷️",
+  "category": "lower",
+  "layer": {
+    "text": "សុខ ដារ៉ា\nអ្នកគ្រប់គ្រងហាង",
+    "font": "Kantumruy Pro",
+    "size": 0.05,
+    "align": "left",
+    "x": 0.06,
+    "y": 0.82,
+    "box": {
+      "color": "#f59e0b",
+      "opacity": 1,
+      "radius": 0.12,
+      "padX": 0.45,
+      "padY": 0.18,
+      "mode": "line"
+    },
+    "color": "#111111",
+    "shadow": false,
+    "anim": "slide_left",
+    "stagger": 0.2,
+    "lineGap": 1.55
+  }
+}

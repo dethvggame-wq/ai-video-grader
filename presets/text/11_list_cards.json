@@ -1,0 +1,28 @@
+{
+  "name": "បញ្ជីកាតស",
+  "icon": "🗂️",
+  "category": "list",
+  "layer": {
+    "text": "✨ Premium Quality\n🚚 Free Delivery\n💯 Money-back Guarantee",
+    "font": "Poppins",
+    "weight": 600,
+    "size": 0.052,
+    "align": "left",
+    "x": 0.08,
+    "y": 0.5,
+    "color": "#0f172a",
+    "box": {
+      "color": "#ffffff",
+      "opacity": 0.95,
+      "radius": 0.3,
+      "padX": 0.45,
+      "padY": 0.2,
+      "mode": "line"
+    },
+    "shadow": false,
+    "anim": "slide_up",
+    "stagger": 0.4,
+    "lineGap": 1.8,
+    "end": 6
+  }
+}

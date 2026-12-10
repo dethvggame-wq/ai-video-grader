@@ -1,0 +1,9 @@
+{
+  "name": "Moody Dark",
+  "icon": "🌙",
+  "colors": [
+    "#0f172a",
+    "#334155"
+  ],
+  "filter": "eq=brightness=-0.04:contrast=1.15:saturation=0.7,colorbalance=bs=0.08:bm=0.04,vignette=PI/5.5"
+}
