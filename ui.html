@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>AI Video Grader</title>
 <style>
-  :root {
+  :root { color-scheme: dark;
     --bg: #0a0d14; --panel: #111622; --panel2: #161c2b; --line: #222a3b;
     --text: #e8ecf3; --muted: #8b95a8; --teal: #14b8a6; --orange: #f59e0b;
     --grad: linear-gradient(90deg, #14b8a6, #f59e0b);
@@ -60,8 +60,8 @@
   .play { width: 38px; height: 38px; border-radius: 50%; background: var(--teal); color: #071016; font-size: 15px; font-weight: 700; flex: none; }
   .tl-time { font-variant-numeric: tabular-nums; font-size: 12px; color: var(--muted); width: 92px; flex: none; }
   .tl-body { flex: 1; position: relative; padding-top: 20px; min-height: 44px; }
-  .tl-track { position: relative; height: 20px; max-height: 88px; overflow-y: auto; overflow-x: hidden; }
-  .tl-bar { position: absolute; top: 0; height: 18px; border-radius: 5px; background: rgba(20,184,166,.35); border: 1px solid rgba(20,184,166,.7);
+  .tl-track { position: relative; height: 30px; max-height: 136px; overflow-y: auto; overflow-x: hidden; }
+  .tl-bar { position: absolute; top: 0; height: 28px; border-radius: 7px; font-size: 12px !important; line-height: 26px !important; background: rgba(20,184,166,.35); border: 1px solid rgba(20,184,166,.7);
     font-size: 10.5px; padding: 0 6px; overflow: hidden; white-space: nowrap; line-height: 16px; cursor: pointer; }
   .tl-bar.sel { background: rgba(245,158,11,.4); border-color: var(--orange); }
   .scrub { -webkit-appearance: none; appearance: none; position: absolute; left: 0; right: 0; top: 2px; width: 100%; height: 14px; background: transparent; }
@@ -172,9 +172,19 @@
   .hide { display: none !important; }
   .cbox input[type=color] { box-shadow: 0 0 0 1px #3a4560; }
   .tl-bar { cursor: grab; }
-  .tl-bar::before, .tl-bar::after { content: ""; position: absolute; top: 2px; bottom: 2px; width: 4px; border-radius: 3px; background: rgba(255,255,255,.75); cursor: ew-resize; }
-  .tl-bar::before { left: 1px; } .tl-bar::after { right: 1px; }
-  .tl-bar { padding: 0 9px !important; }
+  .tl-bar::before, .tl-bar::after { content: ""; position: absolute; top: 4px; bottom: 4px; width: 6px; border-radius: 3px; background: rgba(255,255,255,.8); cursor: ew-resize; }
+  .tl-bar::before { left: 2px; } .tl-bar::after { right: 2px; }
+  .tl-bar { padding: 0 14px !important; }
+  .kf { width: 11px !important; height: 11px !important; }
+  select, option, optgroup { background-color: #0c111b; color: #e8ecf3; }
+  option:checked { background-color: #134e4a; }
+  .undo { display: flex; gap: 4px; }
+  .undo button { width: 34px; height: 32px; border-radius: 9px; border: 1px solid var(--line); color: var(--text); font-size: 16px; }
+  .undo button:hover:not(:disabled) { border-color: var(--teal); }
+  .lang { padding: 6px 12px; border-radius: 9px; border: 1px solid var(--line); font-weight: 600; font-size: 12.5px; }
+  .lang:hover { border-color: var(--teal); }
+  .live { position: absolute; left: 14px; bottom: 14px; padding: 5px 10px; border-radius: 8px; background: rgba(0,0,0,.65); font-size: 12px; display: none; }
+  .live.show { display: block; }
   .adj { margin-bottom: 18px; border: 1px solid var(--line); border-radius: 14px; background: #0d121c; }
   .adj-h { display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; cursor: pointer; font-weight: 600; }
   .adj-b { padding: 4px 14px 14px; display: grid; gap: 12px; }
@@ -219,6 +229,9 @@
     <div class="brand">AI Video Grader</div>
     <div class="ver" id="ver">v—</div>
     <div class="spacer"></div>
+    <div class="undo"><button id="btnUndo" onclick="undo()" title="Undo (Ctrl+Z)" disabled>↶</button>
+      <button id="btnRedo" onclick="redo()" title="Redo (Ctrl+Y)" disabled>↷</button></div>
+    <button class="lang notr" id="btnLang" onclick="toggleLang()">🌐 English</button>
     <span class="chip">🟢 Offline · ឥតគិតថ្លៃ</span>
   </header>
 
@@ -238,6 +251,8 @@
           <input type="range" min="0" max="100" value="50" oninput="setPos(this.value)">
         </div>
         <canvas id="stageCanvas"></canvas>
+        <video id="vid" preload="auto" playsinline style="display:none"></video>
+        <div class="live" id="liveTag">▶ ពណ៌ពេញលេញបង្ហាញពេលផ្អាក</div>
         <div class="rendering" id="rendering">⏳ កំពុងផ្ទុក…</div>
       </div>
 
@@ -332,7 +347,7 @@
                 <label class="cbox">Bullet<div class="cw"><select id="eBullet" class="text" style="padding:2px 4px;border:0;background:none" onchange="upd('bullet', this.value)">
                   <option value="">គ្មាន</option><option value="check">✓</option><option value="num">១២៣</option><option value="dot">•</option></select>
                   <input type="color" id="eBulletC" oninput="upd('bulletColor', this.value)"></div></label>
-                <label class="cbox">ស្រមោល<div class="cw"><input type="checkbox" id="eShadow" onchange="upd('shadow', this.checked)"> <span style="font-size:12px">Shadow</span></div></label>
+                <label class="cbox">Glow<div class="cw"><input type="checkbox" id="eGlowOn" onchange="upd('glow', this.checked ? $('eGlow').value : null)"><input type="color" id="eGlow" oninput="upd('glow', this.value); $('eGlowOn').checked = true"></div></label>
               </div>
             </div>
             <div class="field">
@@ -340,10 +355,18 @@
               <div id="eStrokes" style="display:grid;gap:8px"></div>
             </div>
             <div class="field">
+              <div class="fl"><span>🌑 ស្រមោល</span><span id="eShadowV"></span></div>
+              <input type="range" class="slider" id="eShadow" min="0" max="100" step="1" oninput="setShadow(+this.value)">
+            </div>
+            <div class="field">
               <div class="fl"><span>✨ Effect ពេលចូល</span></div>
               <div class="anims" id="eAnims"></div>
               <div class="row"><span style="font-size:12px;color:var(--muted);flex:none">ចលនាបន្ត</span>
                 <select class="num" id="eLoop" style="flex:1;width:auto" onchange="upd('loop', this.value); upd('wiggle', false)"></select></div>
+            </div>
+            <div class="field">
+              <div class="fl"><span>🚪 Effect ពេលចេញ</span></div>
+              <div class="anims" id="eOuts"></div>
             </div>
             <div class="field">
               <div class="fl"><span>📍 ទីតាំង</span><span>ឬអូសលើរូប</span></div>
@@ -416,6 +439,7 @@
   <div class="toast" id="toast"></div>
 
 <!--TEXTFX-->
+<!--I18N-->
 <script>
 const S = { tab: "color", preset: null, video: null, info: null, auto: false, presets: [], thumbs: {},
             templates: [], fonts: [], layers: [], sel: null, T: 0, playing: false, frameImg: null, seq: 0, fseq: 0, adj: {} };
@@ -437,6 +461,84 @@ function busy(on, title, msg, prog) {
 function errMsg(e) { return (e && (e.message || e.toString())) || "មាន error"; }
 function setPos(v) { $("compare").style.setProperty("--pos", v + "%"); }
 function setIntensity(v) { $("intVal").textContent = v + "%"; $("intensity").style.setProperty("--v", v + "%"); }
+
+/* ======================= ភាសា (Khmer / English) ======================= */
+const LANG = { cur: "km", nodes: new Set(), tokens: null };
+function trText(s) {
+  if (LANG.cur !== "en" || !s || !/[\u1780-\u17FF]/.test(s)) return s;
+  const t = s.trim(); let r = I18N_DICT[t];
+  if (r == null) {
+    const m = t.match(/^([^\u1780-\u17FFA-Za-z0-9]*)([\s\S]*?)([^\u1780-\u17FFA-Za-z0-9]*)$/);
+    if (m && I18N_DICT[m[2]] != null) r = m[1] + I18N_DICT[m[2]] + m[3];
+  }
+  if (r == null) {                                   // ប្រយោគផ្សំ → ជំនួសពាក្យដែលស្គាល់
+    LANG.tokens = LANG.tokens || Object.keys(I18N_DICT).filter(k => /[\u1780-\u17FF]/.test(k)).sort((a, b) => b.length - a.length);
+    r = t; for (const k of LANG.tokens) if (r.includes(k)) r = r.split(k).join(I18N_DICT[k]);
+  }
+  return s.replace(t, r);
+}
+function trNode(n) {
+  if (LANG.cur !== "en" || !n) return;
+  if (n.nodeType === 3) {
+    const p = n.parentElement; if (!p || p.closest(".notr,textarea,script,style")) return;
+    const v = n.nodeValue; if (!/[\u1780-\u17FF]/.test(v)) return;
+    const t = trText(v); if (t !== v) { n.__km = v; n.nodeValue = t; LANG.nodes.add(n); }
+  } else if (n.nodeType === 1) {
+    if (n.closest(".notr") || ["SCRIPT", "STYLE", "TEXTAREA", "CANVAS"].includes(n.tagName)) return;
+    for (const a of ["placeholder", "title"]) {
+      const v = n.getAttribute(a); if (v && /[\u1780-\u17FF]/.test(v)) { n["__km_" + a] = v; n.setAttribute(a, trText(v)); LANG.nodes.add(n); }
+    }
+    n.childNodes.forEach(trNode);
+  }
+}
+new MutationObserver(ms => {
+  if (LANG.cur !== "en") return;
+  for (const m of ms) {
+    if (m.type === "characterData") trNode(m.target);
+    else if (m.type === "attributes") trNode(m.target);
+    else m.addedNodes.forEach(trNode);
+  }
+}).observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ["placeholder", "title"] });
+function setLang(l) {
+  LANG.cur = l; document.documentElement.lang = l;
+  if (l === "en") trNode(document.body);
+  else { for (const n of LANG.nodes) { if (n.nodeType === 3 && n.__km != null) n.nodeValue = n.__km;
+           if (n.nodeType === 1) for (const a of ["placeholder", "title"]) if (n["__km_" + a]) n.setAttribute(a, n["__km_" + a]); }
+         LANG.nodes.clear(); }
+  $("btnLang").textContent = l === "en" ? "🌐 ខ្មែរ" : "🌐 English";
+}
+function toggleLang() { const l = LANG.cur === "en" ? "km" : "en"; setLang(l); try { pywebview.api.set_setting("lang", l); } catch (e) {} }
+
+/* ======================= Undo / Redo ======================= */
+const H = { stack: [], idx: -1, timer: null, lock: false };
+function snap() { return JSON.stringify({ layers: S.layers, preset: S.preset, adj: S.adj, intensity: +$("intensity").value, auto: S.auto }); }
+function commitNow() {
+  clearTimeout(H.timer); if (H.lock) return; const sn = snap();
+  if (H.stack[H.idx] === sn) return;
+  H.stack = H.stack.slice(0, H.idx + 1); H.stack.push(sn);
+  if (H.stack.length > 80) H.stack.shift(); H.idx = H.stack.length - 1; undoUI();
+}
+function scheduleCommit() { if (H.lock || drag || tdrag) return; clearTimeout(H.timer); H.timer = setTimeout(commitNow, 350); }
+function undoUI() { $("btnUndo").disabled = H.idx <= 0; $("btnRedo").disabled = H.idx >= H.stack.length - 1; }
+function restore(sn) {
+  H.lock = true; const d = JSON.parse(sn);
+  S.layers = d.layers; S.preset = d.preset; S.adj = d.adj || {}; S.auto = d.auto;
+  if (!S.layers.find(l => l.id === S.sel)) S.sel = null;
+  $("intensity").value = d.intensity; setIntensity(d.intensity); $("autoT").classList.toggle("on", S.auto);
+  S.layers.filter(l => l.type === "image").forEach(l => TextFX.getImg(l.src, drawStage));
+  renderStyles(); renderAdj(); renderLayers(); syncEditor(); updateExportBtn(); showView(); drawStage();
+  if (S.video) { if (isStage()) fetchFrame(); else doRender(); }
+  H.lock = false; undoUI();
+}
+function undo() { clearTimeout(H.timer); commitNow(); if (H.idx > 0) { H.idx--; restore(H.stack[H.idx]); toast("↶ Undo"); } }
+function redo() { if (H.idx < H.stack.length - 1) { H.idx++; restore(H.stack[H.idx]); toast("↷ Redo"); } }
+window.addEventListener("keydown", e => {
+  const tag = document.activeElement.tagName, typing = tag === "TEXTAREA" || (tag === "INPUT" && ["text", "number"].includes(document.activeElement.type));
+  if (!(e.ctrlKey || e.metaKey) || typing) return;
+  const k = e.key.toLowerCase();
+  if (k === "z" && !e.shiftKey) { e.preventDefault(); undo(); }
+  else if (k === "y" || (k === "z" && e.shiftKey)) { e.preventDefault(); redo(); }
+});
 
 /* ======================= Tabs ======================= */
 const isStage = () => S.tab === "text" || S.tab === "elem";
@@ -480,6 +582,7 @@ function selectPreset(id) {
 }
 let _t; function queueRender() { clearTimeout(_t); _t = setTimeout(doRender, 120); }
 async function doRender() {
+  scheduleCommit();
   if (!S.video) return;
   if (!hasColor()) { showView(); return; }
   const my = ++S.seq; $("rendering").classList.add("show");
@@ -545,7 +648,7 @@ function showFonts(script) {
   const sample = script === "km" ? "សួស្តី កម្ពុជា" : "Hello World";
   $("fontList").innerHTML = list.map(f => `
     <button class="fitem ${L && L.font === f.family ? "on" : ""}" data-f="${esc(f.family)}">
-      <div class="fs" style="font-family:'${esc(f.family)}','Kantumruy Pro'">${sample}</div>
+      <div class="fs notr" style="font-family:'${esc(f.family)}','Kantumruy Pro'">${sample}</div>
       <div class="fn">${esc(f.family)} <span class="st"></span></div></button>`).join("");
   document.querySelectorAll(".fitem").forEach(b => {
     b.onclick = () => { upd("font", b.dataset.f); syncEditor(); closeFonts(); fontReady(b.dataset.f, () => { drawStage(); renderTemplates(); }); };
@@ -590,7 +693,7 @@ function applyStyle(t) {
   const N = Object.assign(tplLayer(t), keep, { tpl: t.name });
   N.textAlign = t.layer.textAlign || t.layer.align || "center";
   Object.keys(L).forEach(k => delete L[k]); Object.assign(L, N);
-  renderLayers(); syncEditor(); drawStage(); fontReady(L.font, drawStage);
+  renderLayers(); syncEditor(); drawStage(); fontReady(L.font, drawStage); commitNow();
   toast("🎨 ប្តូរ Style ទៅ " + t.name);
 }
 
@@ -601,7 +704,7 @@ function addLayer(t) {
   L.id = "L" + (UID++); L.tpl = t.name;
   L.start = Math.min(S.T, Math.max(0, S.info.duration - 1)); L.end = Math.min(S.info.duration, L.start + d);
   S.layers.push(L); S.sel = L.id;
-  renderLayers(); syncEditor(); updateExportBtn();
+  renderLayers(); syncEditor(); updateExportBtn(); commitNow();
   setT(L.start); drawStage();
   fontReady(L.font, drawStage);
   toast("✏️ កែអក្សរនៅក្នុងប្រអប់ខាងលើ · អូសអក្សរលើរូបដើម្បីប្តូរទីតាំង");
@@ -610,12 +713,12 @@ function addLayer(t) {
 function delLayer(id) {
   if (!id) return;
   S.layers = S.layers.filter(l => l.id !== id); if (S.sel === id) S.sel = null;
-  renderLayers(); syncEditor(); drawStage(); updateExportBtn();
+  renderLayers(); syncEditor(); drawStage(); updateExportBtn(); commitNow();
 }
 function dupLayer() {
   const L = cur(); if (!L) return;
   const c = JSON.parse(JSON.stringify(L)); c.id = "L" + (UID++); c.y = Math.min(0.95, c.y + 0.08);
-  S.layers.push(c); S.sel = c.id; renderLayers(); syncEditor(); drawStage();
+  S.layers.push(c); S.sel = c.id; renderLayers(); syncEditor(); drawStage(); commitNow();
 }
 function layerTitle(l) {
   if (l.type === "image") return (l.emoji ? l.emoji + " Sticker" : "🖼 " + (l.name || "រូបភាព"));
@@ -625,10 +728,10 @@ function layerTitle(l) {
 function goTabFor(L) { if (!L) return; const want = typeOf(L) === "text" ? "text" : "elem"; if (S.tab !== want) setTab(want); }
 function selectLayer(id) { S.sel = id; goTabFor(cur()); renderLayers(); syncEditor(); const L = cur(); if (L && (S.T < L.start || S.T > L.end)) setT(L.start + Math.min(1.5, (L.end - L.start) / 2)); drawStage(); }
 function renderLayers() {
-  $("layerCount").textContent = S.layers.length ? S.layers.length + " layer" : "";
+  $("layerCount").textContent = S.layers.length ? S.layers.length + (S.layers.length > 1 ? " layers" : " layer") : "";
   $("layers").innerHTML = S.layers.length ? S.layers.map(l => `
     <div class="layer ${l.id === S.sel ? "sel" : ""}" data-id="${l.id}">
-      <div style="min-width:0;flex:1"><div class="lt">${typeOf(l) === "text" ? "🔤 " : ""}${esc(layerTitle(l))}</div>
+      <div style="min-width:0;flex:1"><div class="lt ${typeOf(l) === "text" ? "notr" : ""}">${typeOf(l) === "text" ? "🔤 " : ""}${esc(layerTitle(l))}</div>
       <div class="ls">${esc(l.tpl || "")}${l.tpl ? " · " : ""}${l.start.toFixed(1)}s → ${l.end.toFixed(1)}s${l.kf && l.kf.length ? " · ◆" + l.kf.length : ""}</div></div>
       <button class="x" data-x="${l.id}" title="លុប">✕</button></div>`).join("")
     : `<div class="empty">មិនទាន់មាន layer — បន្ថែមអក្សរ (🔤) ឬ Sticker / Logo / Blur (🧩)</div>`;
@@ -680,7 +783,12 @@ function syncEditor() {
   document.querySelectorAll("#eTA button").forEach(b => { b.classList.toggle("on", b.dataset.a === ta);
     b.onclick = () => { L.textAlign = b.dataset.a; syncEditor(); drawStage(); }; });
   $("eBoxOn").checked = !!L.box; if (L.box) $("eBox").value = L.box.color;
-  $("eBullet").value = L.bullet || ""; $("eBulletC").value = L.bulletColor || "#22c55e"; $("eShadow").checked = !!L.shadow;
+  $("eBullet").value = L.bullet || ""; $("eBulletC").value = L.bulletColor || "#22c55e";
+  $("eGlowOn").checked = !!L.glow; if (L.glow) $("eGlow").value = L.glow;
+  const sv = L.shadow ? (L.shadowAmt ?? 50) : 0; $("eShadow").value = sv; $("eShadow").style.setProperty("--v", sv + "%");
+  $("eShadowV").textContent = sv ? sv + "%" : "គ្មាន";
+  $("eOuts").innerHTML = Object.entries(TextFX.OUTS).map(([k, n]) => `<button class="anim ${(L.animOut || "fade") === k ? "on" : ""}" data-o="${k}">${n}</button>`).join("");
+  document.querySelectorAll("#eOuts .anim").forEach(b => b.onclick = () => { L.animOut = b.dataset.o; syncEditor(); previewOut(); });
   $("eStart").value = L.start.toFixed(1); $("eEnd").value = L.end.toFixed(1);
   $("eAnims").innerHTML = Object.entries(TextFX.ANIMS).map(([k, n]) => `<button class="anim ${L.anim === k ? "on" : ""}" data-a="${k}">${n}</button>`).join("");
   document.querySelectorAll("#eAnims .anim").forEach(b => b.onclick = () => {
@@ -715,7 +823,7 @@ function toEnd() { const L = cur(); if (!L) return; L.end = S.info.duration; syn
 const EMOJIS = ["❤️","🔥","⭐","✨","👍","👉","✅","💯","🎉","😍","😂","😎","💰","🛒","🎁","📞","💖","🌸","💎","👑","⚡","🏆","📍","❗"];
 function newId() { return "L" + (UID++); }
 function pushLayer(L) {
-  S.layers.push(L); S.sel = L.id; goTabFor(L); renderLayers(); syncEditor(); updateExportBtn(); drawStage();
+  S.layers.push(L); S.sel = L.id; goTabFor(L); renderLayers(); syncEditor(); updateExportBtn(); drawStage(); commitNow();
 }
 async function addImage() {
   if (!S.video) { toast("សូមជ្រើស video ជាមុនសិន"); return pickVideo(); }
@@ -767,11 +875,14 @@ function renderElemEditor() {
       Object.entries(A).map(([k, n]) => `<button class="anim ${L.anim === k ? "on" : ""}" data-a="${k}">${n}</button>`).join("")}</div>
       <div class="row"><span style="font-size:12px;color:var(--muted);flex:none">ចលនាបន្ត</span>
       <select class="num" id="xLoop" style="flex:1;width:auto">${Object.entries(TextFX.LOOPS).map(([k, n]) => `<option value="${k}" ${L.loop === k ? "selected" : ""}>${n}</option>`).join("")}</select></div></div>`;
-    h += `<label class="toggle ${L.shadow ? "on" : ""}" id="xShadow"><div class="t1">🌑 ស្រមោល</div><div class="sw-toggle"></div></label>`;
+    h += `<div class="field"><div class="fl"><span>🚪 Effect ពេលចេញ</span></div><div class="anims" id="xOuts">${
+      Object.entries(TextFX.IMG_OUTS).map(([k, n]) => `<button class="anim ${(L.animOut || "fade") === k ? "on" : ""}" data-o="${k}">${n}</button>`).join("")}</div></div>`;
+    h += sl("xShadow", "🌑 ស្រមោល", 0, 100, 1, L.shadow ? (L.shadowAmt ?? 50) : 0);
   } else {
     h += `<div class="field"><div class="fl"><span>ប្រភេទ</span></div><div class="row" style="gap:10px">
       <div class="seg" id="xMode"><button data-v="blur" style="width:76px" class="${L.mode !== "mosaic" ? "on" : ""}">🌫 Blur</button><button data-v="mosaic" style="width:76px" class="${L.mode === "mosaic" ? "on" : ""}">▦ Mosaic</button></div>
       <div class="seg" id="xShape"><button data-v="oval" class="${L.shape === "oval" ? "on" : ""}" title="រាងពងក្រពើ">⬭</button><button data-v="rect" class="${L.shape !== "oval" ? "on" : ""}" title="ការ៉េ">▭</button></div></div></div>`;
+    h += sl("xStrength", L.mode === "mosaic" ? "💪 ទំហំការ៉េ (កម្រិតខ្លាំង)" : "💪 កម្រិតខ្លាំង", 0, 100, 1, Math.round(L.strength ?? 50), "%");
     h += sl("xFeather", "🪶 គែមទន់", 0, 100, 1, Math.round((L.feather ?? 0.2) * 100), "%");
     h += `<div class="hint">💡 <b>មនុស្សកម្រើក?</b> ចុច <b>◆</b> នៅ timeline ដើម្បីដាក់ keyframe ទីមួយ → ទាញ timeline ទៅពេលផ្សេង → អូសប្រអប់ទៅលើមុខម្តងទៀត។ Keyframe ថ្មីនឹងបង្កើតដោយស្វ័យប្រវត្តិ ហើយប្រអប់នឹងរំកិលតាមរវាងពេលទាំងនោះ។</div>`;
   }
@@ -791,7 +902,10 @@ function renderElemEditor() {
   bind("xFeather", v => { $("xFeatherV").textContent = v + "%"; L.feather = v / 100; drawStage(); });
   document.querySelectorAll("#xAnims .anim").forEach(b => b.onclick = () => { L.anim = b.dataset.a; renderElemEditor(); previewAnim(); });
   if ($("xLoop")) $("xLoop").onchange = e => { L.loop = e.target.value; drawStage(); };
-  if ($("xShadow")) $("xShadow").onclick = () => { L.shadow = !L.shadow; renderElemEditor(); drawStage(); };
+  bind("xShadow", v => setShadow(v));
+  if ($("xShadowV")) $("xShadowV").textContent = L.shadow ? (L.shadowAmt ?? 50) + "%" : "គ្មាន";
+  bind("xStrength", v => { $("xStrengthV").textContent = v + "%"; L.strength = v; drawStage(); });
+  document.querySelectorAll("#xOuts .anim").forEach(b => b.onclick = () => { L.animOut = b.dataset.o; renderElemEditor(); previewOut(); });
   document.querySelectorAll("#xMode button").forEach(b => b.onclick = () => { L.mode = b.dataset.v; renderElemEditor(); renderLayers(); drawStage(); });
   document.querySelectorAll("#xShape button").forEach(b => b.onclick = () => { L.shape = b.dataset.v; renderElemEditor(); drawStage(); });
   $("xStart").onchange = e => setTime("start", e.target.value); $("xEnd").onchange = e => setTime("end", e.target.value);
@@ -818,6 +932,13 @@ function kfJump(dir) {
   if (t == null) return; if (S.playing) togglePlay(); setT(L.start + t); syncEditor(); drawStage(); clearTimeout(_ft); _ft = setTimeout(fetchFrame, 120);
 }
 
+function setShadow(v) {
+  const L = cur(); if (!L) return; L.shadow = v > 0; L.shadowAmt = v;
+  $("eShadow").style.setProperty("--v", v + "%"); $("eShadowV").textContent = v ? v + "%" : "គ្មាន";
+  if (L.type === "image" && $("xShadowV")) $("xShadowV").textContent = v ? v + "%" : "គ្មាន";
+  drawStage();
+}
+function previewOut() { const L = cur(); if (!L) return; setT(Math.max(L.start, L.end - (L.durOut || 0.4) - 0.8)); if (!S.playing) togglePlay(); }
 function previewAnim() { const L = cur(); if (!L) return; setT(L.start); if (!S.playing) togglePlay(); }
 
 /* ======================= Stage (canvas) ======================= */
@@ -834,8 +955,9 @@ function drawStage() {
   if (!isStage() || !S.video) return;
   if (!view.w) sizeStage();
   sctx.clearRect(0, 0, view.w, view.h);
-  if (S.frameImg) sctx.drawImage(S.frameImg, 0, 0, view.w, view.h); else { sctx.fillStyle = "#000"; sctx.fillRect(0, 0, view.w, view.h); }
-  const bb = TextFX.drawBlurPreview(sctx, view.w, view.h, S.layers, S.T, S.frameImg);
+  const live = S.playing && S.useVid && vid.readyState >= 2, src = live ? vid : S.frameImg;
+  if (src) sctx.drawImage(src, 0, 0, view.w, view.h); else { sctx.fillStyle = "#000"; sctx.fillRect(0, 0, view.w, view.h); }
+  const bb = TextFX.drawBlurPreview(sctx, view.w, view.h, S.layers, S.T, src, live ? "v" + vid.currentTime.toFixed(3) : undefined);
   bounds = Object.assign(bb, TextFX.drawAll(sctx, view.w, view.h, S.layers, S.T));
   const b = bounds[S.sel], d = view.dpr;
   if (b && !S.playing) {
@@ -859,7 +981,7 @@ function drawStage() {
     if (drag.snapY === "b") line(0, view.h * 0.95, view.w, view.h * 0.95, true);
     sctx.restore();
   }
-  updateTimeUI();
+  updateTimeUI(); if (!S.playing) scheduleCommit();
 }
 function corners(b, pad = 0) { return [[b.x - pad, b.y - pad], [b.x + b.w + pad, b.y - pad], [b.x - pad, b.y + b.h + pad], [b.x + b.w + pad, b.y + b.h + pad]]; }
 let drag = null;
@@ -916,7 +1038,7 @@ window.addEventListener("mousemove", e => {
       : Object.values(bounds).some(b => x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) ? "grab" : "default";
   }
 });
-window.addEventListener("mouseup", () => { if (drag) { drag = null; cv.style.cursor = "grab"; syncEditor(); renderLayers(); drawStage(); } });
+window.addEventListener("mouseup", () => { if (drag) { drag = null; cv.style.cursor = "grab"; syncEditor(); renderLayers(); drawStage(); scheduleCommit(); } });
 window.addEventListener("resize", () => { view.w = 0; drawStage(); });
 
 /* ======================= Timeline / playback ======================= */
@@ -929,20 +1051,20 @@ function updateTimeUI() {
 }
 function renderTrack() {
   if (!S.info) return; const D = S.info.duration;
-  $("track").style.height = Math.max(1, S.layers.length) * 22 + "px";
-  $("track").innerHTML = S.layers.map((l, i) => `<div class="tl-bar ${typeOf(l)} ${l.id === S.sel ? "sel" : ""}" data-id="${l.id}"
-      style="top:${i * 22 + 1}px;left:${l.start / D * 100}%;width:${Math.max(1, (l.end - l.start) / D * 100)}%">${esc(layerTitle(l))}${
+  $("track").style.height = Math.max(1, S.layers.length) * 32 + "px";
+  $("track").innerHTML = S.layers.map((l, i) => `<div class="tl-bar ${typeOf(l)} ${typeOf(l) === "text" ? "notr" : ""} ${l.id === S.sel ? "sel" : ""}" data-id="${l.id}"
+      style="top:${i * 32 + 2}px;left:${l.start / D * 100}%;width:${Math.max(1, (l.end - l.start) / D * 100)}%">${esc(layerTitle(l))}${
       (l.kf || []).map(k => `<span class="kf" style="left:${k.t / Math.max(0.01, l.end - l.start) * 100}%"></span>`).join("")}</div>`).join("");
   document.querySelectorAll(".tl-bar").forEach(b => b.onmousedown = e => {
     e.preventDefault();
     const L = S.layers.find(l => l.id === b.dataset.id), r = b.getBoundingClientRect(), off = e.clientX - r.left;
     tdrag = { L, x: e.clientX, s: L.start, e: L.end, moved: false, kf0: (L.kf || []).map(k => Object.assign({}, k)),
-              mode: off < 10 ? "l" : off > r.width - 10 ? "r" : "m", tw: $("track").getBoundingClientRect().width };
+              mode: off < 16 ? "l" : off > r.width - 16 ? "r" : "m", tw: $("track").getBoundingClientRect().width };
     if (S.sel !== L.id) { S.sel = L.id; renderLayers(); syncEditor(); drawStage(); }
   });
   document.querySelectorAll(".tl-bar").forEach(b => b.onmousemove = e => {
     if (tdrag) return; const r = b.getBoundingClientRect(), off = e.clientX - r.left;
-    b.style.cursor = off < 10 || off > r.width - 10 ? "ew-resize" : "grab";
+    b.style.cursor = off < 16 || off > r.width - 16 ? "ew-resize" : "grab";
   });
 }
 let tdrag = null;
@@ -963,7 +1085,7 @@ window.addEventListener("mousemove", e => {
 });
 window.addEventListener("mouseup", () => {
   if (!tdrag) return; const moved = tdrag.moved; tdrag = null;
-  renderLayers(); syncEditor(); if (moved) fetchFrame(); else selectLayer(S.sel);
+  renderLayers(); syncEditor(); if (moved) fetchFrame(); else selectLayer(S.sel); scheduleCommit();
 });
 let _ft;
 function onScrub(v) { if (S.playing) togglePlay(); setT(v / 1000 * S.info.duration); drawStage(); clearTimeout(_ft); _ft = setTimeout(fetchFrame, 150); }
@@ -977,14 +1099,29 @@ async function fetchFrame() {
   if (my === S.fseq) $("rendering").classList.remove("show");
 }
 let _raf, _last;
+const vid = $("vid");
+vid.addEventListener("error", () => { S.canPlay = false; });
+vid.addEventListener("loadeddata", () => { S.canPlay = true; });
 function togglePlay() {
   S.playing = !S.playing; $("playBtn").textContent = S.playing ? "❚❚" : "▶";
-  if (S.playing) { if (S.T >= S.info.duration - 0.05) setT(0); _last = performance.now(); _raf = requestAnimationFrame(tick); }
-  else { cancelAnimationFrame(_raf); drawStage(); fetchFrame(); }
+  if (S.playing) {
+    if (S.T >= S.info.duration - 0.05) setT(0);
+    _last = performance.now(); S.useVid = false;
+    if (S.canPlay) {                                  // ចាក់ video ពិត (មានសំឡេង)
+      vid.currentTime = S.T;
+      vid.play().then(() => { if (S.playing) { S.useVid = true; $("liveTag").classList.toggle("show", hasColor()); } })
+        .catch(() => { S.useVid = false; });
+    }
+    _raf = requestAnimationFrame(tick);
+  } else {
+    cancelAnimationFrame(_raf); vid.pause(); S.useVid = false; $("liveTag").classList.remove("show");
+    drawStage(); fetchFrame();
+  }
 }
 function tick(now) {
-  setT(S.T + (now - _last) / 1000); _last = now; drawStage();
-  if (S.T >= S.info.duration) { togglePlay(); return; }
+  if (S.useVid) setT(vid.currentTime); else setT(S.T + (now - _last) / 1000);
+  _last = now; drawStage();
+  if (S.T >= S.info.duration - 0.01 || (S.useVid && vid.ended)) { togglePlay(); return; }
   _raf = requestAnimationFrame(tick);
 }
 window.addEventListener("keydown", e => {
@@ -1000,14 +1137,16 @@ async function pickVideo() {
     const v = await pywebview.api.pick_video(); busy(false);
     if (!v) return;
     S.video = v; S.info = v.info; S.thumbs = v.thumbs || {};
+    S.canPlay = false; vid.src = v.url || ""; if (v.url) vid.load();
     S.layers.forEach(l => { l.start = Math.min(l.start, v.info.duration - 0.5); l.end = Math.min(l.end, v.info.duration); });
     $("fname").textContent = v.name; $("fmeta").textContent = v.meta;
     $("imgBefore").src = v.original; $("single").src = v.original;
     const img = new Image(); img.src = v.original; await img.decode(); S.frameImg = img;
     setT(0); view.w = 0; renderStyles(); renderTrack();
     $("timeline").classList.toggle("show", S.tab === "text"); showView(); updateExportBtn();
-    if (S.preset) doRender(); if (S.tab === "text") fetchFrame();
-    else if (!S.preset) toast("👉 ជ្រើសស្ទីលពណ៌ ឬចូល 🔤 អក្សរ ដើម្បីដាក់អក្សរ");
+    if (S.preset) doRender();
+    if (isStage()) fetchFrame(); else if (!S.preset) toast("👉 ជ្រើសស្ទីលពណ៌ ឬចូល 🔤 អក្សរ ដើម្បីដាក់អក្សរ");
+    H.stack = []; H.idx = -1; commitNow();
   } catch (e) { busy(false); toast(errMsg(e), true); }
 }
 function updateExportBtn() { $("btnExport").disabled = !S.video || (!hasColor() && !S.layers.length); }
@@ -1022,15 +1161,20 @@ async function exportVideo() {
     await TextFX.preloadImages(L);
     const t0 = L.length ? Math.min(...L.map(l => l.start)) : 0, t1 = L.length ? Math.max(...L.map(l => l.end)) : 0;
     busy(false);
-    const job = await pywebview.api.export_begin(S.preset, +$("intensity").value, S.auto, t0, t1, S.adj, BL.length > 0);
+    const job = await pywebview.api.export_begin(S.preset, +$("intensity").value, S.auto, t0, t1, S.adj,
+      BL.map(l => ({ start: l.start, end: l.end, mode: l.mode, strength: l.strength ?? 50 })));
     if (!job) return;
-    if (BL.length && job.mframes > 0) {
+    if (job.masks && job.masks.length) {
       const mc = document.createElement("canvas"); mc.width = job.mw; mc.height = job.mh; const mx = mc.getContext("2d");
-      for (let i = 0; i < job.mframes; i += 12) {
-        const batch = [];
-        for (let k = i; k < Math.min(job.mframes, i + 12); k++) { TextFX.drawMask(mx, job.mw, job.mh, BL, k / job.fps); batch.push(mc.toDataURL("image/png")); }
-        await pywebview.api.export_mask_frames(i, batch);
-        busy(true, "កំពុងរៀបចំ Blur / Mosaic…", `${Math.min(job.mframes, i + 12)} / ${job.mframes} frames`, (i + 12) / job.mframes * 0.25);
+      const total = job.masks.reduce((a, m) => a + m.frames, 0); let done = 0;
+      for (let j = 0; j < job.masks.length; j++) {
+        const m = job.masks[j], l = BL[m.i];
+        for (let i = 0; i < m.frames; i += 12) {
+          const batch = [];
+          for (let k = i; k < Math.min(m.frames, i + 12); k++) { TextFX.drawMaskOne(mx, job.mw, job.mh, l, m.start + k / job.fps); batch.push(mc.toDataURL("image/png")); }
+          await pywebview.api.export_mask_frames(j, i, batch); done += batch.length;
+          busy(true, "កំពុងរៀបចំ Blur / Mosaic…", `${done} / ${total} frames`, done / total * 0.25);
+        }
       }
     }
     if (L.length && job.frames > 0) {
@@ -1057,6 +1201,7 @@ async function init() {
   $("ver").textContent = "v" + st.version; S.presets = st.presets; S.templates = st.templates; S.fonts = st.fonts;
   renderStyles(); setIntensity(100); renderLayers(); renderAdj(); renderEmojis();
   ["Kantumruy Pro", "Inter"].forEach(f => ensureFont(f).then(() => { renderTemplates(); drawStage(); }).catch(() => {}));
+  try { if ((await pywebview.api.get_setting("lang", "km")) === "en") setLang("en"); } catch (e) {}
 }
 window.addEventListener("pywebviewready", init);
 </script>

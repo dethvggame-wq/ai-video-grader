@@ -45,6 +45,7 @@ except Exception as e:  # noqa: BLE001
     sys.exit(1)
 
 import base64
+import json
 import itertools
 import shutil
 import subprocess
@@ -52,6 +53,7 @@ import tempfile
 import threading
 
 import fonts
+import videoserver
 
 WINDOW = None  # ទុកនៅខាងក្រៅ Api (pywebview មិនត្រូវការមើល object នេះ)
 VIDEO = {}
@@ -95,6 +97,14 @@ def _b64file(path):
         return base64.b64encode(f.read()).decode()
 
 
+def _settings():
+    try:
+        with open(os.path.join(HERE, "settings.json"), encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return {}
+
+
 def _thumbs():
     out = {}
     if not VIDEO:
@@ -127,7 +137,8 @@ class Api:
         size = os.path.getsize(path) / 1024 / 1024
         return {"name": os.path.basename(path),
                 "meta": f"{int(dur // 60)}:{int(dur % 60):02d} នាទី · {info['w']}×{info['h']} · {size:.1f} MB",
-                "info": info, "original": _b64(frames[1]), "thumbs": _thumbs()}
+                "info": info, "original": _b64(frames[1]), "thumbs": _thumbs(),
+                "url": videoserver.serve(path)}
 
     def render(self, preset_id, intensity, auto, adj=None):
         if not VIDEO:
@@ -176,7 +187,17 @@ class Api:
         png = grader.prepare_image(path)
         return {"name": os.path.basename(path), "src": "data:image/png;base64," + _b64file(png)}
 
-    def export_begin(self, preset_id, intensity, auto, t0, t1, adj=None, need_mask=False):
+    def get_setting(self, key, default=None):
+        return _settings().get(key, default)
+
+    def set_setting(self, key, value):
+        data = _settings()
+        data[key] = value
+        with open(os.path.join(HERE, "settings.json"), "w", encoding="utf-8") as f:
+            json.dump(data, f, ensure_ascii=False)
+        return True
+
+    def export_begin(self, preset_id, intensity, auto, t0, t1, adj=None, blurs=None):
         if not VIDEO:
             raise ValueError("សូមជ្រើស video ជាមុនសិន")
         base = os.path.splitext(os.path.basename(VIDEO["path"]))[0]
@@ -192,19 +213,25 @@ class Api:
         t1 = min(info["duration"], float(t1 or 0))
         n = max(0, int(round((t1 - t0) * info["fps"])))
         folder = tempfile.mkdtemp(dir=grader.WORK, prefix="text_")
-        mask = tempfile.mkdtemp(dir=grader.WORK, prefix="mask_") if need_mask else None
+        jobs = []
+        for bi, b in enumerate(blurs or []):     # blur/mosaic layer នីមួយៗ មាន mask ផ្ទាល់ខ្លួន
+            s0 = max(0.0, float(b["start"])); s1 = min(info["duration"], float(b["end"]))
+            if s1 - s0 < 0.05:
+                continue
+            jobs.append({"i": bi, "dir": tempfile.mkdtemp(dir=grader.WORK, prefix="mask_"), "start": s0, "end": s1,
+                         "mode": b.get("mode"), "strength": b.get("strength", 50),
+                         "frames": int(round((s1 - s0) * info["fps"])) + 2})
         EXPORT.clear()
-        EXPORT.update(out=out, dir=folder, mask=mask, t0=t0, chain=_chain(preset_id, intensity, auto, adj))
+        EXPORT.update(out=out, dir=folder, jobs=jobs, t0=t0, chain=_chain(preset_id, intensity, auto, adj))
         # mask តូចជាង video (លឿន) — ពង្រីកវិញក្នុង FFmpeg
         mw = min(480, info["w"]); mh = max(2, round(mw * info["h"] / info["w"] / 2) * 2)
-        mframes = int(info["duration"] * info["fps"]) + 3 if need_mask else 0
-        return {"w": info["w"], "h": info["h"], "fps": info["fps"], "t0": t0, "frames": n,
-                "mw": mw, "mh": mh, "mframes": mframes}
+        return {"w": info["w"], "h": info["h"], "fps": info["fps"], "t0": t0, "frames": n, "mw": mw, "mh": mh,
+                "masks": [{"i": j["i"], "start": j["start"], "frames": j["frames"]} for j in jobs]}
 
-    def export_mask_frames(self, start, frames):
+    def export_mask_frames(self, job, start, frames):
         for i, data in enumerate(frames):
             raw = base64.b64decode(data.split(",", 1)[1])
-            with open(os.path.join(EXPORT["mask"], f"m_{start + i:05d}.png"), "wb") as f:
+            with open(os.path.join(EXPORT["jobs"][job]["dir"], f"m_{start + i:05d}.png"), "wb") as f:
                 f.write(raw)
         return True
 
@@ -219,11 +246,11 @@ class Api:
         info = VIDEO["info"]
         try:
             grader.export_full(VIDEO["path"], EXPORT["chain"], EXPORT["dir"], info["fps"],
-                               EXPORT["t0"], EXPORT["out"], EXPORT.get("mask"), (info["w"], info["h"]))
+                               EXPORT["t0"], EXPORT["out"], EXPORT.get("jobs"), (info["w"], info["h"]))
         finally:
             shutil.rmtree(EXPORT["dir"], ignore_errors=True)
-            if EXPORT.get("mask"):
-                shutil.rmtree(EXPORT["mask"], ignore_errors=True)
+            for j in EXPORT.get("jobs") or []:
+                shutil.rmtree(j["dir"], ignore_errors=True)
         out = EXPORT["out"]
         if os.name == "nt":
             subprocess.Popen(["explorer", "/select,", os.path.normpath(out)])
@@ -239,6 +266,8 @@ def main():
         html = f.read()
     with open(os.path.join(HERE, "textfx.js"), encoding="utf-8") as f:
         html = html.replace("<!--TEXTFX-->", "<script>" + f.read() + "</script>")
+    with open(os.path.join(HERE, "i18n.js"), encoding="utf-8") as f:
+        html = html.replace("<!--I18N-->", "<script>" + f.read() + "</script>")
     fonts.prefetch_all()  # ទាញ font នៅ background សម្រាប់ប្រើ offline
     WINDOW = webview.create_window("AI Video Grader", html=html, js_api=Api(),
                                    width=1360, height=860, min_size=(1000, 660),

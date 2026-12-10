@@ -184,28 +184,36 @@ def frame_at(video_path, t, width=960):
     raise RuntimeError("មិនអាចយករូបពី video នៅពេលនេះបានទេ")
 
 
-def export_full(video_path, color_chain, text_dir, fps, t0, out_path, mask_dir=None, size=None):
-    """Export៖ ពណ៌ → blur/mosaic (mask) → អក្សរ/sticker (PNG sequence ចាប់ពី t0)"""
+def _blur_filter(mode, strength, W, H):
+    st = max(0.0, min(1.0, (strength if strength is not None else 50) / 100))
+    base = min(W, H)
+    if mode == "mosaic":
+        k = max(3, round(base / 36 * (0.4 + 2 * st)))
+        return f"scale={max(1, W // k)}:{max(1, H // k)},scale={W}:{H}:flags=neighbor"
+    r = max(2, min(base // 2 - 1, round(base / 28 * (0.3 + 1.7 * st))))
+    return f"boxblur=luma_radius={r}:luma_power=2:chroma_radius={max(1, min(r, base // 4 - 1))}:chroma_power=2"
+
+
+def export_full(video_path, color_chain, text_dir, fps, t0, out_path, blur_jobs=None, size=None):
+    """Export៖ ពណ៌ → blur/mosaic (layer នីមួយៗ មាន mask ផ្ទាល់ខ្លួន) → អក្សរ/sticker"""
     has_text = bool(text_dir) and bool(glob.glob(os.path.join(text_dir, "f_*.png")))
-    has_mask = bool(mask_dir) and bool(glob.glob(os.path.join(mask_dir, "m_*.png")))
-    if not has_text and not has_mask:
+    jobs = [j for j in (blur_jobs or []) if glob.glob(os.path.join(j["dir"], "m_*.png"))]
+    if not has_text and not jobs:
         return apply_to_video(video_path, color_chain or "null", out_path)
-    W, H = size or (0, 0)
+    W, H = size
     inputs = ["-i", video_path]
-    fc = [f"[0:v]{color_chain or 'null'}[c0]"]
+    fc = [f"[0:v]{color_chain or 'null'},format=yuv444p[c0]"]
     cur, idx = "c0", 1
-    if has_mask:
-        inputs += ["-framerate", f"{fps}", "-i", os.path.join(mask_dir, "m_%05d.png")]
-        r = max(4, min(W, H) // 28)
-        k = max(6, round(min(W, H) / 36))
-        fc += [f"[{cur}]format=yuv444p,split=3[base][b1][b2]",
-               f"[b1]boxblur=luma_radius={r}:luma_power=2:chroma_radius={max(2, r // 2)}:chroma_power=2[bl]",
-               f"[b2]scale={max(1, W // k)}:{max(1, H // k)},scale={W}:{H}:flags=neighbor,format=yuv444p[mo]",
-               f"[{idx}:v]scale={W}:{H},format=gbrp,extractplanes=r+g[mr][mg]",
-               "[bl][mr]alphamerge[bla]", "[mo][mg]alphamerge[moa]",
-               "[base][bla]overlay=0:0:eof_action=pass:format=auto[x1]",
-               "[x1][moa]overlay=0:0:eof_action=pass:format=auto[cm]"]
-        cur, idx = "cm", idx + 1
+    for n, j in enumerate(jobs):
+        s0, s1 = float(j["start"]), float(j["end"])
+        inputs += ["-framerate", f"{fps}", "-i", os.path.join(j["dir"], "m_%05d.png")]
+        fc += [f"[{cur}]split=2[a{n}][s{n}]",
+               f"[s{n}]trim=start={s0:.3f}:end={s1:.3f},setpts=PTS-STARTPTS,"
+               f"{_blur_filter(j.get('mode'), j.get('strength'), W, H)},format=yuv444p[fx{n}]",
+               f"[{idx}:v]scale={W}:{H},format=gray[m{n}]",
+               f"[fx{n}][m{n}]alphamerge,setpts=PTS+{s0:.3f}/TB[ov{n}]",
+               f"[a{n}][ov{n}]overlay=0:0:eof_action=pass:format=auto[b{n}]"]
+        cur, idx = f"b{n}", idx + 1
     if has_text:
         inputs += ["-framerate", f"{fps}", "-i", os.path.join(text_dir, "f_%05d.png")]
         fc += [f"[{idx}:v]format=rgba,setpts=PTS+{t0:.3f}/TB[t]",

@@ -10,6 +10,10 @@ const TextFX = (() => {
     anim: "fade", animOut: "fade", durIn: 0.6, durOut: 0.4, stagger: 0, wiggle: false, rotate: 0,
     start: 0, end: 4, textAlign: null, strokes: null, shadow3d: null, loop: "",
   };
+  const OUTS = { fade: "Fade", slide_down: "រអិលចុះ", slide_up: "រអិលឡើង", slide_left: "រអិលទៅឆ្វេង", slide_right: "រអិលទៅស្តាំ",
+    zoom: "Zoom តូច", pop: "Pop ផ្ទុះ", blur: "Blur", wipe: "Wipe", typewriter: "លុបម្តងមួយតួ", none: "គ្មាន" };
+  const IMG_OUTS = { fade: "Fade", slide_down: "រអិលចុះ", slide_up: "រអិលឡើង", zoom: "Zoom តូច", pop: "Pop ផ្ទុះ", spin: "Spin", none: "គ្មាន" };
+  const easeIn = p => p * p * p;
   const LOOPS = { "": "គ្មាន", pulse: "លោតញ័រ (Pulse)", float: "អណ្តែត (Float)", wiggle: "យោល (Wiggle)" };
   const ANIMS = {
     fade: "Fade", slide_up: "រអិលឡើង", slide_left: "រអិលពីឆ្វេង", pop: "Pop", zoom: "Zoom",
@@ -96,8 +100,8 @@ const TextFX = (() => {
   /* ---------------- ចលនាចូល/ចេញ សម្រាប់រូបភាព ---------------- */
   function introOutro(L, tl, dur, size) {
     const p = clamp(tl / Math.max(0.05, L.durIn ?? 0.5)), e = easeOut(p);
-    const o = (L.animOut ?? "fade") === "none" ? 1 : clamp((dur - tl) / Math.max(0.05, L.durOut ?? 0.4));
-    let a = o, dx = 0, dy = 0, sc = 1, rot = 0;
+    const ot = L.animOut ?? "fade", q = ot === "none" ? 0 : 1 - clamp((dur - tl) / Math.max(0.05, L.durOut ?? 0.4));
+    let a = 1, dx = 0, dy = 0, sc = 1, rot = 0;
     switch (L.anim) {
       case "fade": a *= e; break;
       case "pop": a *= clamp(p * 3); sc = 0.4 + 0.6 * easeBack(p); break;
@@ -106,6 +110,12 @@ const TextFX = (() => {
       case "slide_left": a *= e; dx = -(1 - e) * size * 1.2; break;
       case "bounce": a *= clamp(p * 4); dy = -(1 - easeBounce(p)) * size * 1.5; break;
       case "spin": a *= e; rot = (1 - e) * -180; sc = 0.3 + 0.7 * e; break;
+    }
+    if (q > 0) {
+      const qi = easeIn(q); a *= 1 - q;
+      if (ot === "slide_down") dy += qi * size * 0.8; else if (ot === "slide_up") dy -= qi * size * 0.8;
+      else if (ot === "zoom") sc *= 1 - 0.7 * qi; else if (ot === "pop") sc *= 1 + 0.5 * q;
+      else if (ot === "spin") { rot += qi * 180; sc *= 1 - 0.7 * qi; }
     }
     const lk = clamp((tl - (L.durIn ?? 0.5)) / 0.3);
     if (L.loop === "pulse") sc *= 1 + 0.05 * Math.sin(tl * 6) * lk;
@@ -134,7 +144,8 @@ const TextFX = (() => {
     if (im.complete && im.naturalWidth) {
       ctx.save(); ctx.globalAlpha = clamp(L.opacity * f.a);
       ctx.translate(cx + f.dx, cy + f.dy); ctx.rotate(((L.rotate || 0) + f.rot) * Math.PI / 180); ctx.scale(f.sc, f.sc);
-      if (L.shadow) { ctx.shadowColor = "rgba(0,0,0,.45)"; ctx.shadowBlur = w * 0.06; ctx.shadowOffsetY = w * 0.02; }
+      if (L.shadow) { const sa = clamp((L.shadowAmt ?? 50) / 100); ctx.shadowColor = `rgba(0,0,0,${(0.2 + 0.7 * sa).toFixed(2)})`;
+        ctx.shadowBlur = w * (0.02 + 0.1 * sa); ctx.shadowOffsetY = w * (0.005 + 0.04 * sa); }
       ctx.drawImage(im, -w / 2, -h / 2, w, h); ctx.restore();
     }
     return { x: cx - w / 2, y: cy - h / 2, w, h };
@@ -150,30 +161,44 @@ const TextFX = (() => {
     if (shape === "oval") ctx.ellipse(r.x + r.w / 2, r.y + r.h / 2, r.w / 2, r.h / 2, 0, 0, Math.PI * 2);
     else ctx.rect(r.x, r.y, r.w, r.h);
   }
-  const _fx = { src: null, W: 0, H: 0, blur: null, mosaic: null };
-  function fxFrames(img, W, H) {      // រូបទាំងមូលដែល blur/mosaic រួច (គណនាម្តងក្នុងមួយ frame)
-    if (_fx.src === img && _fx.W === W && _fx.H === H) return _fx;
-    const mk = () => { const c = document.createElement("canvas"); c.width = W; c.height = H; return c; };
-    const b = mk(), bx = b.getContext("2d"); bx.filter = `blur(${Math.max(4, Math.min(W, H) / 28)}px)`; bx.drawImage(img, 0, 0, W, H);
-    const k = Math.max(6, Math.round(Math.min(W, H) / 36));
-    const sm = document.createElement("canvas"); sm.width = Math.ceil(W / k); sm.height = Math.ceil(H / k);
-    sm.getContext("2d").drawImage(img, 0, 0, sm.width, sm.height);
-    const m = mk(), mx = m.getContext("2d"); mx.imageSmoothingEnabled = false; mx.drawImage(sm, 0, 0, sm.width * k, sm.height * k);
-    Object.assign(_fx, { src: img, W, H, blur: b, mosaic: m });
-    return _fx;
+  let _fxKey = null; const _fxCache = new Map();
+  /* រូបទាំងមូលដែល blur/mosaic រួច — cache តាម frame, ប្រភេទ និងកម្រិតខ្លាំង */
+  function fxFrame(img, W, H, mode, strength, key) {
+    const fk = key ?? img;
+    if (_fxKey !== fk) { _fxCache.clear(); _fxKey = fk; }
+    const st = clamp((strength ?? 50) / 100), ck = `${mode}:${Math.round(st * 100)}:${W}x${H}`;
+    if (_fxCache.has(ck)) return _fxCache.get(ck);
+    const c = document.createElement("canvas"); c.width = W; c.height = H; const cx = c.getContext("2d");
+    const base = Math.min(W, H);
+    if (mode === "mosaic") {
+      const k = Math.max(3, Math.round(base / 36 * (0.4 + 2 * st)));
+      const sm = document.createElement("canvas"); sm.width = Math.ceil(W / k); sm.height = Math.ceil(H / k);
+      sm.getContext("2d").drawImage(img, 0, 0, sm.width, sm.height);
+      cx.imageSmoothingEnabled = false; cx.drawImage(sm, 0, 0, sm.width * k, sm.height * k);
+    } else {
+      cx.filter = `blur(${Math.max(2, base / 28 * (0.3 + 1.7 * st)).toFixed(1)}px)`; cx.drawImage(img, 0, 0, W, H);
+    }
+    _fxCache.set(ck, c); return c;
   }
-  function drawBlurPreview(ctx, W, H, layers, t, img) {
+  function drawBlurPreview(ctx, W, H, layers, t, img, key) {
     const out = {};
-    const act = layers.filter(l => l.type === "blur" && t >= l.start && t <= l.end);
-    if (!act.length) return out;
-    const fx = img ? fxFrames(img, W, H) : null;
-    for (const l of act) {
+    for (const l of layers) {
+      if (l.type !== "blur" || t < l.start || t > l.end) continue;
       const r = blurRect(W, H, l, t); out[l.id] = { x: r.x, y: r.y, w: r.w, h: r.h };
-      if (!fx) continue;
+      if (!img) continue;
       ctx.save(); shapePath(ctx, r, l.shape); ctx.clip();
-      ctx.drawImage(l.mode === "mosaic" ? fx.mosaic : fx.blur, 0, 0, W, H); ctx.restore();
+      ctx.drawImage(fxFrame(img, W, H, l.mode, l.strength, key), 0, 0, W, H); ctx.restore();
     }
     return out;
+  }
+  /* Mask របស់ blur layer មួយ (ស = កន្លែងត្រូវ blur) សម្រាប់ export */
+  function drawMaskOne(ctx, W, H, l, t) {
+    ctx.save(); ctx.filter = "none"; ctx.fillStyle = "#000"; ctx.fillRect(0, 0, W, H);
+    if (t >= l.start - 0.001 && t <= l.end + 0.001) {
+      const r = blurRect(W, H, l, Math.max(l.start, Math.min(l.end, t))), fe = (l.feather ?? 0.15) * Math.min(r.w, r.h) * 0.5;
+      ctx.filter = fe > 0.5 ? `blur(${fe.toFixed(1)}px)` : "none"; ctx.fillStyle = "#fff"; shapePath(ctx, r, l.shape); ctx.fill();
+    }
+    ctx.restore();
   }
   /* Mask សម្រាប់ export៖ ក្រហម = blur, បៃតង = mosaic */
   function drawMask(ctx, W, H, layers, t) {
@@ -213,7 +238,9 @@ const TextFX = (() => {
     const top = ay - blockH / 2;
 
     // out (ចាកចេញ)
-    const outP = L.animOut === "none" ? 1 : clamp((dur - tl) / Math.max(0.05, L.durOut));
+    const OT = L.animOut || "fade";
+    const outP = OT === "none" ? 1 : clamp((dur - tl) / Math.max(0.05, L.durOut));
+    const q = 1 - outP, qi = easeIn(q);                   // ដំណើរការចេញ 0 → 1
     const bcx = left + blockW / 2, bcy = ay;
     const loop = L.loop || (L.wiggle ? "wiggle" : ""), lk = clamp((tl - L.durIn) / 0.3);
     const rot = (L.rotate || 0) + (loop === "wiggle" ? Math.sin(tl * 5) * 3 * lk : 0);
@@ -227,8 +254,9 @@ const TextFX = (() => {
     const firstP = clamp(tl / Math.max(0.05, L.durIn));
     if (box && box.mode !== "line") {
       ctx.save();
-      ctx.globalAlpha = (box.opacity ?? 1) * easeOut(firstP) * (L.animOut === "same" ? outP : outP);
-      if (L.anim === "wipe") { ctx.beginPath(); ctx.rect(left, top, blockW * easeOut(firstP), blockH); ctx.clip(); }
+      ctx.globalAlpha = (box.opacity ?? 1) * easeOut(firstP) * (OT === "wipe" ? 1 : outP);
+      if (L.anim === "wipe" || OT === "wipe") { ctx.beginPath(); const wp = (L.anim === "wipe" ? easeOut(firstP) : 1) * (OT === "wipe" ? 1 - qi : 1);
+        ctx.rect(left, top, blockW * wp, blockH); ctx.clip(); }
       if (L.anim === "pop" || L.anim === "zoom") {
         const s = L.anim === "pop" ? 0.4 + 0.6 * easeBack(firstP) : 1.5 - 0.5 * easeOut(firstP);
         ctx.translate(ax, ay); ctx.scale(s, s); ctx.translate(-ax, -ay);
@@ -244,6 +272,10 @@ const TextFX = (() => {
       const tw = Math.max(L.durIn, total * 0.05);
       reveal = Math.floor(clamp(tl / tw) * total);
     }
+    if (OT === "typewriter" && q > 0) {
+      const total = lines.reduce((n, s) => n + graphemes(s).length, 0);
+      reveal = Math.min(reveal, Math.floor(total * (1 - q)));
+    }
 
     let used = 0;
     lines.forEach((line, i) => {
@@ -252,6 +284,7 @@ const TextFX = (() => {
       if (reveal !== Infinity) { shown = g.slice(0, Math.max(0, reveal - used)).join(""); used += g.length; }
       const p = clamp((tl - i * L.stagger) / Math.max(0.05, L.durIn));
       if (p <= 0 && L.anim !== "typewriter") return;
+      if (reveal !== Infinity && !shown) return;
       const e = easeOut(p);
       const w = widths[i];
       const ta = L.textAlign || L.align;
@@ -260,8 +293,8 @@ const TextFX = (() => {
       const cx = lx + w / 2;
 
       ctx.save();
-      let alpha = outP, dx = 0, dy = 0, sc = 1;
-      const inP = L.animOut === "same" ? Math.min(p, outP) : p;
+      let alpha = 1, dx = 0, dy = 0, sc = 1;
+      const inP = OT === "same" ? Math.min(p, outP) : p;
       const ie = easeOut(inP);
       switch (L.anim) {
         case "fade": alpha *= ie; break;
@@ -273,10 +306,19 @@ const TextFX = (() => {
         case "bounce": alpha *= clamp(inP * 4); dy = -(1 - easeBounce(inP)) * px * 2.2; break;
         case "wipe": case "highlight": case "typewriter": break;
       }
+      if (q > 0 && OT !== "same") {                     // Effect ពេលចេញ
+        if (!["wipe", "typewriter", "none"].includes(OT)) alpha *= 1 - q;
+        const far = Math.min(W * 0.25, w + px);
+        if (OT === "slide_down") dy += qi * px * 0.9; else if (OT === "slide_up") dy -= qi * px * 0.9;
+        else if (OT === "slide_left") dx -= qi * far; else if (OT === "slide_right") dx += qi * far;
+        else if (OT === "zoom") sc *= 1 - 0.7 * qi; else if (OT === "pop") sc *= 1 + 0.45 * q;
+        else if (OT === "blur") ctx.filter = `blur(${(q * px * 0.35).toFixed(1)}px)`;
+      } else if (OT === "same") alpha *= 1;
       ctx.globalAlpha = clamp(alpha);
       ctx.translate(cx + dx, ly + dy); ctx.scale(sc, sc); ctx.translate(-cx, -ly);
 
-      if (L.anim === "wipe") { ctx.beginPath(); ctx.rect(lx - padX - bulletW, ly - lineH, (w + padX * 2) * e, lineH * 2); ctx.clip(); }
+      if (L.anim === "wipe" || (OT === "wipe" && q > 0)) { ctx.beginPath();
+        ctx.rect(lx - padX - bulletW, ly - lineH, (w + padX * 2 + bulletW) * (L.anim === "wipe" ? e : 1) * (OT === "wipe" ? 1 - qi : 1), lineH * 2); ctx.clip(); }
 
       if (box && box.mode === "line") {
         ctx.save(); ctx.globalAlpha *= (box.opacity ?? 1); ctx.fillStyle = box.color;
@@ -294,7 +336,8 @@ const TextFX = (() => {
       const tx = lx + bulletW;
       let fill = L.color;
       if (L.color2) { const gr = ctx.createLinearGradient(0, ly - px * 0.55, 0, ly + px * 0.55); gr.addColorStop(0, L.color); gr.addColorStop(1, L.color2); fill = gr; }
-      if (L.shadow && !L.glow) { ctx.shadowColor = "rgba(0,0,0,0.55)"; ctx.shadowBlur = px * 0.18; ctx.shadowOffsetY = px * 0.05; }
+      if (L.shadow && !L.glow) { const sa = clamp((L.shadowAmt ?? 50) / 100);
+        ctx.shadowColor = `rgba(0,0,0,${(0.2 + 0.75 * sa).toFixed(2)})`; ctx.shadowBlur = px * (0.06 + 0.32 * sa); ctx.shadowOffsetY = px * (0.015 + 0.09 * sa); }
       if (L.glow) { ctx.shadowColor = L.glow; ctx.shadowBlur = px * 0.6; }
       const strokes = getStrokes(L);
       if (L.shadow3d && L.shadow3d.color) {               // ស្រមោល 3D (extrude)
@@ -350,5 +393,5 @@ const TextFX = (() => {
   }
 
   return { DEFAULTS, ANIMS, LOOPS, KFP, getStrokes, drawLayer, drawAll, loadFont, isLoaded: f => loaded.has(f),
-           atTime, ensureKF, kfAt, snapshot, drawBlurPreview, drawMask, blurRect, preloadImages, getImg };
+           OUTS, IMG_OUTS, atTime, ensureKF, kfAt, snapshot, drawBlurPreview, drawMaskOne, blurRect, preloadImages, getImg };
 })();
