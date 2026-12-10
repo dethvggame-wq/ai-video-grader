@@ -1,0 +1,25 @@
+{
+  "name": "Retro 3D",
+  "icon": "🕹️",
+  "category": "title",
+  "layer": {
+    "text": "RETRO",
+    "font": "Bungee",
+    "weight": 400,
+    "size": 0.13,
+    "color": "#fde047",
+    "strokes": [
+      {
+        "color": "#1e1b4b",
+        "width": 0.05
+      }
+    ],
+    "shadow3d": {
+      "color": "#ec4899",
+      "depth": 0.12
+    },
+    "shadow": false,
+    "anim": "bounce",
+    "y": 0.45
+  }
+}

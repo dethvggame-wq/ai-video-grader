@@ -1,0 +1,16 @@
+{
+  "name": "Minimal ស",
+  "icon": "🤍",
+  "category": "title",
+  "layer": {
+    "text": "Simple & Clean",
+    "font": "Montserrat",
+    "weight": 400,
+    "size": 0.075,
+    "color": "#ffffff",
+    "shadow": true,
+    "anim": "fade",
+    "durIn": 0.9,
+    "y": 0.5
+  }
+}

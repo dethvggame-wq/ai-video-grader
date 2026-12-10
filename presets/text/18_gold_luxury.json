@@ -1,0 +1,24 @@
+{
+  "name": "មាស Luxury",
+  "icon": "👑",
+  "category": "title",
+  "layer": {
+    "text": "Luxury Spa",
+    "font": "Playfair Display",
+    "weight": 700,
+    "size": 0.11,
+    "color": "#fde68a",
+    "color2": "#b45309",
+    "strokes": [
+      {
+        "color": "#3b2a0a",
+        "width": 0.03
+      }
+    ],
+    "glow": null,
+    "shadow": true,
+    "anim": "blur",
+    "durIn": 1.0,
+    "y": 0.45
+  }
+}

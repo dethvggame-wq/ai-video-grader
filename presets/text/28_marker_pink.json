@@ -1,0 +1,17 @@
+{
+  "name": "Highlight ផ្កាឈូក",
+  "icon": "🖊️",
+  "category": "title",
+  "layer": {
+    "text": "ចំណុចពិសេស",
+    "font": "Kantumruy Pro",
+    "weight": 700,
+    "size": 0.08,
+    "color": "#ffffff",
+    "highlight": "#db2777",
+    "shadow": false,
+    "anim": "highlight",
+    "durIn": 0.8,
+    "y": 0.45
+  }
+}

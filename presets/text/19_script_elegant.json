@@ -1,0 +1,17 @@
+{
+  "name": "អក្សរផ្ចង់ Elegant",
+  "icon": "✒️",
+  "category": "title",
+  "layer": {
+    "text": "Beautiful Skin",
+    "font": "Great Vibes",
+    "weight": 400,
+    "size": 0.13,
+    "color": "#ffffff",
+    "shadow": true,
+    "anim": "fade",
+    "durIn": 1.0,
+    "loop": "float",
+    "y": 0.45
+  }
+}

@@ -81,13 +81,11 @@ def _reload():
     return [{k: p[k] for k in ("id", "name", "icon", "colors", "user")} for p in PRESETS.values()]
 
 
-def _chain(preset_id, intensity, auto):
-    """filter ពណ៌ — None បើមិនបានជ្រើស preset និងមិនបើក auto"""
+def _chain(preset_id, intensity, auto, adj=None):
+    """filter ពណ៌ — None បើគ្មាន preset, auto ឬ adjust"""
     auto_f = VIDEO.get("auto", "") if auto else ""
     p = PRESETS.get(preset_id) if preset_id else None
-    if not p:
-        return auto_f or None
-    return grader.build_chain(p["filter"], intensity, auto_f)
+    return grader.full_chain(p["filter"] if p else None, intensity, auto_f, adj)
 
 
 def _b64file(path):
@@ -131,21 +129,21 @@ class Api:
                 "meta": f"{int(dur // 60)}:{int(dur % 60):02d} នាទី · {info['w']}×{info['h']} · {size:.1f} MB",
                 "info": info, "original": _b64(frames[1]), "thumbs": _thumbs()}
 
-    def render(self, preset_id, intensity, auto):
+    def render(self, preset_id, intensity, auto, adj=None):
         if not VIDEO:
             raise ValueError("សូមជ្រើស video ជាមុនសិន")
         with LOCK:
-            chain = _chain(preset_id, intensity, auto) or "null"
+            chain = _chain(preset_id, intensity, auto, adj) or "null"
             dst = os.path.join(grader.WORK, f"r_{next(COUNTER)}.jpg")
             return _b64(grader.apply_to_image(VIDEO["frame"], chain, dst))
 
-    def frame_at(self, t, preset_id, intensity, auto):
+    def frame_at(self, t, preset_id, intensity, auto, adj=None):
         """រូបពី video នៅវិនាទី t (មានកែពណ៌បើបានជ្រើស)"""
         if not VIDEO:
             raise ValueError("សូមជ្រើស video ជាមុនសិន")
         with LOCK:
             raw = grader.frame_at(VIDEO["path"], float(t))
-            chain = _chain(preset_id, intensity, auto)
+            chain = _chain(preset_id, intensity, auto, adj)
             if not chain:
                 return _b64(raw)
             dst = os.path.join(grader.WORK, f"ft_{next(COUNTER)}.jpg")
@@ -168,7 +166,17 @@ class Api:
         return grader.USER_DIR
 
     # ---------- Export (ពណ៌ + អក្សរ) ----------
-    def export_begin(self, preset_id, intensity, auto, t0, t1):
+    def pick_image(self):
+        """ជ្រើស Logo / រូបភាព សម្រាប់ដាក់លើ video"""
+        res = WINDOW.create_file_dialog(_dialog("OPEN"), file_types=(
+            "Images (*.png;*.jpg;*.jpeg;*.webp;*.gif;*.bmp)",))
+        if not res:
+            return None
+        path = res[0] if isinstance(res, (list, tuple)) else res
+        png = grader.prepare_image(path)
+        return {"name": os.path.basename(path), "src": "data:image/png;base64," + _b64file(png)}
+
+    def export_begin(self, preset_id, intensity, auto, t0, t1, adj=None, need_mask=False):
         if not VIDEO:
             raise ValueError("សូមជ្រើស video ជាមុនសិន")
         base = os.path.splitext(os.path.basename(VIDEO["path"]))[0]
@@ -184,9 +192,21 @@ class Api:
         t1 = min(info["duration"], float(t1 or 0))
         n = max(0, int(round((t1 - t0) * info["fps"])))
         folder = tempfile.mkdtemp(dir=grader.WORK, prefix="text_")
+        mask = tempfile.mkdtemp(dir=grader.WORK, prefix="mask_") if need_mask else None
         EXPORT.clear()
-        EXPORT.update(out=out, dir=folder, t0=t0, chain=_chain(preset_id, intensity, auto))
-        return {"w": info["w"], "h": info["h"], "fps": info["fps"], "t0": t0, "frames": n}
+        EXPORT.update(out=out, dir=folder, mask=mask, t0=t0, chain=_chain(preset_id, intensity, auto, adj))
+        # mask តូចជាង video (លឿន) — ពង្រីកវិញក្នុង FFmpeg
+        mw = min(480, info["w"]); mh = max(2, round(mw * info["h"] / info["w"] / 2) * 2)
+        mframes = int(info["duration"] * info["fps"]) + 3 if need_mask else 0
+        return {"w": info["w"], "h": info["h"], "fps": info["fps"], "t0": t0, "frames": n,
+                "mw": mw, "mh": mh, "mframes": mframes}
+
+    def export_mask_frames(self, start, frames):
+        for i, data in enumerate(frames):
+            raw = base64.b64decode(data.split(",", 1)[1])
+            with open(os.path.join(EXPORT["mask"], f"m_{start + i:05d}.png"), "wb") as f:
+                f.write(raw)
+        return True
 
     def export_frames(self, start, frames):
         for i, data in enumerate(frames):
@@ -199,9 +219,11 @@ class Api:
         info = VIDEO["info"]
         try:
             grader.export_full(VIDEO["path"], EXPORT["chain"], EXPORT["dir"], info["fps"],
-                               EXPORT["t0"], EXPORT["out"])
+                               EXPORT["t0"], EXPORT["out"], EXPORT.get("mask"), (info["w"], info["h"]))
         finally:
             shutil.rmtree(EXPORT["dir"], ignore_errors=True)
+            if EXPORT.get("mask"):
+                shutil.rmtree(EXPORT["mask"], ignore_errors=True)
         out = EXPORT["out"]
         if os.name == "nt":
             subprocess.Popen(["explorer", "/select,", os.path.normpath(out)])

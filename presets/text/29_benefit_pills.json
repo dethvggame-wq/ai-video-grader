@@ -1,0 +1,31 @@
+{
+  "name": "បញ្ជីអត្ថប្រយោជន៍ Pill",
+  "icon": "💎",
+  "category": "list",
+  "layer": {
+    "text": "ស្បែករលោង\nកាត់បន្ថយស្នាមជ្រួញ\nលទ្ធផលភ្លាមៗ",
+    "font": "Kantumruy Pro",
+    "weight": 700,
+    "size": 0.055,
+    "align": "left",
+    "x": 0.08,
+    "y": 0.55,
+    "color": "#ffffff",
+    "bullet": "check",
+    "bulletColor": "#ffffff",
+    "box": {
+      "color": "#db2777",
+      "opacity": 0.95,
+      "radius": 1,
+      "padX": 0.5,
+      "padY": 0.2,
+      "mode": "line"
+    },
+    "shadow": false,
+    "anim": "slide_left",
+    "stagger": 0.45,
+    "lineGap": 1.8,
+    "end": 6,
+    "bulletInk": "#db2777"
+  }
+}

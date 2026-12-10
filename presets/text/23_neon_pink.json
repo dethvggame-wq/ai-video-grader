@@ -1,0 +1,17 @@
+{
+  "name": "Neon ផ្កាឈូក",
+  "icon": "💗",
+  "category": "title",
+  "layer": {
+    "text": "OPEN NOW",
+    "font": "Righteous",
+    "weight": 400,
+    "size": 0.12,
+    "color": "#fdf2f8",
+    "glow": "#ec4899",
+    "shadow": false,
+    "anim": "blur",
+    "loop": "pulse",
+    "y": 0.45
+  }
+}

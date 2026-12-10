@@ -1,0 +1,23 @@
+{
+  "name": "Moul មាស",
+  "icon": "🏛️",
+  "category": "title",
+  "layer": {
+    "text": "សូមស្វាគមន៍",
+    "font": "Moul",
+    "weight": 400,
+    "size": 0.09,
+    "color": "#fef08a",
+    "color2": "#d97706",
+    "strokes": [
+      {
+        "color": "#451a03",
+        "width": 0.06
+      }
+    ],
+    "shadow": true,
+    "anim": "zoom",
+    "durIn": 0.8,
+    "y": 0.45
+  }
+}

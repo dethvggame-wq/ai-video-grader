@@ -1,0 +1,22 @@
+{
+  "name": "ផ្កាឈូក Beauty",
+  "icon": "🌸",
+  "category": "title",
+  "layer": {
+    "text": "Beauty Care",
+    "font": "Pacifico",
+    "weight": 400,
+    "size": 0.11,
+    "color": "#f472b6",
+    "strokes": [
+      {
+        "color": "#ffffff",
+        "width": 0.07
+      }
+    ],
+    "shadow": true,
+    "anim": "pop",
+    "loop": "float",
+    "y": 0.45
+  }
+}

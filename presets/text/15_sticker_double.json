@@ -1,0 +1,25 @@
+{
+  "name": "Sticker ២ជាន់",
+  "icon": "🍬",
+  "category": "title",
+  "layer": {
+    "text": "SUPER DEAL",
+    "font": "Lilita One",
+    "weight": 400,
+    "size": 0.12,
+    "color": "#ffffff",
+    "strokes": [
+      {
+        "color": "#ec4899",
+        "width": 0.07
+      },
+      {
+        "color": "#ffffff",
+        "width": 0.07
+      }
+    ],
+    "shadow": true,
+    "anim": "pop",
+    "y": 0.45
+  }
+}

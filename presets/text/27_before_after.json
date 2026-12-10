@@ -1,0 +1,24 @@
+{
+  "name": "BEFORE / AFTER",
+  "icon": "🔁",
+  "category": "badge",
+  "layer": {
+    "text": "BEFORE",
+    "font": "Montserrat",
+    "weight": 700,
+    "size": 0.05,
+    "color": "#ffffff",
+    "box": {
+      "color": "#000000",
+      "opacity": 0.75,
+      "radius": 0.15,
+      "padX": 0.5,
+      "padY": 0.2,
+      "mode": "block"
+    },
+    "shadow": false,
+    "anim": "wipe",
+    "x": 0.5,
+    "y": 0.1
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "name": "ប្រអប់ Gradient",
+  "icon": "🎀",
+  "category": "title",
+  "layer": {
+    "text": "FLASH SALE",
+    "font": "Bebas Neue",
+    "weight": 400,
+    "size": 0.12,
+    "color": "#ffffff",
+    "box": {
+      "color": "#7c3aed",
+      "opacity": 1,
+      "radius": 0.25,
+      "padX": 0.5,
+      "padY": 0.15,
+      "mode": "block"
+    },
+    "strokes": [
+      {
+        "color": "#4c1d95",
+        "width": 0.04
+      }
+    ],
+    "shadow3d": {
+      "color": "#4c1d95",
+      "depth": 0.05
+    },
+    "shadow": false,
+    "anim": "zoom",
+    "loop": "pulse",
+    "y": 0.45
+  }
+}

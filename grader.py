@@ -173,28 +173,64 @@ def video_info(video_path):
 
 def frame_at(video_path, t, width=960):
     out = os.path.join(WORK, f"at_{int(t * 1000)}_{os.getpid()}.jpg")
-    _run(["ffmpeg", "-y", "-loglevel", "error", "-ss", f"{max(0, t):.3f}", "-i", video_path,
-          "-frames:v", "1", "-vf", f"scale={width}:-2", "-q:v", "2", out], check=True)
-    return out
+    # នៅចុង video ពេលខ្លះគ្មាន frame → ថយក្រោយបន្តិចៗរហូតឃើញ
+    for back in (0, 0.15, 0.5, 1.0, 2.0):
+        if os.path.exists(out):
+            os.remove(out)
+        _run(["ffmpeg", "-y", "-loglevel", "error", "-ss", f"{max(0, t - back):.3f}", "-i", video_path,
+              "-frames:v", "1", "-vf", f"scale={width}:-2", "-q:v", "2", out])
+        if os.path.exists(out) and os.path.getsize(out) > 0:
+            return out
+    raise RuntimeError("មិនអាចយករូបពី video នៅពេលនេះបានទេ")
 
 
-def export_full(video_path, color_chain, text_dir, fps, t0, out_path):
-    """Export៖ ពណ៌ + អក្សរ (PNG sequence ពី text_dir ចាប់ផ្តើមនៅវិនាទី t0)"""
+def export_full(video_path, color_chain, text_dir, fps, t0, out_path, mask_dir=None, size=None):
+    """Export៖ ពណ៌ → blur/mosaic (mask) → អក្សរ/sticker (PNG sequence ចាប់ពី t0)"""
     has_text = bool(text_dir) and bool(glob.glob(os.path.join(text_dir, "f_*.png")))
-    if not has_text:
+    has_mask = bool(mask_dir) and bool(glob.glob(os.path.join(mask_dir, "m_*.png")))
+    if not has_text and not has_mask:
         return apply_to_video(video_path, color_chain or "null", out_path)
-    chain = color_chain or "null"
-    fc = f"[0:v]{chain}[c];[1:v]format=rgba,setpts=PTS+{t0:.3f}/TB[t];[c][t]overlay=0:0:eof_action=pass:format=auto,format=yuv420p[v]"
-    base = ["ffmpeg", "-y", "-loglevel", "error", "-i", video_path,
-            "-framerate", f"{fps}", "-i", os.path.join(text_dir, "f_%05d.png"),
-            "-filter_complex", fc, "-map", "[v]", "-map", "0:a?",
-            "-c:v", "libx264", "-preset", "veryfast", "-crf", "18"]
+    W, H = size or (0, 0)
+    inputs = ["-i", video_path]
+    fc = [f"[0:v]{color_chain or 'null'}[c0]"]
+    cur, idx = "c0", 1
+    if has_mask:
+        inputs += ["-framerate", f"{fps}", "-i", os.path.join(mask_dir, "m_%05d.png")]
+        r = max(4, min(W, H) // 28)
+        k = max(6, round(min(W, H) / 36))
+        fc += [f"[{cur}]format=yuv444p,split=3[base][b1][b2]",
+               f"[b1]boxblur=luma_radius={r}:luma_power=2:chroma_radius={max(2, r // 2)}:chroma_power=2[bl]",
+               f"[b2]scale={max(1, W // k)}:{max(1, H // k)},scale={W}:{H}:flags=neighbor,format=yuv444p[mo]",
+               f"[{idx}:v]scale={W}:{H},format=gbrp,extractplanes=r+g[mr][mg]",
+               "[bl][mr]alphamerge[bla]", "[mo][mg]alphamerge[moa]",
+               "[base][bla]overlay=0:0:eof_action=pass:format=auto[x1]",
+               "[x1][moa]overlay=0:0:eof_action=pass:format=auto[cm]"]
+        cur, idx = "cm", idx + 1
+    if has_text:
+        inputs += ["-framerate", f"{fps}", "-i", os.path.join(text_dir, "f_%05d.png")]
+        fc += [f"[{idx}:v]format=rgba,setpts=PTS+{t0:.3f}/TB[t]",
+               f"[{cur}][t]overlay=0:0:eof_action=pass:format=auto[ct]"]
+        cur = "ct"
+    fc.append(f"[{cur}]format=yuv420p[v]")
+    base = ["ffmpeg", "-y", "-loglevel", "error", *inputs, "-filter_complex", ";".join(fc),
+            "-map", "[v]", "-map", "0:a?", "-c:v", "libx264", "-preset", "veryfast", "-crf", "18"]
     r = _run(base + ["-c:a", "copy", out_path])
     if r.returncode != 0:
         r = _run(base + ["-c:a", "aac", "-b:a", "192k", out_path])
     if r.returncode != 0:
         raise RuntimeError(r.stderr[-600:])
     return out_path
+
+
+def prepare_image(path, max_side=1200):
+    """បំប្លែងរូប (PNG/JPG/WEBP/GIF) ទៅ PNG តូចល្មម រក្សា background ថ្លា"""
+    out = os.path.join(WORK, f"img_{abs(hash(path)) % 10**8}.png")
+    r = _run(["ffmpeg", "-y", "-loglevel", "error", "-i", path, "-frames:v", "1", "-vf",
+              f"scale='min({max_side},iw)':'min({max_side},ih)':force_original_aspect_ratio=decrease",
+              out])
+    if r.returncode != 0 or not os.path.exists(out):
+        raise RuntimeError("មិនអាចបើករូបភាពនេះបានទេ")
+    return out
 
 
 def load_text_templates():
@@ -208,3 +244,52 @@ def load_text_templates():
         except (OSError, ValueError) as e:
             print(f"text template error {path}: {e}")
     return out
+
+
+# ---------------------------------------------------------------- adjust
+ADJUST_KEYS = ("light", "contrast", "saturation", "vibrance", "warmth", "tint",
+               "highlights", "shadows", "fade", "sharpen", "vignette", "grain")
+
+
+def adjust_filter(adj):
+    """បំប្លែង slider (-100..100 ឬ 0..100) ទៅជា FFmpeg filter"""
+    if not adj:
+        return ""
+    g = lambda k: max(-100.0, min(100.0, float(adj.get(k, 0) or 0))) / 100  # noqa: E731
+    parts = []
+    light, con, sat = g("light"), g("contrast"), g("saturation")
+    if light or con or sat:
+        parts.append(f"eq=brightness={light * 0.25:.3f}:contrast={1 + con * 0.6:.3f}:saturation={1 + sat:.3f}")
+    if g("vibrance"):
+        parts.append(f"vibrance=intensity={g('vibrance') * 0.8:.3f}")
+    w, t = g("warmth") * 0.2, g("tint") * 0.15
+    if w or t:
+        parts.append(f"colorbalance=rs={w:.3f}:rm={w:.3f}:rh={w * 0.6:.3f}"
+                     f":bs={-w:.3f}:bm={-w:.3f}:bh={-w * 0.6:.3f}"
+                     f":gs={-t:.3f}:gm={-t:.3f}:gh={-t * 0.6:.3f}")
+    hi, sh, fade = g("highlights"), g("shadows"), max(0.0, g("fade"))
+    if hi or sh or fade:
+        c = lambda v: min(1.0, max(0.0, v))  # noqa: E731
+        y0 = c(fade * 0.18)
+        y25 = c(0.25 + sh * 0.12 + fade * 0.06)
+        y75 = c(0.75 + hi * 0.12)
+        y1 = c(1 + min(0.0, hi) * 0.12 - fade * 0.04)
+        parts.append(f"curves=all='0/{y0:.3f} 0.25/{y25:.3f} 0.5/0.5 0.75/{y75:.3f} 1/{y1:.3f}'")
+    if g("sharpen") > 0:
+        parts.append(f"unsharp=5:5:{g('sharpen') * 1.5:.2f}:5:5:0")
+    if g("vignette") > 0:
+        parts.append(f"vignette=angle={0.15 + g('vignette') * 0.75:.3f}")
+    if g("grain") > 0:
+        parts.append(f"noise=alls={g('grain') * 25:.0f}:allf=t")
+    return ",".join(parts)
+
+
+def full_chain(preset_filter, intensity, auto, adj):
+    """auto → preset (លាយតាមកម្រិត) → adjust; None បើគ្មានអ្វីកែ"""
+    extra = adjust_filter(adj)
+    if preset_filter:
+        base = build_chain(preset_filter, intensity, auto)
+    else:
+        base = auto
+    chain = ",".join(x for x in (base, extra) if x)
+    return chain or None

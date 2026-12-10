@@ -1,0 +1,25 @@
+{
+  "name": "ស្លាកតម្លៃ",
+  "icon": "💲",
+  "category": "badge",
+  "layer": {
+    "text": "$29.99",
+    "font": "Anton",
+    "weight": 400,
+    "size": 0.1,
+    "color": "#111111",
+    "box": {
+      "color": "#facc15",
+      "opacity": 1,
+      "radius": 0.3,
+      "padX": 0.45,
+      "padY": 0.15,
+      "mode": "block"
+    },
+    "rotate": -5,
+    "shadow": false,
+    "anim": "bounce",
+    "x": 0.75,
+    "y": 0.7
+  }
+}

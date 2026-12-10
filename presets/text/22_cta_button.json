@@ -1,0 +1,24 @@
+{
+  "name": "ប៊ូតុង Order Now",
+  "icon": "🛒",
+  "category": "badge",
+  "layer": {
+    "text": "ទិញឥឡូវនេះ 👉",
+    "font": "Kantumruy Pro",
+    "weight": 700,
+    "size": 0.06,
+    "color": "#ffffff",
+    "box": {
+      "color": "#e11d48",
+      "opacity": 1,
+      "radius": 1,
+      "padX": 0.7,
+      "padY": 0.3,
+      "mode": "block"
+    },
+    "shadow": true,
+    "anim": "pop",
+    "loop": "pulse",
+    "y": 0.8
+  }
+}

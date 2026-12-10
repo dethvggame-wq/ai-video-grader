@@ -1,0 +1,25 @@
+{
+  "name": "ចំណងជើង + ពណ៌ខ្មៅ",
+  "icon": "🖤",
+  "category": "title",
+  "layer": {
+    "text": "NEW ARRIVAL\nផលិតផលថ្មី",
+    "font": "Anton",
+    "weight": 400,
+    "size": 0.09,
+    "color": "#ffffff",
+    "box": {
+      "color": "#000000",
+      "opacity": 0.8,
+      "radius": 0.12,
+      "padX": 0.5,
+      "padY": 0.25,
+      "mode": "block"
+    },
+    "shadow": false,
+    "anim": "slide_up",
+    "stagger": 0.25,
+    "lineGap": 1.35,
+    "y": 0.45
+  }
+}

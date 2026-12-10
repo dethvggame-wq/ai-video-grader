@@ -8,8 +8,9 @@ const TextFX = (() => {
     stroke: null, strokeW: 0.08, shadow: true, glow: null, box: null, highlight: null,
     bullet: "", bulletColor: "#22c55e", align: "center", x: 0.5, y: 0.5, lineGap: 1.4,
     anim: "fade", animOut: "fade", durIn: 0.6, durOut: 0.4, stagger: 0, wiggle: false, rotate: 0,
-    start: 0, end: 4,
+    start: 0, end: 4, textAlign: null, strokes: null, shadow3d: null, loop: "",
   };
+  const LOOPS = { "": "គ្មាន", pulse: "លោតញ័រ (Pulse)", float: "អណ្តែត (Float)", wiggle: "យោល (Wiggle)" };
   const ANIMS = {
     fade: "Fade", slide_up: "រអិលឡើង", slide_left: "រអិលពីឆ្វេង", pop: "Pop", zoom: "Zoom",
     typewriter: "វាយម្តងមួយតួ", wipe: "Wipe", blur: "Blur", bounce: "Bounce", highlight: "Highlight",
@@ -39,17 +40,21 @@ const TextFX = (() => {
     ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r);
     ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
   }
+  function getStrokes(L) {
+    if (Array.isArray(L.strokes) && L.strokes.length) return L.strokes.filter(s => s && s.color);
+    return L.stroke ? [{ color: L.stroke, width: L.strokeW || 0.08 }] : [];
+  }
   function fontStr(L, px) { return `${L.weight >= 600 ? 700 : 400} ${px}px "${L.font}", "${KM_FALLBACK}", sans-serif`; }
 
   function drawBullet(ctx, L, i, cx, cy, px) {
     const r = px * 0.5;
     if (L.bullet === "num") {
       ctx.fillStyle = L.bulletColor; ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = "#fff"; ctx.font = `700 ${px * 0.5}px "Inter", sans-serif`;
+      ctx.fillStyle = L.bulletInk || "#fff"; ctx.font = `700 ${px * 0.5}px "Inter", sans-serif`;
       ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(String(i + 1), cx, cy + px * 0.02);
     } else if (L.bullet === "check") {
       ctx.fillStyle = L.bulletColor; ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = "#fff"; ctx.lineWidth = px * 0.09; ctx.lineCap = "round"; ctx.lineJoin = "round";
+      ctx.strokeStyle = L.bulletInk || "#fff"; ctx.lineWidth = px * 0.09; ctx.lineCap = "round"; ctx.lineJoin = "round";
       ctx.beginPath(); ctx.moveTo(cx - r * 0.45, cy + r * 0.02); ctx.lineTo(cx - r * 0.1, cy + r * 0.38);
       ctx.lineTo(cx + r * 0.5, cy - r * 0.35); ctx.stroke();
     } else if (L.bullet === "dot") {
@@ -58,11 +63,140 @@ const TextFX = (() => {
   }
 
   /* គូរ layer មួយនៅពេល t (វិនាទីក្នុង video) — ត្រឡប់ bounds សម្រាប់ចុចអូស */
+  /* ---------------- Keyframes ---------------- */
+  const KFP = { text: ["x", "y", "size", "rotate"], image: ["x", "y", "scale", "rotate", "opacity"], blur: ["x", "y", "w", "h"] };
+  const typeOf = L => L.type || "text";
+  const smooth = p => p * p * (3 - 2 * p);
+  /* តម្លៃ x,y,... នៅពេល t (ពី keyframe) */
+  function atTime(L, t) {
+    const kf = L.kf;
+    if (!kf || !kf.length) return L;
+    const rel = t - L.start, props = KFP[typeOf(L)], out = Object.assign({}, L);
+    let a = kf[0], b = kf[kf.length - 1];
+    if (rel <= a.t) b = a; else if (rel >= b.t) a = b;
+    else for (let i = 0; i < kf.length - 1; i++) if (rel >= kf[i].t && rel <= kf[i + 1].t) { a = kf[i]; b = kf[i + 1]; break; }
+    const p = a === b ? 0 : smooth(clamp((rel - a.t) / Math.max(1e-6, b.t - a.t)));
+    for (const k of props) {
+      const va = a[k] ?? L[k], vb = b[k] ?? L[k];
+      if (typeof va === "number" && typeof vb === "number") out[k] = va + (vb - va) * p;
+    }
+    return out;
+  }
+  function snapshot(L, t) { const v = atTime(L, t), o = {}; for (const k of KFP[typeOf(L)]) if (typeof v[k] === "number") o[k] = v[k]; return o; }
+  /* យក keyframe នៅពេល t (បង្កើតថ្មីបើមិនទាន់មាន) */
+  function ensureKF(L, t) {
+    const rel = clamp(t - L.start, 0, L.end - L.start);
+    L.kf = L.kf || [];
+    let k = L.kf.find(k => Math.abs(k.t - rel) < 0.04);
+    if (!k) { k = Object.assign({ t: rel }, snapshot(L, t)); L.kf.push(k); L.kf.sort((a, b) => a.t - b.t); }
+    return k;
+  }
+  function kfAt(L, t) { const rel = t - L.start; return (L.kf || []).find(k => Math.abs(k.t - rel) < 0.04) || null; }
+
+  /* ---------------- ចលនាចូល/ចេញ សម្រាប់រូបភាព ---------------- */
+  function introOutro(L, tl, dur, size) {
+    const p = clamp(tl / Math.max(0.05, L.durIn ?? 0.5)), e = easeOut(p);
+    const o = (L.animOut ?? "fade") === "none" ? 1 : clamp((dur - tl) / Math.max(0.05, L.durOut ?? 0.4));
+    let a = o, dx = 0, dy = 0, sc = 1, rot = 0;
+    switch (L.anim) {
+      case "fade": a *= e; break;
+      case "pop": a *= clamp(p * 3); sc = 0.4 + 0.6 * easeBack(p); break;
+      case "zoom": a *= e; sc = 1.6 - 0.6 * e; break;
+      case "slide_up": a *= e; dy = (1 - e) * size * 0.8; break;
+      case "slide_left": a *= e; dx = -(1 - e) * size * 1.2; break;
+      case "bounce": a *= clamp(p * 4); dy = -(1 - easeBounce(p)) * size * 1.5; break;
+      case "spin": a *= e; rot = (1 - e) * -180; sc = 0.3 + 0.7 * e; break;
+    }
+    const lk = clamp((tl - (L.durIn ?? 0.5)) / 0.3);
+    if (L.loop === "pulse") sc *= 1 + 0.05 * Math.sin(tl * 6) * lk;
+    if (L.loop === "float") dy += Math.sin(tl * 2.2) * size * 0.06 * lk;
+    if (L.loop === "wiggle") rot += Math.sin(tl * 5) * 4 * lk;
+    return { a, dx, dy, sc, rot };
+  }
+
+  /* ---------------- Sticker / Logo ---------------- */
+  const IMGS = new Map();
+  function getImg(src, onload) {
+    let im = IMGS.get(src);
+    if (!im) { im = new Image(); im.onload = () => onload && onload(); im.src = src; IMGS.set(src, im); }
+    return im;
+  }
+  async function preloadImages(layers) {
+    await Promise.all(layers.filter(l => l.type === "image").map(l => { const im = getImg(l.src); return im.complete ? 0 : im.decode().catch(() => 0); }));
+  }
+  function drawImageLayer(ctx, W, H, layer, t) {
+    if (t < layer.start || t > layer.end) return null;
+    const L = atTime(Object.assign({ scale: 0.3, opacity: 1, rotate: 0, anim: "fade", loop: "" }, layer), t);
+    const im = getImg(L.src, L.onload);
+    const iw = im.naturalWidth || L.iw || 1, ih = im.naturalHeight || L.ih || 1;
+    const w = L.scale * Math.min(W, H), h = w * ih / iw, cx = L.x * W, cy = L.y * H;
+    const f = introOutro(L, t - L.start, Math.max(0.1, L.end - L.start), w);
+    if (im.complete && im.naturalWidth) {
+      ctx.save(); ctx.globalAlpha = clamp(L.opacity * f.a);
+      ctx.translate(cx + f.dx, cy + f.dy); ctx.rotate(((L.rotate || 0) + f.rot) * Math.PI / 180); ctx.scale(f.sc, f.sc);
+      if (L.shadow) { ctx.shadowColor = "rgba(0,0,0,.45)"; ctx.shadowBlur = w * 0.06; ctx.shadowOffsetY = w * 0.02; }
+      ctx.drawImage(im, -w / 2, -h / 2, w, h); ctx.restore();
+    }
+    return { x: cx - w / 2, y: cy - h / 2, w, h };
+  }
+
+  /* ---------------- Blur / Mosaic ---------------- */
+  function blurRect(W, H, layer, t) {
+    const L = atTime(layer, t), w = L.w * W, h = L.h * H;
+    return { x: L.x * W - w / 2, y: L.y * H - h / 2, w, h, L };
+  }
+  function shapePath(ctx, r, shape) {
+    ctx.beginPath();
+    if (shape === "oval") ctx.ellipse(r.x + r.w / 2, r.y + r.h / 2, r.w / 2, r.h / 2, 0, 0, Math.PI * 2);
+    else ctx.rect(r.x, r.y, r.w, r.h);
+  }
+  const _fx = { src: null, W: 0, H: 0, blur: null, mosaic: null };
+  function fxFrames(img, W, H) {      // រូបទាំងមូលដែល blur/mosaic រួច (គណនាម្តងក្នុងមួយ frame)
+    if (_fx.src === img && _fx.W === W && _fx.H === H) return _fx;
+    const mk = () => { const c = document.createElement("canvas"); c.width = W; c.height = H; return c; };
+    const b = mk(), bx = b.getContext("2d"); bx.filter = `blur(${Math.max(4, Math.min(W, H) / 28)}px)`; bx.drawImage(img, 0, 0, W, H);
+    const k = Math.max(6, Math.round(Math.min(W, H) / 36));
+    const sm = document.createElement("canvas"); sm.width = Math.ceil(W / k); sm.height = Math.ceil(H / k);
+    sm.getContext("2d").drawImage(img, 0, 0, sm.width, sm.height);
+    const m = mk(), mx = m.getContext("2d"); mx.imageSmoothingEnabled = false; mx.drawImage(sm, 0, 0, sm.width * k, sm.height * k);
+    Object.assign(_fx, { src: img, W, H, blur: b, mosaic: m });
+    return _fx;
+  }
+  function drawBlurPreview(ctx, W, H, layers, t, img) {
+    const out = {};
+    const act = layers.filter(l => l.type === "blur" && t >= l.start && t <= l.end);
+    if (!act.length) return out;
+    const fx = img ? fxFrames(img, W, H) : null;
+    for (const l of act) {
+      const r = blurRect(W, H, l, t); out[l.id] = { x: r.x, y: r.y, w: r.w, h: r.h };
+      if (!fx) continue;
+      ctx.save(); shapePath(ctx, r, l.shape); ctx.clip();
+      ctx.drawImage(l.mode === "mosaic" ? fx.mosaic : fx.blur, 0, 0, W, H); ctx.restore();
+    }
+    return out;
+  }
+  /* Mask សម្រាប់ export៖ ក្រហម = blur, បៃតង = mosaic */
+  function drawMask(ctx, W, H, layers, t) {
+    ctx.save(); ctx.globalCompositeOperation = "source-over"; ctx.fillStyle = "#000"; ctx.fillRect(0, 0, W, H);
+    ctx.globalCompositeOperation = "lighter";
+    for (const l of layers) {
+      if (l.type !== "blur" || t < l.start || t > l.end) continue;
+      const r = blurRect(W, H, l, t), fe = (l.feather ?? 0.15) * Math.min(r.w, r.h) * 0.5;
+      ctx.filter = fe > 0.5 ? `blur(${fe.toFixed(1)}px)` : "none";
+      ctx.fillStyle = l.mode === "mosaic" ? "#00ff00" : "#ff0000";
+      shapePath(ctx, r, l.shape); ctx.fill();
+    }
+    ctx.restore();
+  }
+
   function drawLayer(ctx, W, H, layer, t) {
-    const L = Object.assign({}, DEFAULTS, layer);
+    if (layer.type === "image") return drawImageLayer(ctx, W, H, layer, t);
+    if (layer.type === "blur") return null;
+    if (t < layer.start || t > layer.end) return null;
+    const L = atTime(Object.assign({}, DEFAULTS, layer), t);
     if (t < L.start || t > L.end) return null;
     const tl = t - L.start, dur = Math.max(0.1, L.end - L.start);
-    const px = Math.max(4, L.size * H);
+    const px = Math.max(4, L.size * Math.min(W, H));   // គិតតាមជ្រុងខ្លី → video បញ្ឈរ/ផ្តេក ដូចគ្នា
     const lines = String(L.text || "").split("\n");
     const lineH = px * L.lineGap;
     const bulletW = L.bullet ? px * 1.3 : 0;
@@ -80,9 +214,13 @@ const TextFX = (() => {
 
     // out (ចាកចេញ)
     const outP = L.animOut === "none" ? 1 : clamp((dur - tl) / Math.max(0.05, L.durOut));
-    if (L.rotate || L.wiggle) {
-      const rot = (L.rotate || 0) + (L.wiggle ? Math.sin(tl * 5) * 3 * clamp(tl / L.durIn) : 0);
-      ctx.translate(ax, ay); ctx.rotate(rot * Math.PI / 180); ctx.translate(-ax, -ay);
+    const bcx = left + blockW / 2, bcy = ay;
+    const loop = L.loop || (L.wiggle ? "wiggle" : ""), lk = clamp((tl - L.durIn) / 0.3);
+    const rot = (L.rotate || 0) + (loop === "wiggle" ? Math.sin(tl * 5) * 3 * lk : 0);
+    const lsc = loop === "pulse" ? 1 + 0.045 * Math.sin(tl * 6) * lk : 1;
+    const ldy = loop === "float" ? Math.sin(tl * 2.2) * px * 0.12 * lk : 0;
+    if (rot || lsc !== 1 || ldy) {
+      ctx.translate(bcx, bcy + ldy); ctx.rotate(rot * Math.PI / 180); ctx.scale(lsc, lsc); ctx.translate(-bcx, -bcy);
     }
 
     // box ធំមួយសម្រាប់ទាំង block
@@ -116,7 +254,8 @@ const TextFX = (() => {
       if (p <= 0 && L.anim !== "typewriter") return;
       const e = easeOut(p);
       const w = widths[i];
-      const lx = L.align === "left" ? left + padX : L.align === "right" ? left + blockW - padX - w : left + (blockW - w) / 2;
+      const ta = L.textAlign || L.align;
+      const lx = ta === "left" ? left + padX : ta === "right" ? left + blockW - padX - w : left + (blockW - w) / 2;
       const ly = top + padY + lineH * i + lineH / 2;
       const cx = lx + w / 2;
 
@@ -157,9 +296,22 @@ const TextFX = (() => {
       if (L.color2) { const gr = ctx.createLinearGradient(0, ly - px * 0.55, 0, ly + px * 0.55); gr.addColorStop(0, L.color); gr.addColorStop(1, L.color2); fill = gr; }
       if (L.shadow && !L.glow) { ctx.shadowColor = "rgba(0,0,0,0.55)"; ctx.shadowBlur = px * 0.18; ctx.shadowOffsetY = px * 0.05; }
       if (L.glow) { ctx.shadowColor = L.glow; ctx.shadowBlur = px * 0.6; }
-      if (L.stroke) {
-        ctx.lineJoin = "round"; ctx.miterLimit = 2; ctx.strokeStyle = L.stroke; ctx.lineWidth = px * L.strokeW * 2;
-        ctx.strokeText(shown, tx, ly); ctx.shadowColor = "transparent";
+      const strokes = getStrokes(L);
+      if (L.shadow3d && L.shadow3d.color) {               // ស្រមោល 3D (extrude)
+        const depth = px * (L.shadow3d.depth ?? 0.08), step = Math.max(1, px * 0.015);
+        const outer = strokes.reduce((a, s) => a + (s.width || 0), 0);
+        ctx.save(); ctx.shadowColor = "transparent"; ctx.fillStyle = L.shadow3d.color; ctx.strokeStyle = L.shadow3d.color;
+        ctx.lineJoin = "round"; ctx.lineWidth = px * outer * 2;
+        for (let d = depth; d > 0; d -= step) { if (outer) ctx.strokeText(shown, tx + d, ly + d); ctx.fillText(shown, tx + d, ly + d); }
+        ctx.restore();
+      }
+      if (strokes.length) {                               // គែមច្រើនជាន់ (ខាងក្រៅ → ខាងក្នុង)
+        ctx.lineJoin = "round"; ctx.miterLimit = 2;
+        const cum = []; strokes.reduce((a, st, i) => (cum[i] = a + (st.width || 0.06)), 0);
+        for (let i = strokes.length - 1; i >= 0; i--) {
+          ctx.strokeStyle = strokes[i].color; ctx.lineWidth = px * cum[i] * 2;
+          ctx.strokeText(shown, tx, ly); if (i === strokes.length - 1) ctx.shadowColor = "transparent";
+        }
       }
       ctx.fillStyle = fill; ctx.fillText(shown, tx, ly);
       if (L.glow) { ctx.shadowBlur = px * 0.25; ctx.fillText(shown, tx, ly); }
@@ -197,5 +349,6 @@ const TextFX = (() => {
     await Promise.all(tasks); loaded.add(family);
   }
 
-  return { DEFAULTS, ANIMS, drawLayer, drawAll, loadFont, isLoaded: f => loaded.has(f) };
+  return { DEFAULTS, ANIMS, LOOPS, KFP, getStrokes, drawLayer, drawAll, loadFont, isLoaded: f => loaded.has(f),
+           atTime, ensureKF, kfAt, snapshot, drawBlurPreview, drawMask, blurRect, preloadImages, getImg };
 })();

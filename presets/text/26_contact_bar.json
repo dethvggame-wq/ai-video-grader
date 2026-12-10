@@ -1,0 +1,25 @@
+{
+  "name": "លេខទូរស័ព្ទ",
+  "icon": "📞",
+  "category": "lower",
+  "layer": {
+    "text": "📞 012 345 678",
+    "font": "Kantumruy Pro",
+    "weight": 700,
+    "size": 0.055,
+    "align": "left",
+    "x": 0.06,
+    "y": 0.88,
+    "color": "#ffffff",
+    "box": {
+      "color": "#16a34a",
+      "opacity": 1,
+      "radius": 1,
+      "padX": 0.6,
+      "padY": 0.25,
+      "mode": "block"
+    },
+    "shadow": false,
+    "anim": "slide_left"
+  }
+}
