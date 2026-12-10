@@ -161,33 +161,33 @@ const TextFX = (() => {
     if (shape === "oval") ctx.ellipse(r.x + r.w / 2, r.y + r.h / 2, r.w / 2, r.h / 2, 0, 0, Math.PI * 2);
     else ctx.rect(r.x, r.y, r.w, r.h);
   }
-  let _fxKey = null; const _fxCache = new Map();
-  /* រូបទាំងមូលដែល blur/mosaic រួច — cache តាម frame, ប្រភេទ និងកម្រិតខ្លាំង */
-  function fxFrame(img, W, H, mode, strength, key) {
-    const fk = key ?? img;
-    if (_fxKey !== fk) { _fxCache.clear(); _fxKey = fk; }
-    const st = clamp((strength ?? 50) / 100), ck = `${mode}:${Math.round(st * 100)}:${W}x${H}`;
-    if (_fxCache.has(ck)) return _fxCache.get(ck);
-    const c = document.createElement("canvas"); c.width = W; c.height = H; const cx = c.getContext("2d");
-    const base = Math.min(W, H);
-    if (mode === "mosaic") {
-      const k = Math.max(3, Math.round(base / 36 * (0.4 + 2 * st)));
-      const sm = document.createElement("canvas"); sm.width = Math.ceil(W / k); sm.height = Math.ceil(H / k);
-      sm.getContext("2d").drawImage(img, 0, 0, sm.width, sm.height);
-      cx.imageSmoothingEnabled = false; cx.drawImage(sm, 0, 0, sm.width * k, sm.height * k);
-    } else {
-      cx.filter = `blur(${Math.max(2, base / 28 * (0.3 + 1.7 * st)).toFixed(1)}px)`; cx.drawImage(img, 0, 0, W, H);
-    }
-    _fxCache.set(ck, c); return c;
+  /* Blur / Mosaic preview — ធ្វើតែលើតំបន់ប្រអប់ប៉ុណ្ណោះ (លឿន សូម្បីពេលចាក់ video) */
+  const _tmp = document.createElement("canvas"), _sm = document.createElement("canvas");
+  function srcSize(img) {
+    return [img.videoWidth || img.naturalWidth || img.width || 1, img.videoHeight || img.naturalHeight || img.height || 1];
   }
-  function drawBlurPreview(ctx, W, H, layers, t, img, key) {
+  function drawBlurPreview(ctx, W, H, layers, t, img) {
     const out = {};
     for (const l of layers) {
       if (l.type !== "blur" || t < l.start || t > l.end) continue;
       const r = blurRect(W, H, l, t); out[l.id] = { x: r.x, y: r.y, w: r.w, h: r.h };
-      if (!img) continue;
-      ctx.save(); shapePath(ctx, r, l.shape); ctx.clip();
-      ctx.drawImage(fxFrame(img, W, H, l.mode, l.strength, key), 0, 0, W, H); ctx.restore();
+      if (!img || r.w < 2 || r.h < 2) continue;
+      const st = clamp((l.strength ?? 50) / 100), base = Math.min(W, H);
+      const rad = Math.max(2, base / 28 * (0.3 + 1.7 * st)), pad = l.mode === "mosaic" ? 0 : Math.ceil(rad * 2);
+      const [iw, ih] = srcSize(img), sx = iw / W, sy = ih / H;
+      const x0 = Math.max(0, r.x - pad), y0 = Math.max(0, r.y - pad);
+      const x1 = Math.min(W, r.x + r.w + pad), y1 = Math.min(H, r.y + r.h + pad), w = Math.ceil(x1 - x0), h = Math.ceil(y1 - y0);
+      if (w < 2 || h < 2) continue;
+      _tmp.width = w; _tmp.height = h; const tx = _tmp.getContext("2d");
+      if (l.mode === "mosaic") {
+        const k = Math.max(3, Math.round(base / 36 * (0.4 + 2 * st)));
+        _sm.width = Math.max(1, Math.ceil(w / k)); _sm.height = Math.max(1, Math.ceil(h / k));
+        _sm.getContext("2d").drawImage(img, x0 * sx, y0 * sy, w * sx, h * sy, 0, 0, _sm.width, _sm.height);
+        tx.imageSmoothingEnabled = false; tx.drawImage(_sm, 0, 0, _sm.width * k, _sm.height * k);
+      } else {
+        tx.filter = `blur(${rad.toFixed(1)}px)`; tx.drawImage(img, x0 * sx, y0 * sy, w * sx, h * sy, 0, 0, w, h);
+      }
+      ctx.save(); shapePath(ctx, r, l.shape); ctx.clip(); ctx.drawImage(_tmp, x0, y0); ctx.restore();
     }
     return out;
   }

@@ -50,7 +50,8 @@
   .tag { position: absolute; top: 14px; padding: 4px 10px; border-radius: 8px; font-size: 12px; font-weight: 600; background: rgba(0,0,0,.6); }
   .tag.l { left: 14px; } .tag.r { right: 14px; }
   .single { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; display: none; }
-  #stageCanvas { display: none; cursor: default; }
+  #stageCanvas { display: none; cursor: default; position: absolute; z-index: 2; }
+  #vid { position: absolute; z-index: 1; background: #000; }
   .rendering { position: absolute; right: 14px; bottom: 14px; padding: 5px 10px; border-radius: 8px; background: rgba(0,0,0,.65); font-size: 12px; display: none; }
   .rendering.show { display: block; }
 
@@ -251,7 +252,7 @@
           <input type="range" min="0" max="100" value="50" oninput="setPos(this.value)">
         </div>
         <canvas id="stageCanvas"></canvas>
-        <video id="vid" preload="auto" playsinline crossorigin="anonymous" style="display:none"></video>
+        <video id="vid" preload="auto" playsinline crossorigin="anonymous" style="visibility:hidden"></video>
         <div class="live" id="liveTag">▶ ពណ៌ពេញលេញបង្ហាញពេលផ្អាក</div>
         <div class="rendering" id="rendering">⏳ កំពុងផ្ទុក…</div>
       </div>
@@ -914,9 +915,10 @@ function clearKF() { const L = cur(); if (!L) return; const v = TextFX.snapshot(
 
 /* ======================= Keyframes ======================= */
 function updateKFUI() {
-  const L = cur(), ok = !!L && S.info && S.T >= L.start - 0.001 && S.T <= L.end + 0.001;
-  $("kfToggle").disabled = !ok; $("kfToggle").classList.toggle("on", !!(L && TextFX.kfAt(L, S.T)));
-  const has = !!(L && L.kf && L.kf.length); $("kfPrev").disabled = !has; $("kfNext").disabled = !has;
+  const L = cur(), ok = !!L && !!S.info && S.T >= L.start - 0.001 && S.T <= L.end + 0.001;
+  const on = !!(L && TextFX.kfAt(L, S.T)), has = !!(L && L.kf && L.kf.length), k = `${ok}${on}${has}`;
+  if (_ui.kf === k) return; _ui.kf = k;
+  $("kfToggle").disabled = !ok; $("kfToggle").classList.toggle("on", on); $("kfPrev").disabled = !has; $("kfNext").disabled = !has;
 }
 function kfToggle() {
   const L = cur(); if (!L) return;
@@ -948,7 +950,9 @@ function sizeStage() {
   const r = $("viewer").getBoundingClientRect(), ar = S.info.w / S.info.h;
   let w = r.width - 2, h = w / ar; if (h > r.height - 2) { h = r.height - 2; w = h * ar; }
   const dpr = window.devicePixelRatio || 1;
-  cv.style.width = w + "px"; cv.style.height = h + "px"; cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+  const left = (r.width - w) / 2 + "px", top = (r.height - h) / 2 + "px";
+  for (const el of [cv, vid]) { el.style.width = w + "px"; el.style.height = h + "px"; el.style.left = left; el.style.top = top; }
+  cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
   view = { w: cv.width, h: cv.height, dpr };
 }
 function drawStage() {
@@ -956,14 +960,21 @@ function drawStage() {
   if (!view.w) sizeStage();
   sctx.clearRect(0, 0, view.w, view.h);
   const live = S.canPlay && vid.readyState >= 2 && (S.playing ? S.useVid : S.vidReady);
+  const native = live && S.playing && (!hasColor() || S.slowGrade);   // video ចាក់ដោយកុំព្យូទ័រផ្ទាល់ (រលូនបំផុត)
+  setVis(vid, native && isStage());
+  if (native) {
+    sctx.clearRect(0, 0, view.w, view.h);
+    bounds = Object.assign(TextFX.drawBlurPreview(sctx, view.w, view.h, S.layers, S.T, vid), TextFX.drawAll(sctx, view.w, view.h, S.layers, S.T));
+    setTag(S.slowGrade && hasColor() ? "▶ កុំព្យូទ័រយឺត — ពណ៌ពេញលេញបង្ហាញពេលផ្អាក" : false); updateTimeUI(); return;
+  }
   const graded = live && hasColor() && lgActive();
   let src = live && (!hasColor() || graded) ? vid : S.frameImg;
   if (graded) { try { src = lgDraw(vid, view.w, view.h); } catch (e) { console.log("live grade off", e); LG.ok = false; LG.ready = false; src = S.frameImg || vid; } }
   const spatial = +S.adj.sharpen > 0 || +S.adj.grain > 0;
-  $("liveTag").textContent = live && hasColor() && !graded && S.playing ? "▶ ពណ៌ពេញលេញបង្ហាញពេលផ្អាក" : "ℹ️ Sharpen / Grain មាននៅក្នុង video ដែល export";
-  $("liveTag").classList.toggle("show", (live && hasColor() && !graded && S.playing) || (live && graded && spatial));
+  setTag(live && hasColor() && !graded && S.playing ? "▶ ពណ៌ពេញលេញបង្ហាញពេលផ្អាក"
+       : live && graded && spatial ? "ℹ️ Sharpen / Grain មាននៅក្នុង video ដែល export" : false);
   if (src) sctx.drawImage(src, 0, 0, view.w, view.h); else { sctx.fillStyle = "#000"; sctx.fillRect(0, 0, view.w, view.h); }
-  const bb = TextFX.drawBlurPreview(sctx, view.w, view.h, S.layers, S.T, src, live ? "v" + vid.currentTime.toFixed(3) : undefined);
+  const bb = TextFX.drawBlurPreview(sctx, view.w, view.h, S.layers, S.T, src);
   bounds = Object.assign(bb, TextFX.drawAll(sctx, view.w, view.h, S.layers, S.T));
   const b = bounds[S.sel], d = view.dpr;
   if (b && !S.playing) {
@@ -988,6 +999,13 @@ function drawStage() {
     sctx.restore();
   }
   updateTimeUI(); if (!S.playing) scheduleCommit();
+}
+/* កុំកែ DOM បើគ្មានអ្វីប្តូរ — កាត់បន្ថយការងាររាល់ frame */
+const _ui = {};
+function setVis(el, on) { const k = "vis_" + el.id; if (_ui[k] !== on) { _ui[k] = on; el.style.visibility = on ? "visible" : "hidden"; } }
+function setTag(text) {
+  if (_ui.tag === text) return; _ui.tag = text;
+  if (text) $("liveTag").textContent = text; $("liveTag").classList.toggle("show", !!text);
 }
 function corners(b, pad = 0) { return [[b.x - pad, b.y - pad], [b.x + b.w + pad, b.y - pad], [b.x - pad, b.y + b.h + pad], [b.x + b.w + pad, b.y + b.h + pad]]; }
 let drag = null;
@@ -1051,8 +1069,10 @@ window.addEventListener("resize", () => { view.w = 0; drawStage(); });
 function setT(t) { S.T = Math.max(0, Math.min(S.info ? S.info.duration : 0, t)); updateTimeUI(); }
 function updateTimeUI() {
   if (!S.info) return;
-  $("tlTime").textContent = `${fmt(S.T)} / ${fmt(S.info.duration).replace(/\.\d$/, "")}`;
-  if (document.activeElement !== $("scrub")) $("scrub").value = Math.round(S.T / S.info.duration * 1000);
+  const lbl = `${fmt(S.T)} / ${fmt(S.info.duration).replace(/\.\d$/, "")}`;
+  if (_ui.lbl !== lbl) { _ui.lbl = lbl; $("tlTime").textContent = lbl; }
+  const sv = Math.round(S.T / S.info.duration * 1000);
+  if (_ui.sv !== sv && document.activeElement !== $("scrub")) { _ui.sv = sv; $("scrub").value = sv; }
   updateKFUI();
 }
 function renderTrack() {
@@ -1205,18 +1225,32 @@ function togglePlay() {
       vid.play().then(() => { if (S.playing) { S.useVid = true; } })
         .catch(() => { S.useVid = false; });
     }
-    _raf = requestAnimationFrame(tick);
+    nextTick();
   } else {
-    cancelAnimationFrame(_raf); vid.pause(); S.useVid = false; $("liveTag").classList.remove("show");
+    cancelAnimationFrame(_raf); if (_vfc && vid.cancelVideoFrameCallback) vid.cancelVideoFrameCallback(_vfc); _raf = _vfc = null;
+    vid.pause(); S.useVid = false; setTag(false); setVis(vid, false);
     if (S.canPlay) { S.T = vid.currentTime; S.vidReady = true; updateTimeUI(); }
     drawStage(); fetchFrame();
   }
 }
+let _vfc = null;
+function nextTick() {
+  // មាន video + ពណ៌ → គូរតែពេលមាន frame ថ្មី (មិនគូរលើស 144 ដង/វិនាទី លើអេក្រង់ Hz ខ្ពស់)
+  if (S.useVid && hasColor() && vid.requestVideoFrameCallback) _vfc = vid.requestVideoFrameCallback(() => tick(performance.now()));
+  else _raf = requestAnimationFrame(tick);
+}
 function tick(now) {
+  _raf = _vfc = null; if (!S.playing) return;
   if (S.useVid) setT(vid.currentTime); else setT(S.T + (now - _last) / 1000);
-  _last = now; drawStage();
+  _last = now;
+  const t0 = performance.now(); drawStage();
+  if (S.useVid && hasColor() && !S.slowGrade) {        // វាស់ល្បឿន៖ បើគូរយឺតពេក → ចាក់ធម្មតា កុំឲ្យទាក់
+    const dt = performance.now() - t0; S.gradeMs = S.gradeMs == null ? dt : S.gradeMs * 0.9 + dt * 0.1;
+    S.gradeN = (S.gradeN || 0) + 1;
+    if (S.gradeN > 20 && S.gradeMs > 28) { S.slowGrade = true; console.log("live grade too slow:", S.gradeMs.toFixed(1), "ms"); }
+  }
   if (S.T >= S.info.duration - 0.01 || (S.useVid && vid.ended)) { togglePlay(); return; }
-  _raf = requestAnimationFrame(tick);
+  nextTick();
 }
 window.addEventListener("keydown", e => {
   if (!isStage() || ["TEXTAREA", "INPUT", "SELECT"].includes(document.activeElement.tagName)) return;
