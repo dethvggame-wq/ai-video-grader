@@ -218,18 +218,39 @@ def video_info(video_path):
             "hdr": bool(color_info(video_path).get("hdr"))}
 
 
-def make_proxy(video_path):
-    """Video សម្រាប់ preview (H.264, SDR, ≤1280px, keyframe ញឹក) — ប្រើពេល HDR ឬ browser ចាក់មិនបាន"""
+def make_proxy(video_path, progress=None):
+    """Video សម្រាប់ preview ក្នុង app (export នៅតែប្រើ video ដើម)៖
+    H.264 main ≤1280px, frame rate ថេរ (CFR), keyframe រៀងរាល់ ០.៥ វិនាទី, HDR → SDR
+    → ចាក់រលូនលើ Windows សូម្បី video ទូរស័ព្ទ VFR / HEVC / 10-bit"""
     out = os.path.join(WORK, f"proxy_{abs(hash(video_path)) % 10**10}.mp4")
     if os.path.exists(out):
         return out
+    info = video_info(video_path)
+    fps = max(10.0, min(30.0, info["fps"] or 30.0))      # preview ≤30fps → ស្រាលសម្រាប់កុំព្យូទ័រ
     vf = (pre_filter(video_path) +
-          "scale='if(gt(iw,ih),min(1280,iw),-2)':'if(gt(iw,ih),-2,min(1280,ih))',format=yuv420p")
-    r = _run(["ffmpeg", "-y", "-loglevel", "error", "-i", video_path, "-vf", vf, "-c:v", "libx264",
-              "-preset", "ultrafast", "-crf", "20", "-g", "15", "-colorspace", "bt709", "-color_primaries", "bt709",
-              "-color_trc", "bt709", "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart", out])
-    if r.returncode != 0:
-        raise RuntimeError(r.stderr[-300:])
+          f"fps={fps:.3f},scale='if(gt(iw,ih),min(1280,iw),-2)':'if(gt(iw,ih),-2,min(1280,ih))':flags=bicubic,format=yuv420p")
+    tmp = out + ".part.mp4"
+    cmd = ["ffmpeg", "-y", "-loglevel", "error", "-nostats", "-progress", "pipe:1", "-i", video_path,
+           "-map", "0:v:0", "-map", "0:a:0?", "-vf", vf,
+           "-c:v", "libx264", "-preset", "veryfast", "-tune", "fastdecode", "-profile:v", "main", "-crf", "21",
+           "-g", str(max(1, round(fps / 2))), "-keyint_min", str(max(1, round(fps / 2))), "-sc_threshold", "0", "-bf", "0",
+           "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv",
+           "-c:a", "aac", "-b:a", "128k", "-ar", "48000", "-ac", "2", "-movflags", "+faststart", tmp]
+    p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, cwd=WORK,
+                         creationflags=NO_WINDOW)
+    dur = max(0.1, info["duration"])
+    for line in p.stdout:
+        if line.startswith("out_time_us=") and progress:
+            try:
+                progress(min(0.99, int(line.split("=", 1)[1]) / 1e6 / dur))
+            except ValueError:
+                pass
+    err = p.stderr.read()
+    if p.wait() != 0 or not os.path.exists(tmp):
+        raise RuntimeError(err[-300:])
+    os.replace(tmp, out)
+    if progress:
+        progress(1.0)
     return out
 
 

@@ -255,6 +255,7 @@
         <video id="vid" preload="auto" playsinline crossorigin="anonymous" style="visibility:hidden"></video>
         <div class="live" id="liveTag">▶ ពណ៌ពេញលេញបង្ហាញពេលផ្អាក</div>
         <div class="rendering" id="rendering">⏳ កំពុងផ្ទុក…</div>
+        <div class="rendering" id="prevTag" style="bottom:auto;top:14px"></div>
       </div>
 
       <div class="timeline" id="timeline">
@@ -1195,36 +1196,53 @@ const lgActive = () => LG.ready && hasColor() && LG.key === lgKey();
 
 let _raf, _last;
 const vid = $("vid");
-vid.addEventListener("error", () => { S.canPlay = false; if (S.video && !S.proxy) useProxy(); });
+function uilog(m) { try { pywebview.api.log(m); } catch (e) {} }
+vid.addEventListener("error", () => {
+  S.canPlay = false; const err = vid.error ? vid.error.code + " " + (vid.error.message || "") : "?";
+  uilog("video error: " + err + " src=" + String(vid.src).slice(0, 30));
+  if (S.video && S.prev && S.prev.ready && !S.prev.fallback) useOriginal("preview error");
+});
 vid.addEventListener("loadeddata", () => { S.canPlay = true; if (!S.playing) seekVid(S.T); });
 vid.addEventListener("seeked", () => { if (!S.playing) { S.vidReady = true; drawStage(); $("rendering").classList.remove("show"); } });
-/* ផ្ទុក video ទាំងមូលចូល memory (≤ 400MB) → ពេលចាក់មិនពឹងលើ server ទៀត ដូច្នេះមិនទាក់ */
+vid.addEventListener("waiting", () => { if (S.playing) { S.stats.waiting++; S.stats.at.push(vid.currentTime.toFixed(2)); } });
+
+/* Video សម្រាប់ preview៖ H.264 720p, frame rate ថេរ, ផ្ទុកចូល memory → ចាក់រលូន (export ប្រើ video ដើម) */
 let _blobUrl = null, _loadSeq = 0;
 async function setVideoSrc(url, bytes) {
-  const my = ++_loadSeq;
-  S.canPlay = false; S.vidReady = false;
-  vid.crossOrigin = "anonymous"; vid.src = url || ""; if (url) vid.load();       // ចាប់ផ្តើមភ្លាម (stream)
-  if (!url || (bytes && bytes > 400 * 1024 * 1024)) return;
-  try {
-    const r = await fetch(url); if (!r.ok) return;
-    const blob = await r.blob(); if (my !== _loadSeq) return;
-    const swap = () => {
-      if (my !== _loadSeq) return;
+  const my = ++_loadSeq; S.canPlay = false; S.vidReady = false;
+  if (!url) { vid.removeAttribute("src"); vid.load(); return; }
+  if (!bytes || bytes <= 400 * 1024 * 1024) {
+    try {
+      const t0 = performance.now(), r = await fetch(url); if (!r.ok) throw new Error("HTTP " + r.status);
+      const blob = await r.blob(); if (my !== _loadSeq) return;
       if (_blobUrl) URL.revokeObjectURL(_blobUrl); _blobUrl = URL.createObjectURL(blob);
-      S.canPlay = false; S.vidReady = false; vid.src = _blobUrl; vid.load();
-    };
-    if (!S.playing) swap();
-    else { const w = setInterval(() => { if (my !== _loadSeq) return clearInterval(w); if (!S.playing) { clearInterval(w); swap(); } }, 300); }
-  } catch (e) { console.log("blob load failed", e); }
+      vid.crossOrigin = "anonymous"; vid.src = _blobUrl; vid.load();
+      uilog(`video loaded to memory: ${(blob.size / 1e6).toFixed(1)} MB in ${Math.round(performance.now() - t0)} ms`);
+      return;
+    } catch (e) { uilog("memory load failed, streaming instead: " + e); }
+  }
+  if (my !== _loadSeq) return;
+  vid.crossOrigin = "anonymous"; vid.src = url; vid.load();
 }
-async function useProxy() {           // browser ចាក់មិនបាន ឬ HDR → បង្កើត preview H.264 SDR
-  if (S.proxy) return; S.proxy = "making";
-  try {
-    busy(true, "កំពុងរៀបចំ video សម្រាប់ preview…", "ធ្វើតែម្តងសម្រាប់ video នេះ");
-    const px = await pywebview.api.make_proxy();
-    if (px) { S.proxy = px.url; await setVideoSrc(px.url, px.bytes); }
-  } catch (e) { S.proxy = "failed"; console.log("proxy failed", e); }
-  busy(false);
+function setPrevTag(text) { const el = $("prevTag"); el.textContent = text || ""; el.classList.toggle("show", !!text); }
+async function startPreview() {
+  const mine = S.video; S.prev = { pct: 0, ready: false, fallback: false };
+  setPrevTag("⏳ កំពុងរៀបចំ preview 0%");
+  try { await pywebview.api.start_proxy(); } catch (e) { return useOriginal("start failed: " + e); }
+  const poll = async () => {
+    if (S.video !== mine) return;
+    let st; try { st = await pywebview.api.proxy_status(); } catch (e) { st = { error: String(e) }; }
+    if (S.video !== mine) return;
+    if (st.error) return useOriginal("proxy error: " + st.error);
+    if (st.url) { S.prev.ready = true; setPrevTag(null); await setVideoSrc(st.url, st.bytes); uilog("preview ready"); return; }
+    setPrevTag(`⏳ កំពុងរៀបចំ preview ${Math.round((st.pct || 0) * 100)}%`); setTimeout(poll, 300);
+  };
+  poll();
+}
+async function useOriginal(why) {       // មិនអាចបង្កើត preview → ប្រើ video ដើម
+  uilog("using original video for preview: " + why);
+  S.prev = Object.assign(S.prev || {}, { ready: true, fallback: true }); setPrevTag(null);
+  try { await setVideoSrc(await pywebview.api.original_url(), S.video && S.video.bytes); } catch (e) { uilog("original failed " + e); }
 }
 let _seekT = null;
 function seekVid(t) {                  // បង្ហាញ frame ពី video ផ្ទាល់ (ដូចពេលចាក់ 100%)
@@ -1234,12 +1252,17 @@ function seekVid(t) {                  // បង្ហាញ frame ពី video 
   $("rendering").classList.add("show"); vid.currentTime = t; return true;
 }
 function togglePlay() {
+  if (!S.playing && S.video && !S.canPlay && S.prev && !S.prev.ready) {
+    toast($("prevTag").textContent || "⏳ កំពុងរៀបចំ preview…"); return;
+  }
   S.playing = !S.playing; $("playBtn").textContent = S.playing ? "❚❚" : "▶";
   if (S.playing) {
+    S.stats = { t0: performance.now(), v0: vid.currentTime, waiting: 0, at: [],
+                d0: vid.getVideoPlaybackQuality ? vid.getVideoPlaybackQuality().droppedVideoFrames : 0 };
     if (S.T >= S.info.duration - 0.05) setT(0);
     _last = performance.now(); S.useVid = false;
     if (S.canPlay) {                                  // ចាក់ video ពិត (មានសំឡេង)
-      vid.currentTime = S.T;
+      if (Math.abs(vid.currentTime - S.T) > 0.04) vid.currentTime = S.T;   // កុំ seek បើនៅកន្លែងដដែល
       lgUpdate();
       vid.play().then(() => { if (S.playing) { S.useVid = true; } })
         .catch(() => { S.useVid = false; });
@@ -1247,6 +1270,11 @@ function togglePlay() {
     nextTick();
   } else {
     cancelAnimationFrame(_raf); if (_vfc && vid.cancelVideoFrameCallback) vid.cancelVideoFrameCallback(_vfc); _raf = _vfc = null;
+    if (S.stats) { const wall = (performance.now() - S.stats.t0) / 1000, adv = vid.currentTime - S.stats.v0;
+      const dr = (vid.getVideoPlaybackQuality ? vid.getVideoPlaybackQuality().droppedVideoFrames : 0) - S.stats.d0;
+      uilog(`playback: ${wall.toFixed(1)}s wall, video advanced ${adv.toFixed(1)}s (speed ${(adv / Math.max(0.01, wall)).toFixed(2)}x), ` +
+            `waiting=${S.stats.waiting} at [${S.stats.at.slice(0, 8)}], dropped=${dr}, color=${hasColor()}, slowGrade=${!!S.slowGrade}, src=${String(vid.currentSrc).slice(0, 5)}`);
+      S.stats = null; }
     vid.pause(); S.useVid = false; setTag(false); setVis(vid, false);
     if (S.canPlay) { S.T = vid.currentTime; S.vidReady = true; updateTimeUI(); }
     drawStage(); fetchFrame();
@@ -1284,9 +1312,8 @@ async function pickVideo() {
     const v = await pywebview.api.pick_video(); busy(false);
     if (!v) return;
     S.video = v; S.info = v.info; S.thumbs = v.thumbs || {};
-    S.canPlay = false; S.vidReady = false; S.proxy = null; LG.key = null; LG.ready = false;
-    if (v.info.hdr) useProxy();                          // HDR → preview ដូច export
-    else setVideoSrc(v.url, v.bytes);
+    S.canPlay = false; S.vidReady = false; LG.key = null; LG.ready = false; setVideoSrc(null);
+    startPreview();
     S.layers.forEach(l => { l.start = Math.min(l.start, v.info.duration - 0.5); l.end = Math.min(l.end, v.info.duration); });
     $("fname").textContent = v.name; $("fmeta").textContent = v.meta;
     $("imgBefore").src = v.original; $("single").src = v.original;

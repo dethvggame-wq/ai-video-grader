@@ -59,6 +59,7 @@ WINDOW = None  # ទុកនៅខាងក្រៅ Api (pywebview មិន�
 VIDEO = {}
 PRESETS = {}
 EXPORT = {}
+PROXY = {}
 LOCK = threading.Lock()
 COUNTER = itertools.count()
 VIDEO_TYPES = ("Video files (*.mp4;*.mov;*.mkv;*.avi;*.webm;*.m4v)",)
@@ -138,7 +139,7 @@ class Api:
         return {"name": os.path.basename(path),
                 "meta": f"{int(dur // 60)}:{int(dur % 60):02d} នាទី · {info['w']}×{info['h']} · {size:.1f} MB",
                 "info": info, "original": _b64(frames[1]), "thumbs": _thumbs(),
-                "url": videoserver.serve(path), "bytes": os.path.getsize(path)}
+                "bytes": os.path.getsize(path)}
 
     def render(self, preset_id, intensity, auto, adj=None):
         if not VIDEO:
@@ -170,12 +171,36 @@ class Api:
         path, vig = grader.make_lut(chain)
         return {"lut": "data:image/png;base64," + _b64file(path), "n": 64, "vignette": vig}
 
-    def make_proxy(self):
-        """បង្កើត video preview ដែល browser ចាក់បាន (HDR → SDR, HEVC → H.264)"""
+    def start_proxy(self):
+        """បង្កើត video preview នៅ background — JS សួរ proxy_status() ដើម្បីដឹងភាគរយ"""
         if not VIDEO:
-            return None
-        proxy = grader.make_proxy(VIDEO["path"])
-        return {"url": videoserver.serve(proxy), "bytes": os.path.getsize(proxy)}
+            return False
+        path = VIDEO["path"]
+        PROXY.clear()
+        PROXY.update(path=path, pct=0.0, url=None, bytes=0, error=None)
+
+        def run():
+            try:
+                out = grader.make_proxy(path, progress=lambda f: PROXY.update(pct=f) if PROXY.get("path") == path else None)
+                if PROXY.get("path") == path:
+                    PROXY.update(url=videoserver.serve(out), bytes=os.path.getsize(out), pct=1.0)
+            except Exception as e:  # noqa: BLE001
+                print(f"proxy failed: {e}")
+                if PROXY.get("path") == path:
+                    PROXY.update(error=str(e))
+        threading.Thread(target=run, daemon=True).start()
+        return True
+
+    def proxy_status(self):
+        return {k: PROXY.get(k) for k in ("pct", "url", "bytes", "error")}
+
+    def original_url(self):
+        return videoserver.serve(VIDEO["path"]) if VIDEO else None
+
+    def log(self, msg):
+        """កំណត់ត្រាពី UI ទៅ app.log (សម្រាប់ស្វែងរកបញ្ហា)"""
+        print(f"[ui {time.strftime('%H:%M:%S')}] {msg}")
+        return True
 
     def get_font(self, family):
         files = fonts.get(family)
