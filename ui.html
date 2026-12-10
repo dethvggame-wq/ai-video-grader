@@ -1198,12 +1198,31 @@ const vid = $("vid");
 vid.addEventListener("error", () => { S.canPlay = false; if (S.video && !S.proxy) useProxy(); });
 vid.addEventListener("loadeddata", () => { S.canPlay = true; if (!S.playing) seekVid(S.T); });
 vid.addEventListener("seeked", () => { if (!S.playing) { S.vidReady = true; drawStage(); $("rendering").classList.remove("show"); } });
+/* ផ្ទុក video ទាំងមូលចូល memory (≤ 400MB) → ពេលចាក់មិនពឹងលើ server ទៀត ដូច្នេះមិនទាក់ */
+let _blobUrl = null, _loadSeq = 0;
+async function setVideoSrc(url, bytes) {
+  const my = ++_loadSeq;
+  S.canPlay = false; S.vidReady = false;
+  vid.crossOrigin = "anonymous"; vid.src = url || ""; if (url) vid.load();       // ចាប់ផ្តើមភ្លាម (stream)
+  if (!url || (bytes && bytes > 400 * 1024 * 1024)) return;
+  try {
+    const r = await fetch(url); if (!r.ok) return;
+    const blob = await r.blob(); if (my !== _loadSeq) return;
+    const swap = () => {
+      if (my !== _loadSeq) return;
+      if (_blobUrl) URL.revokeObjectURL(_blobUrl); _blobUrl = URL.createObjectURL(blob);
+      S.canPlay = false; S.vidReady = false; vid.src = _blobUrl; vid.load();
+    };
+    if (!S.playing) swap();
+    else { const w = setInterval(() => { if (my !== _loadSeq) return clearInterval(w); if (!S.playing) { clearInterval(w); swap(); } }, 300); }
+  } catch (e) { console.log("blob load failed", e); }
+}
 async function useProxy() {           // browser ចាក់មិនបាន ឬ HDR → បង្កើត preview H.264 SDR
   if (S.proxy) return; S.proxy = "making";
   try {
     busy(true, "កំពុងរៀបចំ video សម្រាប់ preview…", "ធ្វើតែម្តងសម្រាប់ video នេះ");
-    const url = await pywebview.api.make_proxy();
-    if (url) { S.proxy = url; vid.crossOrigin = "anonymous"; vid.src = url; vid.load(); }
+    const px = await pywebview.api.make_proxy();
+    if (px) { S.proxy = px.url; await setVideoSrc(px.url, px.bytes); }
   } catch (e) { S.proxy = "failed"; console.log("proxy failed", e); }
   busy(false);
 }
@@ -1267,7 +1286,7 @@ async function pickVideo() {
     S.video = v; S.info = v.info; S.thumbs = v.thumbs || {};
     S.canPlay = false; S.vidReady = false; S.proxy = null; LG.key = null; LG.ready = false;
     if (v.info.hdr) useProxy();                          // HDR → preview ដូច export
-    else { vid.crossOrigin = "anonymous"; vid.src = v.url || ""; if (v.url) vid.load(); }
+    else setVideoSrc(v.url, v.bytes);
     S.layers.forEach(l => { l.start = Math.min(l.start, v.info.duration - 0.5); l.end = Math.min(l.end, v.info.duration); });
     $("fname").textContent = v.name; $("fmeta").textContent = v.meta;
     $("imgBefore").src = v.original; $("single").src = v.original;

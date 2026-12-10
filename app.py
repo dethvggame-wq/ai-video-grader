@@ -138,7 +138,7 @@ class Api:
         return {"name": os.path.basename(path),
                 "meta": f"{int(dur // 60)}:{int(dur % 60):02d} នាទី · {info['w']}×{info['h']} · {size:.1f} MB",
                 "info": info, "original": _b64(frames[1]), "thumbs": _thumbs(),
-                "url": videoserver.serve(path)}
+                "url": videoserver.serve(path), "bytes": os.path.getsize(path)}
 
     def render(self, preset_id, intensity, auto, adj=None):
         if not VIDEO:
@@ -174,7 +174,8 @@ class Api:
         """បង្កើត video preview ដែល browser ចាក់បាន (HDR → SDR, HEVC → H.264)"""
         if not VIDEO:
             return None
-        return videoserver.serve(grader.make_proxy(VIDEO["path"]))
+        proxy = grader.make_proxy(VIDEO["path"])
+        return {"url": videoserver.serve(proxy), "bytes": os.path.getsize(proxy)}
 
     def get_font(self, family):
         files = fonts.get(family)
