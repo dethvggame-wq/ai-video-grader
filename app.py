@@ -66,6 +66,7 @@ _SID = itertools.count(1)
 LOCK = threading.Lock()
 COUNTER = itertools.count()
 VIDEO_TYPES = ("Video files (*.mp4;*.mov;*.mkv;*.avi;*.webm;*.m4v)",)
+PROJECT_TYPES = ("AI Video Grader project (*.avgp)",)
 
 
 def _b64(path):
@@ -168,7 +169,68 @@ class Api:
         res = WINDOW.create_file_dialog(_dialog("OPEN"), file_types=VIDEO_TYPES, allow_multiple=True)
         if not res:
             return None
-        paths = list(res) if isinstance(res, (list, tuple)) else [res]
+        return self._open_paths(list(res) if isinstance(res, (list, tuple)) else [res])
+
+    # ---------------- 💾 Project (រក្សាទុក / បើកវិញ) ----------------
+    def save_project(self, data, path=None):
+        """រក្សា project (.avgp = JSON)៖ video ដែលប្រើ, ដុំ video, អក្សរ, shape, ពណ៌…"""
+        if not path:
+            base = os.path.splitext(os.path.basename(VIDEO.get("path") or "project"))[0]
+            res = WINDOW.create_file_dialog(_dialog("SAVE"), save_filename=f"{base}.avgp", file_types=PROJECT_TYPES)
+            if not res:
+                return None
+            path = res[0] if isinstance(res, (list, tuple)) else res
+            if not path.lower().endswith(".avgp"):
+                path += ".avgp"
+        d = json.loads(data)
+        d["sources"] = [{"sid": sid, "path": src["path"], "name": src["name"]} for sid, src in SOURCES.items()]
+        tmp = path + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(d, f, ensure_ascii=False)
+        os.replace(tmp, path)
+        return {"path": path, "name": os.path.basename(path)}
+
+    def autosave(self, data):
+        if not SOURCES:
+            return False
+        self.save_project(data, os.path.join(HERE, "autosave.avgp"))
+        return True
+
+    def open_project(self, path=None):
+        """អាន project → រក video ដែលបាត់ (ក្នុង folder project) → ត្រឡប់ទិន្នន័យ"""
+        if not path:
+            res = WINDOW.create_file_dialog(_dialog("OPEN"), file_types=PROJECT_TYPES)
+            if not res:
+                return None
+            path = res[0] if isinstance(res, (list, tuple)) else res
+        with open(path, encoding="utf-8") as f:
+            d = json.load(f)
+        folder = os.path.dirname(path)
+        for s_ in d.get("sources", []):
+            p_ = s_.get("path") or ""
+            if not os.path.exists(p_):
+                alt = os.path.join(folder, s_.get("name") or os.path.basename(p_))
+                s_["path"] = alt if os.path.exists(alt) else None
+        return {"project": d, "file": path, "name": os.path.basename(path),
+                "missing": [s_["name"] for s_ in d.get("sources", []) if not s_["path"]]}
+
+    def locate_video(self):
+        res = WINDOW.create_file_dialog(_dialog("OPEN"), file_types=VIDEO_TYPES)
+        if not res:
+            return None
+        return res[0] if isinstance(res, (list, tuple)) else res
+
+    def load_sources(self, paths):
+        """បើក video របស់ project (ទីមួយ = ទំហំ project)"""
+        return self._open_paths(paths)
+
+    def has_autosave(self):
+        p_ = os.path.join(HERE, "autosave.avgp")
+        if not os.path.exists(p_):
+            return None
+        return {"time": os.path.getmtime(p_), "file": p_}
+
+    def _open_paths(self, paths):
         path = paths[0]
         frames = grader.extract_frames(path)
         info = grader.video_info(path)

@@ -118,6 +118,13 @@ const I18N_DICT = {
   "⬆ ជាន់លើ": "⬆ Bring forward", "⬇ ជាន់ក្រោម": "⬇ Send backward", "ដាក់ពីលើ layer ផ្សេង": "Put above other layers", "ដាក់នៅក្រោម layer ផ្សេង": "Put below other layers",
   "ពីលើចុះក្រោម": "Top to bottom", "ពីក្រោមឡើងលើ": "Bottom to top", "ពីឆ្វេងទៅស្តាំ": "Left to right", "ពីស្តាំទៅឆ្វេង": "Right to left", "ពីកណ្តាល": "From center",
   "ជ្រុងមូល": "Rounded", "ការ៉េ": "Rectangle",
+  // v2.4 — Project
+  "📂 បើក Project ដែលបានរក្សាទុក": "📂 Open saved project", "↺ បន្តការងារចុងក្រោយ": "↺ Resume last work",
+  "បើក Project (Ctrl+O)": "Open project (Ctrl+O)", "រក្សាទុក Project (Ctrl+S) · Shift = រក្សាជាថ្មី": "Save project (Ctrl+S) · Shift = save as",
+  "💾 រក្សាទុក project រួច៖": "💾 Project saved:", "📂 បើក project រួច —": "📂 Project opened —", "កំពុងបើក project…": "Opening project…",
+  "សូមបើក video ជាមុនសិន": "Open a video first", "Project នេះគ្មាន video ទេ": "This project has no video",
+  "បានបោះបង់ការបើក project": "Opening the project was cancelled", "សូមជ្រើស file នេះ": "please select this file",
+  "ចាប់ទាញឡើង/ចុះ ដើម្បីប្តូរជាន់ (ខាងលើ = នៅពីមុខ)": "Drag up/down to change order (top = in front)", "⠿ ប្តូរជាន់រួច": "⠿ Order changed",
   // backend messages
   "មិនអាចទាញយក font": "Can't download font", "បានទេ — ពិនិត្យ internet (ត្រូវការតែលើកដំបូង)": "— check your internet (needed the first time only)",
   "មិនអាចបើករូបភាពនេះបានទេ": "Can't open this image", "មិនអាចយករូបពី video នៅពេលនេះបានទេ": "Can't read a frame at this time",

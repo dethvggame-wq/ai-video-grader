@@ -67,6 +67,12 @@
   .fxgrid button:hover { border-color: #3a4560; }
   .minicolor { width: 30px; height: 22px; padding: 0; border: 1px solid var(--line); border-radius: 6px; background: none; cursor: pointer; }
   .minicolor::-webkit-color-swatch-wrapper { padding: 2px; } .minicolor::-webkit-color-swatch { border: none; border-radius: 4px; }
+  .droprow { display: flex; gap: 10px; justify-content: center; margin: 12px 0 6px; flex-wrap: wrap; }
+  .droprow button { width: auto; padding: 9px 14px; }
+  .projname { font-size: 12px; color: var(--muted); max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .layer.dragging { opacity: .45; }
+  .layer.dropA { box-shadow: 0 -3px 0 var(--teal); } .layer.dropB { box-shadow: 0 3px 0 var(--teal); }
+  .layer .grip { cursor: grab; color: var(--muted); padding: 0 6px 0 0; font-size: 14px; user-select: none; }
   .srclist { display: grid; gap: 8px; margin-bottom: 10px; }
   .src { display: flex; gap: 10px; align-items: center; padding: 8px; border-radius: 12px; background: var(--panel2); border: 1px solid var(--line); }
   .src img { width: 64px; height: 40px; object-fit: cover; border-radius: 7px; background: #000; flex: none; }
@@ -272,6 +278,9 @@
     <div class="spacer"></div>
     <div class="undo"><button id="btnUndo" onclick="undo()" title="Undo (Ctrl+Z)" disabled>↶</button>
       <button id="btnRedo" onclick="redo()" title="Redo (Ctrl+Y)" disabled>↷</button></div>
+    <span class="projname notr" id="projName" style="display:none"></span>
+    <div class="undo"><button onclick="openProject()" title="បើក Project (Ctrl+O)">📂</button>
+      <button onclick="saveProject(event.shiftKey)" title="រក្សាទុក Project (Ctrl+S) · Shift = រក្សាជាថ្មី">💾</button></div>
     <button class="lang notr" id="btnLang" onclick="toggleLang()">🌐 English</button>
     <span class="chip">🟢 Offline · ឥតគិតថ្លៃ</span>
   </header>
@@ -282,6 +291,8 @@
         <div class="drop" id="drop" onclick="pickVideo()">
           <div class="big">🎞️</div>
           <h2>ចុចទីនេះដើម្បីជ្រើស video</h2>
+          <div class="droprow"><button class="secondary" onclick="event.stopPropagation(); openProject()">📂 បើក Project ដែលបានរក្សាទុក</button>
+            <button class="secondary" id="btnResume" style="display:none">↺ បន្តការងារចុងក្រោយ</button></div>
           <p>ជ្រើសបានច្រើន video ម្តង (Ctrl / Shift + ចុច)</p>
           <p>MP4 · MOV · MKV · AVI · WEBM</p>
         </div>
@@ -701,6 +712,7 @@ function snap() { return JSON.stringify({ layers: S.layers, clips: S.clips, gAll
 function commitNow() {
   clearTimeout(H.timer); if (H.lock) return; const sn = snap();
   if (H.stack[H.idx] === sn) return;
+  autosaveSoon();
   H.stack = H.stack.slice(0, H.idx + 1); H.stack.push(sn);
   if (H.stack.length > 80) H.stack.shift(); H.idx = H.stack.length - 1; undoUI();
 }
@@ -715,14 +727,17 @@ function restore(sn) {
   S.layers.filter(l => l.type === "image").forEach(l => TextFX.getImg(l.src, drawStage));
   renderLayers(); syncEditor(); updateExportBtn(); showView(); drawStage();
   if (S.video) { lgPrefetch(); fetchFrame(); if (S.tab === "video") renderVideoPanel(); }
-  H.lock = false; undoUI();
+  H.lock = false; undoUI(); autosaveSoon();
 }
 function undo() { clearTimeout(H.timer); commitNow(); if (H.idx > 0) { H.idx--; restore(H.stack[H.idx]); toast("↶ Undo"); } }
 function redo() { if (H.idx < H.stack.length - 1) { H.idx++; restore(H.stack[H.idx]); toast("↷ Redo"); } }
 window.addEventListener("keydown", e => {
   const tag = document.activeElement.tagName, typing = tag === "TEXTAREA" || (tag === "INPUT" && ["text", "number"].includes(document.activeElement.type));
-  if (!(e.ctrlKey || e.metaKey) || typing) return;
+  if (!(e.ctrlKey || e.metaKey)) return;
   const k = e.key.toLowerCase();
+  if (k === "s") { e.preventDefault(); saveProject(e.shiftKey); return; }   // 💾 រក្សាទុកបានសូម្បីពេលកំពុងវាយអក្សរ
+  if (k === "o") { e.preventDefault(); openProject(); return; }
+  if (typing) return;
   if (k === "z" && !e.shiftKey) { e.preventDefault(); undo(); }
   else if (k === "y" || (k === "z" && e.shiftKey)) { e.preventDefault(); redo(); }
 });
@@ -941,15 +956,40 @@ function goTabFor(L) { if (!L) return; const want = typeOf(L) === "text" ? "text
 function selectLayer(id) { S.sel = id; S.selClip = null; if (S.clips) updateCutUI(); goTabFor(cur()); renderLayers(); syncEditor(); const L = cur(); if (L && (S.T < L.start || S.T > L.end)) setT(L.start + Math.min(1.5, (L.end - L.start) / 2)); drawStage(); }
 function renderLayers() {
   $("layerCount").textContent = S.layers.length ? S.layers.length + (S.layers.length > 1 ? " layers" : " layer") : "";
-  $("layers").innerHTML = S.layers.length ? S.layers.map(l => `
-    <div class="layer ${l.id === S.sel ? "sel" : ""}" data-id="${l.id}">
+  $("layers").innerHTML = S.layers.length ? [...S.layers].reverse().map(l => `
+    <div class="layer ${l.id === S.sel ? "sel" : ""}" data-id="${l.id}" draggable="true" title="ចាប់ទាញឡើង/ចុះ ដើម្បីប្តូរជាន់ (ខាងលើ = នៅពីមុខ)">
+      <span class="grip">⠿</span>
       <div style="min-width:0;flex:1"><div class="lt ${typeOf(l) === "text" ? "notr" : ""}">${typeOf(l) === "text" ? "🔤 " : ""}${esc(layerTitle(l))}</div>
       <div class="ls">${esc(l.tpl || "")}${l.tpl ? " · " : ""}${l.start.toFixed(1)}s → ${l.end.toFixed(1)}s${l.kf && l.kf.length ? " · ◆" + l.kf.length : ""}</div></div>
       <button class="x" data-x="${l.id}" title="លុប">✕</button></div>`).join("")
     : `<div class="empty">មិនទាន់មាន layer — បន្ថែមអក្សរ (🔤) ឬ Sticker / Logo / Blur (🧩)</div>`;
   document.querySelectorAll(".layer").forEach(d => d.onclick = e => { if (e.target.dataset.x) delLayer(e.target.dataset.x); else selectLayer(d.dataset.id); });
+  bindLayerDrag();
   $("editor").classList.toggle("show", typeOf(cur()) === "text" && !!cur());
   renderTrack(); updateKFUI();
+}
+/* ⠿ ចាប់ទាញ layer ឡើង/ចុះ (បញ្ជីបង្ហាញ layer ខាងលើបំផុតនៅខាងលើ) */
+let _ld = null;
+function bindLayerDrag() {
+  document.querySelectorAll("#layers .layer").forEach(d => {
+    d.ondragstart = e => { _ld = d.dataset.id; d.classList.add("dragging"); e.dataTransfer.effectAllowed = "move"; try { e.dataTransfer.setData("text/plain", _ld); } catch (x) {} };
+    d.ondragend = () => { _ld = null; document.querySelectorAll("#layers .layer").forEach(x => x.classList.remove("dragging", "dropA", "dropB")); };
+    d.ondragover = e => {
+      if (!_ld || d.dataset.id === _ld) return; e.preventDefault();
+      const r = d.getBoundingClientRect(), above = e.clientY < r.top + r.height / 2;
+      document.querySelectorAll("#layers .layer").forEach(x => x.classList.remove("dropA", "dropB"));
+      d.classList.add(above ? "dropA" : "dropB");
+    };
+    d.ondrop = e => {
+      e.preventDefault(); if (!_ld || d.dataset.id === _ld) return;
+      const r = d.getBoundingClientRect(), above = e.clientY < r.top + r.height / 2;
+      const from = S.layers.findIndex(l => l.id === _ld), item = S.layers.splice(from, 1)[0];
+      let to = S.layers.findIndex(l => l.id === d.dataset.id);
+      if (above) to += 1;                    // បង្ហាញខាងលើ = នៅពីមុខ (index ធំជាង)
+      S.layers.splice(to, 0, item); _ld = null;
+      renderLayers(); drawStage(); commitNow(); toast("⠿ ប្តូរជាន់រួច");
+    };
+  });
 }
 function upd(k, v) {
   const L = cur(); if (!L) return;
@@ -1089,12 +1129,13 @@ function addShape(k) {
   if (P.combo) {                                 // ស្រមោលធ្លាក់មកមុន → អក្សរចេញតាមក្រោយ
     const sh = Object.assign({ type: "shape", id: newId(), start: S.T, end: S.info.duration, animOut: "fade", durOut: 0.4 }, JSON.parse(JSON.stringify(SHAPES[0].L)));
     S.layers.unshift(sh);
-    const tx = Object.assign({}, TextFX.DEFAULTS, { id: newId(), text: "HIFU LIFTING", font: "Montserrat Black", weight: 700, size: 0.085,
+    const tx = Object.assign({}, TextFX.DEFAULTS, { id: newId(), text: "Add Text", font: "Montserrat Black", weight: 700, size: 0.085,
       color: "#ffffff", glow: "#f9a8d4", glowAmt: 45, shadow: false, anim: "l_drop", durIn: 0.9, animOut: "fade", x: 0.5, y: 0.12, align: "center",
       start: Math.min(S.info.duration - 0.5, S.T + 0.35), end: S.info.duration, tpl: "ស្រមោល + ចំណងជើង" });
     ensureFont(tx.font).then(drawStage).catch(() => {});
     S.layers.push(tx); S.sel = tx.id; goTabFor(tx); renderLayers(); syncEditor(); updateExportBtn(); drawStage(); commitNow();
-    toast("✨ ស្រមោលធ្លាក់មកមុន ហើយអក្សរចេញតាមក្រោយ — ចុចលើអក្សរដើម្បីកែ");
+    setTimeout(() => { const t = $("eText"); if (t) { t.focus(); t.select(); } }, 80);   // វាយភ្លាមជំនួស "Add Text"
+    toast("✨ ស្រមោលធ្លាក់មកមុន ហើយអក្សរចេញតាមក្រោយ — វាយអក្សររបស់អ្នកជំនួស \"Add Text\"");
     return;
   }
   const L = Object.assign({ type: "shape", id: newId(), start: S.T, end: S.info.duration, animOut: "fade", durOut: 0.4, rotate: 0 }, JSON.parse(JSON.stringify(P.L)));
@@ -1952,6 +1993,12 @@ async function pickVideo() {
     busy(true, "កំពុងបើក video…", "កំពុងរៀបចំរូបគំរូ");
     const v = await pywebview.api.pick_video(); busy(false);
     if (!v) return;
+    S.projectPath = null; setProjName(null);
+    await openVideo(v);
+  } catch (e) { busy(false); toast(errMsg(e), true); }
+}
+async function openVideo(v, proj) {
+  {
     if (S.playing) togglePlay();
     poolReset();
     S.video = v; S.canvas = v.info; S.info = Object.assign({}, v.info); S.thumbs = v.thumbs || {};
@@ -1963,17 +2010,81 @@ async function pickVideo() {
       if (!m || m.error) { toast((m && m.error) || "មិនអាចបើក video បានទេ", true); continue; }
       const isNew = !S.sources[m.sid]; addSource(m); S.clips.push(newClip(m.sid, 0, m.info.duration)); if (isNew) startPreview(m.sid);
     }
+    if (proj) applyProject(proj, v);                // 📂 project៖ ដាក់ដុំ video, អក្សរ, ពណ៌ … វិញ
     if (S.clips.length > 1) syncDur();
-    S.layers.forEach(l => { l.start = Math.min(l.start, v.info.duration - 0.5); l.end = Math.min(l.end, v.info.duration); });
+    S.layers.forEach(l => { l.start = Math.min(l.start, S.info.duration - 0.5); l.end = Math.min(l.end, S.info.duration); });
     $("fname").textContent = v.name; $("fmeta").textContent = v.meta;
     $("imgBefore").src = v.original; $("single").src = v.original;
     const img = new Image(); img.src = v.original; await img.decode(); S.frameImg = img;
     setT(0); view.w = 0; renderStyles(); renderTrack(); renderVideoPanel();
     $("timeline").classList.toggle("show", isStage()); showView(); updateExportBtn();
     loadGrade(); lgPrefetch(); fetchFrame();
-    if (S.clips.length > 1) toast(`🎬 បានបញ្ចូល video ${S.clips.length} — ចាក់តគ្នាតាមលំដាប់`);
+    if (proj) { renderLayers(); syncEditor(); if (proj.T) setT(Math.min(proj.T, S.info.duration)); fetchFrame(); }
+    else if (S.clips.length > 1) toast(`🎬 បានបញ្ចូល video ${S.clips.length} — ចាក់តគ្នាតាមលំដាប់`);
     H.stack = []; H.idx = -1; commitNow();
+  }
+}
+/* ======================= 💾 Project ======================= */
+const PROJ_VER = 1;
+function projectData() {
+  return JSON.stringify({ app: "AI Video Grader", format: PROJ_VER, saved: new Date().toISOString(), canvas: S.canvas,
+    clips: S.clips, layers: S.layers, gAll: S.gAll, export: XO, T: S.T, srcOrder: Object.keys(S.sources || {}) });
+}
+function setProjName(n) { const el = $("projName"); if (el) { el.textContent = n ? "📁 " + n : ""; el.style.display = n ? "" : "none"; } }
+async function saveProject(asNew) {
+  if (!S.video) return toast("សូមបើក video ជាមុនសិន");
+  try {
+    const r = await pywebview.api.save_project(projectData(), asNew ? null : S.projectPath || null);
+    if (!r) return;
+    S.projectPath = r.path; setProjName(r.name); toast("💾 រក្សាទុក project រួច៖ " + r.name);
+  } catch (e) { toast(errMsg(e), true); }
+}
+let _as = null;
+function autosaveSoon() {                         // រក្សាទុកស្វ័យប្រវត្តិ (ការពារបាត់ការងារ)
+  if (!S.video) return; clearTimeout(_as);
+  _as = setTimeout(() => { try { pywebview.api.autosave(projectData()); } catch (e) {} }, 2500);
+}
+async function openProject(file) {
+  try {
+    if (S.playing) togglePlay();
+    const r = await pywebview.api.open_project(file || null); if (!r) return;
+    const P = r.project, srcs = P.sources || [];
+    if (!srcs.length) return toast("Project នេះគ្មាន video ទេ", true);
+    for (const s_ of srcs) {                       // video បាត់/ផ្លាស់ទីតាំង → ឲ្យជ្រើសម្តងទៀត
+      if (s_.path) continue;
+      toast(`🔎 រកមិនឃើញ video "${s_.name}" — សូមជ្រើស file នេះ`, true);
+      s_.path = await pywebview.api.locate_video();
+      if (!s_.path) return toast("បានបោះបង់ការបើក project", true);
+    }
+    busy(true, "កំពុងបើក project…", r.name);
+    const v = await pywebview.api.load_sources(srcs.map(s_ => s_.path)); busy(false);
+    if (!v) return;
+    S.projectPath = file && /autosave\.avgp$/i.test(file) ? null : r.file; setProjName(S.projectPath ? r.name : null);
+    await openVideo(v, P);
+    toast("📂 បើក project រួច — " + r.name);
   } catch (e) { busy(false); toast(errMsg(e), true); }
+}
+function applyProject(P, v) {
+  const map = {}, srcs = P.sources || [];       // sid ចាស់ → sid ថ្មី (តាមលំដាប់)
+  const newIds = [v.sid, ...(v.more || []).map(m => m && m.sid)];
+  srcs.forEach((s_, i) => { if (newIds[i]) map[s_.sid] = newIds[i]; });
+  S.clips = (P.clips || []).filter(c => map[c.sid]).map(c => Object.assign({}, c, { sid: map[c.sid] }));
+  if (!S.clips.length) S.clips = [newClip(v.sid, 0, v.info.duration)];
+  CID = Math.max(CID, ...S.clips.map(c => +String(c.id).slice(1) || 0)) + 1;
+  S.layers = P.layers || [];
+  UID = Math.max(UID, ...S.layers.map(l => +String(l.id).slice(1) || 0)) + 1;
+  S.layers.filter(l => l.type === "image").forEach(l => TextFX.getImg(l.src, drawStage));
+  [...new Set(S.layers.filter(l => typeOf(l) === "text").map(l => l.font))].forEach(f => ensureFont(f).then(drawStage).catch(() => {}));
+  if (P.gAll) S.gAll = P.gAll;
+  if (P.export) XO = Object.assign(XO, P.export);
+  S.sel = null; S.selClip = null; S.gScope = "all";
+  syncDur();
+}
+async function checkAutosave() {
+  try {
+    const a = await pywebview.api.has_autosave(); const b = $("btnResume");
+    if (a && b) { b.style.display = ""; b.title = new Date(a.time * 1000).toLocaleString(); b.onclick = e => { e.stopPropagation(); openProject(a.file); }; }
+  } catch (e) {}
 }
 function addSource(src) { S.sources[src.sid] = src; poolGet(src.sid); }
 async function addVideos() {
@@ -2219,7 +2330,7 @@ async function doExport() {
 async function init() {
   const st = await pywebview.api.get_state();
   $("ver").textContent = "v" + st.version; S.presets = st.presets; S.templates = st.templates; S.fonts = st.fonts;
-  renderStyles(); setIntensity(100); renderLayers(); renderAdj(); renderEmojis(); renderShapeAdd();
+  renderStyles(); setIntensity(100); renderLayers(); renderAdj(); renderEmojis(); renderShapeAdd(); checkAutosave();
   ["Kantumruy Pro", "Inter"].forEach(f => ensureFont(f).then(() => { renderTemplates(); drawStage(); }).catch(() => {}));
   try { if ((await pywebview.api.get_setting("lang", "km")) === "en") setLang("en"); } catch (e) {}
 }
