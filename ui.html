@@ -51,7 +51,25 @@
   .tag.l { left: 14px; } .tag.r { right: 14px; }
   .single { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; display: none; }
   #stageCanvas { display: none; cursor: default; position: absolute; z-index: 2; }
-  #vid { position: absolute; z-index: 1; background: #000; }
+  #vid, video.vpool { position: absolute; z-index: 1; background: #000; object-fit: contain; visibility: hidden; }
+  .srclist { display: grid; gap: 8px; margin-bottom: 10px; }
+  .src { display: flex; gap: 10px; align-items: center; padding: 8px; border-radius: 12px; background: var(--panel2); border: 1px solid var(--line); }
+  .src img { width: 64px; height: 40px; object-fit: cover; border-radius: 7px; background: #000; flex: none; }
+  .src .sn { font-size: 12.5px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .src .sm { font-size: 11px; color: var(--muted); }
+  .src button { margin-left: auto; flex: none; }
+  .bigbtn { width: 100%; padding: 11px; border-radius: 12px; border: 1px dashed #3a4560; color: var(--text); font-weight: 600; margin-bottom: 16px; }
+  .bigbtn:hover { border-color: var(--teal); color: var(--teal); }
+  .clipgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .clipgrid button { padding: 9px 4px; border-radius: 10px; background: var(--panel2); border: 1px solid var(--line); font-size: 12.5px; }
+  .clipgrid button:hover:not(:disabled) { border-color: var(--teal); }
+  .clipgrid button:disabled { opacity: .4; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chips button { padding: 6px 11px; border-radius: 9px; background: var(--panel2); border: 1px solid var(--line); font-size: 12.5px; }
+  .chips button.on { border-color: var(--teal); color: var(--teal); background: rgba(45,212,191,.08); }
+  .xbody { padding: 16px 18px; display: grid; gap: 16px; overflow: auto; }
+  .xfoot { display: flex; gap: 10px; justify-content: flex-end; align-items: center; padding: 14px 18px; border-top: 1px solid var(--line); }
+  .xfoot .info { margin-right: auto; font-size: 12px; color: var(--muted); }
   .rendering { position: absolute; right: 14px; bottom: 14px; padding: 5px 10px; border-radius: 8px; background: rgba(0,0,0,.65); font-size: 12px; display: none; }
   .rendering.show { display: block; }
 
@@ -77,8 +95,8 @@
   .ghost:hover { color: var(--text); border-color: #3a4560; }
 
   /* sidebar */
-  .tabs { display: grid; grid-template-columns: repeat(3,1fr); gap: 6px; padding: 4px; border-radius: 12px; background: #0c111b; border: 1px solid var(--line); margin-bottom: 16px; }
-  .tab { padding: 9px 4px; border-radius: 9px; font-weight: 600; font-size: 13px; color: var(--muted); position: relative; }
+  .tabs { display: grid; grid-template-columns: repeat(4,1fr); gap: 6px; padding: 4px; border-radius: 12px; background: #0c111b; border: 1px solid var(--line); margin-bottom: 16px; }
+  .tab { padding: 9px 4px; border-radius: 9px; font-weight: 600; font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--muted); position: relative; }
   .tab.active { background: var(--panel2); color: var(--text); }
   .tab.soon::after { content: "ឆាប់ៗ"; position: absolute; top: -7px; right: 4px; font-size: 9.5px; padding: 1px 6px; border-radius: 99px; background: #f59e0b; color: #111; }
   .label { font-size: 13px; font-weight: 600; color: var(--muted); margin: 4px 0 10px; display: flex; justify-content: space-between; align-items: center; }
@@ -294,6 +312,7 @@
           <button class="tab active" data-tab="color" onclick="setTab('color')">🎨 ពណ៌</button>
           <button class="tab" data-tab="text" onclick="setTab('text')">🔤 អក្សរ</button>
           <button class="tab" data-tab="elem" onclick="setTab('elem')">🧩 ធាតុ</button>
+          <button class="tab" data-tab="video" onclick="setTab('video')">🎬 Video</button>
         </div>
 
         <!-- ពណ៌ -->
@@ -313,6 +332,13 @@
         <div id="panel-layers" class="hide">
           <div class="label"><span>Layer ទាំងអស់</span><span id="layerCount" style="color:var(--muted)"></span></div>
           <div class="layers" id="layers"></div>
+        </div>
+
+        <div id="panel-video" class="hide">
+          <div class="label"><span>🎞 Video ក្នុង project</span><span id="srcCount" style="color:var(--muted)"></span></div>
+          <div class="srclist" id="srcList"></div>
+          <button class="bigbtn" onclick="addVideos()">➕ បន្ថែម video (ជ្រើសបានច្រើន)</button>
+          <div class="editor" id="clipEd" style="display:grid"></div>
         </div>
 
         <div id="panel-elem" class="hide">
@@ -445,13 +471,25 @@
     <div class="styles" id="styleList"></div>
   </div></div>
 
+  <div class="overlay" id="exportModal" onclick="if(event.target===this)closeExport()"><div class="modal">
+    <div class="modal-h"><h3>⬇ Export video</h3><button class="mini" onclick="closeExport()">✕ បិទ</button></div>
+    <div class="xbody">
+      <div class="field"><div class="fl"><span>📐 Resolution (ទំហំ)</span></div><div class="chips" id="xRes"></div></div>
+      <div class="field"><div class="fl"><span>🎞 Frame rate</span></div><div class="chips" id="xFps"></div></div>
+      <div class="field"><div class="fl"><span>💎 គុណភាព</span></div><div class="chips" id="xQ"></div></div>
+    </div>
+    <div class="xfoot"><span class="info" id="xInfo"></span>
+      <button class="ghost" onclick="closeExport()">បោះបង់</button>
+      <button class="primary" style="width:auto;padding:10px 22px" onclick="doExport()">⬇ Export</button></div>
+  </div></div>
+
   <div class="toast" id="toast"></div>
 
 <!--TEXTFX-->
 <!--I18N-->
 <script>
 const S = { tab: "color", preset: null, video: null, info: null, auto: false, presets: [], thumbs: {},
-            templates: [], fonts: [], layers: [], sel: null, T: 0, playing: false, frameImg: null, seq: 0, fseq: 0, adj: {} };
+            templates: [], fonts: [], layers: [], sel: null, sources: {}, canvas: null, clips: null, T: 0, playing: false, frameImg: null, seq: 0, fseq: 0, adj: {} };
 const $ = id => document.getElementById(id);
 const esc = t => String(t).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const fmt = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, "0")}`;
@@ -518,39 +556,40 @@ function setLang(l) {
 }
 function toggleLang() { const l = LANG.cur === "en" ? "km" : "en"; setLang(l); try { pywebview.api.set_setting("lang", l); } catch (e) {} }
 
-/* ======================= ✂️ កាត់ video (clips) ======================= */
-// S.clips = ដុំ video ដែលរក្សាទុក {id, in, out} (វិនាទីក្នុង video ដើម); S.info.duration = ប្រវែងក្រោយកាត់
+/* ======================= 🎬 ដុំ video (clips) — video ច្រើន, កាត់, ល្បឿន ======================= */
+// S.clips = [{id, sid, in, out, speed}] — in/out ជាវិនាទីក្នុង video ដើម (sid); S.info.duration = ប្រវែង project
 let CID = 1;
-const clipLen = c => c.out - c.in;
+const clipLen = c => (c.out - c.in) / (c.speed || 1);
+const srcDur = c => (S.sources[c.sid] ? S.sources[c.sid].info.duration : c.out);
 function clipStart(i) { let t = 0; for (let k = 0; k < i; k++) t += clipLen(S.clips[k]); return t; }
-function mapT(T) {                            // ពេល (ក្រោយកាត់) → {ដុំទីប៉ុន្មាន, ពេលក្នុង video ដើម}
+function mapT(T) {                            // ពេល project → {ដុំទីប៉ុន្មាន, video, ពេលក្នុង video ដើម}
   let acc = 0;
   for (let i = 0; i < S.clips.length; i++) {
     const c = S.clips[i], L = clipLen(c);
-    if (T < acc + L - 1e-6 || i === S.clips.length - 1) return { i, src: Math.min(c.out - 0.001, c.in + Math.max(0, T - acc)) };
+    if (T < acc + L - 1e-6 || i === S.clips.length - 1)
+      return { i, sid: c.sid, src: Math.min(c.out - 0.001, c.in + Math.max(0, T - acc) * (c.speed || 1)) };
     acc += L;
   }
-  return { i: 0, src: 0 };
+  return { i: 0, sid: S.clips[0] && S.clips[0].sid, src: 0 };
 }
 function syncDur() {
   const D = S.clips.reduce((a, c) => a + clipLen(c), 0);
-  S.info = Object.assign({}, S.src, { duration: D });
+  S.info = Object.assign({}, S.canvas, { duration: D });
   S.layers.forEach(l => { l.end = Math.min(l.end, D); l.start = Math.min(l.start, Math.max(0, l.end - 0.3)); });
   if (S.T > D) S.T = D; _ui.lbl = null; renderTrack(); updateTimeUI(); updateExportBtn(); updateCutUI();
+  if (S.tab === "video") renderVideoPanel();
 }
-function updateCutUI() {
-  $("btnDelClip").disabled = !(S.selClip && S.clips.length > 1);
-}
-function clipsEdited() { return S.clips && !(S.clips.length === 1 && S.clips[0].in < 0.01 && S.clips[0].out > S.src.duration - 0.05); }
-function rippleLayers(fromT, delta, base) {    // ផ្លាស់ layer ដែលនៅក្រោយកន្លែងកាត់
+function updateCutUI() { $("btnDelClip").disabled = !(S.selClip && S.clips.length > 1); }
+function rippleLayers(fromT, delta, base) {    // ផ្លាស់ layer ដែលនៅក្រោយកន្លែងកែ
   S.layers.forEach((l, k) => { const o = base ? base[k] : l; if (o.start >= fromT - 0.001) { l.start = Math.max(0, o.start + delta); l.end = Math.max(l.start + 0.3, o.end + delta); } });
 }
+function newClip(sid, a, b, speed = 1) { return { id: "C" + CID++, sid, in: a, out: b, speed }; }
 function splitClip() {
   if (!S.video) return;
   if (S.playing) togglePlay();
   const { i, src } = mapT(S.T), c = S.clips[i];
   if (src - c.in < 0.1 || c.out - src < 0.1) return toast("✂️ ផ្លាស់ timeline ទៅកណ្តាលដុំ video ជាមុនសិន");
-  const a = { id: "C" + CID++, in: c.in, out: src }, b = { id: "C" + CID++, in: src, out: c.out };
+  const a = newClip(c.sid, c.in, src, c.speed), b = newClip(c.sid, src, c.out, c.speed);
   S.clips.splice(i, 1, a, b); S.selClip = b.id; S.sel = null;
   syncDur(); renderLayers(); syncEditor(); drawStage(); commitNow();
   toast("✂️ កាត់រួច — ចុចលើដុំ video ហើយចុច 🗑 ដើម្បីលុបផ្នែកដែលមិនចង់បាន");
@@ -568,7 +607,32 @@ function deleteClip() {
   setT(Math.min(a, S.clips.reduce((x, c) => x + clipLen(c), 0)));
   syncDur(); renderLayers(); fetchFrame(); commitNow(); toast("🗑 លុបដុំ video រួច");
 }
-function selectClip(id) { S.selClip = id; S.sel = null; renderLayers(); syncEditor(); drawStage(); updateCutUI(); }
+function selClipObj() { return S.clips && S.clips.find(c => c.id === S.selClip); }
+function selectClip(id) {
+  S.selClip = id; S.sel = null;
+  if (S.tab !== "video") setTab("video");
+  renderLayers(); syncEditor(); drawStage(); updateCutUI(); renderVideoPanel();
+}
+function duplicateClip() {
+  const i = S.clips.findIndex(c => c.id === S.selClip); if (i < 0) return;
+  if (S.playing) togglePlay();
+  const c = S.clips[i], d = newClip(c.sid, c.in, c.out, c.speed), end = clipStart(i) + clipLen(c);
+  rippleLayers(end, clipLen(c));
+  S.clips.splice(i + 1, 0, d); S.selClip = d.id; setT(end + 0.01);
+  syncDur(); renderLayers(); fetchFrame(); commitNow(); toast("⧉ ចម្លងដុំ video រួច");
+}
+function moveClip(dir) {
+  const i = S.clips.findIndex(c => c.id === S.selClip), j = i + dir; if (i < 0 || j < 0 || j >= S.clips.length) return;
+  if (S.playing) togglePlay();
+  [S.clips[i], S.clips[j]] = [S.clips[j], S.clips[i]];
+  setT(clipStart(j) + 0.01); syncDur(); fetchFrame(); commitNow();
+}
+function setClipSpeed(v, commit) {
+  const i = S.clips.findIndex(c => c.id === S.selClip); if (i < 0) return;
+  const c = S.clips[i], before = clipLen(c), end0 = clipStart(i) + before;
+  c.speed = Math.max(0.25, Math.min(4, +v)); rippleLayers(end0, clipLen(c) - before);
+  syncDur(); drawStage(); if (commit) { fetchFrame(); commitNow(); }
+}
 
 /* ======================= Undo / Redo ======================= */
 const H = { stack: [], idx: -1, timer: null, lock: false };
@@ -584,7 +648,7 @@ function undoUI() { $("btnUndo").disabled = H.idx <= 0; $("btnRedo").disabled = 
 function restore(sn) {
   H.lock = true; const d = JSON.parse(sn);
   S.layers = d.layers; S.preset = d.preset; S.adj = d.adj || {}; S.auto = d.auto;
-  if (d.clips && S.src) { S.clips = d.clips; if (!S.clips.find(c => c.id === S.selClip)) S.selClip = null; syncDur(); }
+  if (d.clips && S.canvas) { S.clips = d.clips; if (!S.clips.find(c => c.id === S.selClip)) S.selClip = null; syncDur(); }
   if (!S.layers.find(l => l.id === S.sel)) S.sel = null;
   $("intensity").value = d.intensity; setIntensity(d.intensity); $("autoT").classList.toggle("on", S.auto);
   S.layers.filter(l => l.type === "image").forEach(l => TextFX.getImg(l.src, drawStage));
@@ -603,13 +667,14 @@ window.addEventListener("keydown", e => {
 });
 
 /* ======================= Tabs ======================= */
-const isStage = () => S.tab === "text" || S.tab === "elem";
+const isStage = () => S.tab === "text" || S.tab === "elem" || S.tab === "video";
 const typeOf = L => (L && L.type) || "text";
 function setTab(t) {
   const was = isStage(); S.tab = t; if (S.playing) togglePlay();
   document.querySelectorAll(".tab[data-tab]").forEach(b => b.classList.toggle("active", b.dataset.tab === t));
   $("panel-color").classList.toggle("hide", t !== "color"); $("panel-text").classList.toggle("hide", t !== "text");
-  $("panel-elem").classList.toggle("hide", t !== "elem"); $("panel-layers").classList.toggle("hide", !isStage());
+  $("panel-elem").classList.toggle("hide", t !== "elem"); $("panel-layers").classList.toggle("hide", t !== "text" && t !== "elem");
+  $("panel-video").classList.toggle("hide", t !== "video"); if (t === "video") renderVideoPanel();
   $("foot-color").classList.toggle("hide", t !== "color");
   $("timeline").classList.toggle("show", isStage() && !!S.video);
   showView();
@@ -1012,9 +1077,21 @@ function sizeStage() {
   let w = r.width - 2, h = w / ar; if (h > r.height - 2) { h = r.height - 2; w = h * ar; }
   const dpr = window.devicePixelRatio || 1;
   const left = (r.width - w) / 2 + "px", top = (r.height - h) / 2 + "px";
-  for (const el of [cv, vid]) { el.style.width = w + "px"; el.style.height = h + "px"; el.style.left = left; el.style.top = top; }
+  for (const el of [cv, $("vid"), ...Object.values(POOL).map(p => p.el)]) { el.style.width = w + "px"; el.style.height = h + "px"; el.style.left = left; el.style.top = top; }
   cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
   view = { w: cv.width, h: cv.height, dpr };
+}
+function fitRect(src) {
+  const sw = src && (src.videoWidth || src.naturalWidth || src.width), sh = src && (src.videoHeight || src.naturalHeight || src.height);
+  if (!sw || !sh || Math.abs(sw / sh - view.w / view.h) < 0.01) return { x: 0, y: 0, w: view.w, h: view.h, full: true };
+  const k = Math.min(view.w / sw, view.h / sh), w = Math.round(sw * k), h = Math.round(sh * k);
+  return { x: Math.round((view.w - w) / 2), y: Math.round((view.h - h) / 2), w, h, full: false };
+}
+let _baseCv = null;
+function snapBase() {
+  if (!_baseCv) _baseCv = document.createElement("canvas");
+  if (_baseCv.width !== view.w || _baseCv.height !== view.h) { _baseCv.width = view.w; _baseCv.height = view.h; }
+  _baseCv.getContext("2d").drawImage(cv, 0, 0); return _baseCv;
 }
 function drawStage() {
   if (!isStage() || !S.video) return;
@@ -1033,12 +1110,15 @@ function drawStage() {
   }
   const graded = live && hasColor() && lgActive();
   let src = live && (!hasColor() || graded) ? vid : S.frameImg;
-  if (graded) { try { src = lgDraw(vid, view.w, view.h); } catch (e) { console.log("live grade off", e); LG.ok = false; LG.ready = false; src = S.frameImg || vid; } }
+  const fr = fitRect(src);                       // video ទំហំខុសពី canvas → ដាក់កណ្តាល មានឆ្នូតខ្មៅ (ដូច export)
+  if (graded) { try { src = lgDraw(vid, fr.w, fr.h); } catch (e) { console.log("live grade off", e); LG.ok = false; LG.ready = false; src = S.frameImg || vid; } }
   const spatial = +S.adj.sharpen > 0 || +S.adj.grain > 0;
   setTag(live && hasColor() && !graded && S.playing ? "▶ ពណ៌ពេញលេញបង្ហាញពេលផ្អាក"
        : live && graded && spatial ? "ℹ️ Sharpen / Grain មាននៅក្នុង video ដែល export" : false);
-  if (src) sctx.drawImage(src, 0, 0, view.w, view.h); else { sctx.fillStyle = "#000"; sctx.fillRect(0, 0, view.w, view.h); }
-  const bb = TextFX.drawBlurPreview(sctx, view.w, view.h, S.layers, S.T, src);
+  if (src && fr.full) sctx.drawImage(src, 0, 0, view.w, view.h);
+  else { sctx.fillStyle = "#000"; sctx.fillRect(0, 0, view.w, view.h); if (src) sctx.drawImage(src, fr.x, fr.y, fr.w, fr.h); }
+  if (src && !fr.full) src = cv;                 // blur យកពីរូបដែលមានឆ្នូតខ្មៅ
+  const bb = TextFX.drawBlurPreview(sctx, view.w, view.h, S.layers, S.T, src === cv ? snapBase() : src);
   bounds = Object.assign(bb, TextFX.drawAll(sctx, view.w, view.h, S.layers, S.T));
   const b = bounds[S.sel], d = view.dpr;
   if (b && !S.playing) {
@@ -1142,10 +1222,11 @@ function updateTimeUI() {
 function renderTrack() {
   if (!S.info) return; const D = S.info.duration;
   $("track").style.height = (S.layers.length + 1) * 32 + "px";
-  let acc = 0;
+  let acc = 0; const sidx = {}; Object.keys(S.sources || {}).forEach((k, i) => sidx[k] = i); const nSrc = Object.keys(sidx).length;
   const clipsHtml = (S.clips || []).map(c => { const st = acc; acc += clipLen(c);
     return `<div class="tl-bar clip ${c.id === S.selClip ? "selc" : ""}" data-clip="${c.id}"
-      style="top:2px;left:${st / D * 100}%;width:${Math.max(0.5, clipLen(c) / D * 100)}%">🎬 ${clipLen(c).toFixed(1)}s</div>`; }).join("");
+      style="top:2px;left:${st / D * 100}%;width:${Math.max(0.5, clipLen(c) / D * 100)}%">🎬${nSrc > 1 ? " V" + (sidx[c.sid] + 1) : ""} ${clipLen(c).toFixed(1)}s${
+      (c.speed || 1) !== 1 ? ` ⚡${c.speed}x` : ""}</div>`; }).join("");
   $("track").innerHTML = clipsHtml + S.layers.map((l, i) => `<div class="tl-bar ${typeOf(l)} ${typeOf(l) === "text" ? "notr" : ""} ${l.id === S.sel ? "sel" : ""}" data-id="${l.id}"
       style="top:${(i + 1) * 32 + 2}px;left:${l.start / D * 100}%;width:${Math.max(1, (l.end - l.start) / D * 100)}%">${esc(layerTitle(l))}${
       (l.kf || []).map(k => `<span class="kf" style="left:${k.t / Math.max(0.01, l.end - l.start) * 100}%"></span>`).join("")}</div>`).join("");
@@ -1176,9 +1257,9 @@ window.addEventListener("mousemove", e => {
     const c = tdrag.clip, dt = (e.clientX - tdrag.x) / tdrag.tw * tdrag.D0, MIN = 0.3;
     if (Math.abs(e.clientX - tdrag.x) > 2) tdrag.moved = true;
     if (tdrag.mode === "m" || !tdrag.moved) return;
-    if (tdrag.mode === "l") c.in = Math.max(0, Math.min(c.out - MIN, tdrag.in0 + dt));
-    else c.out = Math.min(S.src.duration, Math.max(c.in + MIN, tdrag.out0 + dt));
-    const delta = clipLen(c) - (tdrag.out0 - tdrag.in0);
+    if (tdrag.mode === "l") c.in = Math.max(0, Math.min(c.out - MIN, tdrag.in0 + dt * (c.speed || 1)));
+    else c.out = Math.min(srcDur(c), Math.max(c.in + MIN, tdrag.out0 + dt * (c.speed || 1)));
+    const delta = clipLen(c) - (tdrag.out0 - tdrag.in0) / (c.speed || 1);
     rippleLayers(tdrag.end0, delta, tdrag.base);
     syncDur();
     const cs = clipStart(tdrag.ci); setT(tdrag.mode === "l" ? cs : cs + clipLen(c) - 0.02);
@@ -1211,7 +1292,7 @@ async function fetchFrame() {
   if (seekVid(S.T) && (!hasColor() || lgActive())) return;
   const my = ++S.fseq; $("rendering").classList.add("show");
   try {
-    const src = await pywebview.api.frame_at(mapT(S.T).src, S.preset, +$("intensity").value, S.auto, S.adj);
+    const m = mapT(S.T), src = await pywebview.api.frame_at(m.src, S.preset, +$("intensity").value, S.auto, S.adj, m.sid);
     if (my !== S.fseq) return;
     const img = new Image(); img.src = src; await img.decode(); S.frameImg = img; drawStage();
   } catch (e) { toast(errMsg(e), true); }
@@ -1284,114 +1365,176 @@ function lgDraw(src, w, h) {
 const lgActive = () => LG.ready && hasColor() && LG.key === lgKey();
 
 let _raf, _last;
-const vid = $("vid");
+let vid = $("vid");                       // video ដែលកំពុងបង្ហាញ (ប្តូរតាមដុំ video)
+const POOL = {};                          // sid → {el, ok, prev, blob} — video element មួយសម្រាប់ video ដើមនីមួយៗ
 function uilog(m) { try { pywebview.api.log(m); } catch (e) {} }
-vid.addEventListener("error", () => {
-  S.canPlay = false; const err = vid.error ? vid.error.code + " " + (vid.error.message || "") : "?";
-  uilog("video error: " + err + " src=" + String(vid.src).slice(0, 30));
-  if (S.video && S.prev && S.prev.ready && !S.prev.fallback) useOriginal("preview error");
-});
-vid.addEventListener("loadeddata", () => { S.canPlay = true; if (!S.playing) seekVid(S.T); });
-vid.addEventListener("seeked", () => { if (!S.playing) { S.vidReady = true; drawStage(); $("rendering").classList.remove("show"); } });
-vid.addEventListener("waiting", () => { if (S.playing) { S.stats.waiting++; S.stats.at.push(vid.currentTime.toFixed(2)); } });
+function poolGet(sid) {
+  if (POOL[sid]) return POOL[sid];
+  const el = document.createElement("video");
+  el.className = "vpool"; el.id = "vid_" + sid; el.preload = "auto"; el.playsInline = true; el.crossOrigin = "anonymous";
+  $("vid").parentElement.insertBefore(el, $("vid"));
+  const p = POOL[sid] = { sid, el, ok: false, prev: null, blob: null, seq: 0 };
+  if (view.w) { const r = $("vid").style; Object.assign(el.style, { width: r.width, height: r.height, left: r.left, top: r.top }); }
+  el.addEventListener("error", () => {
+    p.ok = false; if (el === vid) S.canPlay = false;
+    const err = el.error ? el.error.code + " " + (el.error.message || "") : "?";
+    uilog(`video error ${sid}: ${err}`);
+    if (p.prev && p.prev.ready && !p.prev.fallback) useOriginal(sid, "preview error");
+  });
+  el.addEventListener("loadeddata", () => { p.ok = true; if (el === vid) { S.canPlay = true; if (!S.playing) seekVid(S.T); } updatePrevTag(); });
+  el.addEventListener("seeked", () => { if (el === vid && !S.playing) { S.vidReady = true; drawStage(); $("rendering").classList.remove("show"); } });
+  el.addEventListener("waiting", () => { if (S.playing && el === vid && S.stats) { S.stats.waiting++; S.stats.at.push(el.currentTime.toFixed(2)); } });
+  return p;
+}
+function poolReset() {
+  for (const k of Object.keys(POOL)) { const p = POOL[k]; p.seq++; p.el.pause(); p.el.removeAttribute("src"); p.el.load(); p.el.remove();
+    if (p.blob) URL.revokeObjectURL(p.blob); delete POOL[k]; }
+  vid = $("vid"); S.canPlay = false; S.vidReady = false;
+}
+function useSource(sid) {                // ប្តូរ video element តាមដុំ video
+  const p = POOL[sid]; if (!p) { S.canPlay = false; return; }
+  if (vid !== p.el) { if (vid) { vid.pause(); setVis(vid, false); } vid = p.el; S.vidReady = false; }
+  S.canPlay = p.ok;
+}
 
 /* Video សម្រាប់ preview៖ H.264 720p, frame rate ថេរ, ផ្ទុកចូល memory → ចាក់រលូន (export ប្រើ video ដើម) */
-let _blobUrl = null, _loadSeq = 0;
-async function setVideoSrc(url, bytes) {
-  const my = ++_loadSeq; S.canPlay = false; S.vidReady = false;
-  if (!url) { vid.removeAttribute("src"); vid.load(); return; }
-  if (!bytes || bytes <= 400 * 1024 * 1024) {
+async function setVideoSrc(p, url, bytes) {
+  const my = ++p.seq; p.ok = false; if (p.el === vid) { S.canPlay = false; S.vidReady = false; }
+  const inMem = Object.values(POOL).reduce((a, q) => a + (q.blob ? q.blobBytes || 0 : 0), 0);
+  if (!bytes || (bytes <= 400 * 1024 * 1024 && inMem + bytes <= 1200 * 1024 * 1024)) {
     try {
       const t0 = performance.now(), r = await fetch(url); if (!r.ok) throw new Error("HTTP " + r.status);
-      const blob = await r.blob(); if (my !== _loadSeq) return;
-      if (_blobUrl) URL.revokeObjectURL(_blobUrl); _blobUrl = URL.createObjectURL(blob);
-      vid.crossOrigin = "anonymous"; vid.src = _blobUrl; vid.load();
-      uilog(`video loaded to memory: ${(blob.size / 1e6).toFixed(1)} MB in ${Math.round(performance.now() - t0)} ms`);
+      const blob = await r.blob(); if (my !== p.seq) return;
+      if (p.blob) URL.revokeObjectURL(p.blob); p.blob = URL.createObjectURL(blob); p.blobBytes = blob.size;
+      p.el.src = p.blob; p.el.load();
+      uilog(`video ${p.sid} loaded to memory: ${(blob.size / 1e6).toFixed(1)} MB in ${Math.round(performance.now() - t0)} ms`);
       return;
     } catch (e) { uilog("memory load failed, streaming instead: " + e); }
   }
-  if (my !== _loadSeq) return;
-  vid.crossOrigin = "anonymous"; vid.src = url; vid.load();
+  if (my !== p.seq) return;
+  p.el.src = url; p.el.load();
 }
 function setPrevTag(text) { const el = $("prevTag"); el.textContent = text || ""; el.classList.toggle("show", !!text); }
-async function startPreview() {
-  const mine = S.video; S.prev = { pct: 0, ready: false, fallback: false };
-  setPrevTag("⏳ កំពុងរៀបចំ preview 0%");
-  try { await pywebview.api.start_proxy(); } catch (e) { return useOriginal("start failed: " + e); }
+function updatePrevTag() {
+  const ids = S.clips ? [...new Set(S.clips.map(c => c.sid))] : [];
+  const wait = ids.map(id => POOL[id]).filter(p => p && p.prev && !p.prev.ready);
+  if (!wait.length) return setPrevTag(null);
+  const n = ids.length > 1 ? ` (${ids.length - wait.length + 1}/${ids.length})` : "";
+  setPrevTag(`⏳ កំពុងរៀបចំ preview${n} ${Math.round((wait[0].prev.pct || 0) * 100)}%`);
+  if (S.tab === "video") renderSources();
+}
+async function startPreview(sid) {
+  const p = poolGet(sid), mine = S.video; p.prev = { pct: 0, ready: false, fallback: false }; updatePrevTag();
+  try { await pywebview.api.start_proxy(sid); } catch (e) { return useOriginal(sid, "start failed: " + e); }
   const poll = async () => {
-    if (S.video !== mine) return;
-    let st; try { st = await pywebview.api.proxy_status(); } catch (e) { st = { error: String(e) }; }
-    if (S.video !== mine) return;
-    if (st.error) return useOriginal("proxy error: " + st.error);
-    if (st.url) { S.prev.ready = true; setPrevTag(null); await setVideoSrc(st.url, st.bytes); uilog("preview ready"); return; }
-    setPrevTag(`⏳ កំពុងរៀបចំ preview ${Math.round((st.pct || 0) * 100)}%`); setTimeout(poll, 300);
+    if (S.video !== mine || POOL[sid] !== p) return;
+    let st; try { st = await pywebview.api.proxy_status(sid); } catch (e) { st = { error: String(e) }; }
+    if (S.video !== mine || POOL[sid] !== p) return;
+    if (st.error) return useOriginal(sid, "proxy error: " + st.error);
+    if (st.url) { p.prev.ready = true; p.prev.pct = 1; updatePrevTag(); await setVideoSrc(p, st.url, st.bytes); uilog("preview ready " + sid); return; }
+    p.prev.pct = st.pct || 0; updatePrevTag(); setTimeout(poll, 300);
   };
   poll();
 }
-async function useOriginal(why) {       // មិនអាចបង្កើត preview → ប្រើ video ដើម
-  uilog("using original video for preview: " + why);
-  S.prev = Object.assign(S.prev || {}, { ready: true, fallback: true }); setPrevTag(null);
-  try { await setVideoSrc(await pywebview.api.original_url(), S.video && S.video.bytes); } catch (e) { uilog("original failed " + e); }
+async function useOriginal(sid, why) {       // មិនអាចបង្កើត preview → ប្រើ video ដើម
+  uilog(`using original video for preview ${sid}: ${why}`);
+  const p = poolGet(sid); p.prev = Object.assign(p.prev || {}, { ready: true, fallback: true }); updatePrevTag();
+  try { await setVideoSrc(p, await pywebview.api.original_url(sid), S.sources[sid] && S.sources[sid].bytes); } catch (e) { uilog("original failed " + e); }
 }
 let _seekT = null;
-function seekVid(T) {                  // បង្ហាញ frame ពី video ផ្ទាល់ (ដូចពេលចាក់ 100%) — T = ពេលក្រោយកាត់
+function seekVid(T) {                  // បង្ហាញ frame ពី video ផ្ទាល់ (ដូចពេលចាក់ 100%) — T = ពេល project
+  if (!S.clips) return false;
+  const m = mapT(T); useSource(m.sid);
   if (!S.canPlay) return false;
-  const t = S.clips ? mapT(T).src : T;
-  S.vidReady = false; _seekT = t;
+  const t = m.src; S.vidReady = false; _seekT = t;
   if (Math.abs(vid.currentTime - t) < 0.001 && vid.readyState >= 2) { S.vidReady = true; drawStage(); return true; }
   $("rendering").classList.add("show"); vid.currentTime = t; return true;
 }
+function clipFps(c) { const s = c && S.sources[c.sid]; return (s && s.info.fps) || 30; }
 function togglePlay() {
-  if (!S.playing && S.video && !S.canPlay && S.prev && !S.prev.ready) {
-    toast($("prevTag").textContent || "⏳ កំពុងរៀបចំ preview…"); return;
+  if (!S.playing && S.video) {
+    const m = mapT(S.T >= S.info.duration - 0.05 ? 0 : S.T), p = POOL[m.sid];
+    if (p && !p.ok && p.prev && !p.prev.ready) { toast($("prevTag").textContent || "⏳ កំពុងរៀបចំ preview…"); return; }
   }
   S.playing = !S.playing; $("playBtn").textContent = S.playing ? "❚❚" : "▶";
   if (S.playing) {
-    S.stats = { t0: performance.now(), v0: vid.currentTime, waiting: 0, at: [],
-                d0: vid.getVideoPlaybackQuality ? vid.getVideoPlaybackQuality().droppedVideoFrames : 0 };
     if (S.T >= S.info.duration - 0.05) setT(0);
     _last = performance.now(); S.useVid = false;
+    if (S.video) {
+      const m = mapT(S.T); useSource(m.sid); S.playClip = m.i;
+      Object.values(POOL).forEach(p => p.pre = false);
+      S.stats = { t0: performance.now(), v0: S.T, waiting: 0, at: [],
+                  d0: vid.getVideoPlaybackQuality ? vid.getVideoPlaybackQuality().droppedVideoFrames : 0 };
+    }
     if (S.canPlay) {                                  // ចាក់ video ពិត (មានសំឡេង)
-      const m = mapT(S.T); S.playClip = m.i;
+      const m = mapT(S.T), c = S.clips[m.i];
       if (Math.abs(vid.currentTime - m.src) > 0.04) vid.currentTime = m.src;   // កុំ seek បើនៅកន្លែងដដែល
+      vid.playbackRate = c.speed || 1;
       lgUpdate();
-      vid.play().then(() => { if (S.playing) { S.useVid = true; } })
+      const el = vid;
+      vid.play().then(() => { if (S.playing && vid === el) { S.useVid = true; } })
         .catch(() => { S.useVid = false; });
     }
     nextTick();
   } else {
-    cancelAnimationFrame(_raf); if (_vfc && vid.cancelVideoFrameCallback) vid.cancelVideoFrameCallback(_vfc); _raf = _vfc = null;
-    if (S.stats) { const wall = (performance.now() - S.stats.t0) / 1000, adv = vid.currentTime - S.stats.v0;
+    clearTimeout(_tmo); cancelAnimationFrame(_raf); if (_vfc && vid.cancelVideoFrameCallback) vid.cancelVideoFrameCallback(_vfc); _raf = _vfc = null;
+    if (S.canPlay) { const c = S.clips[S.playClip || 0];
+      if (c) S.T = Math.min(S.info.duration, clipStart(S.playClip || 0) + Math.max(0, vid.currentTime - c.in) / (c.speed || 1)); }
+    if (S.stats) { const wall = (performance.now() - S.stats.t0) / 1000, adv = S.T - S.stats.v0;
       const dr = (vid.getVideoPlaybackQuality ? vid.getVideoPlaybackQuality().droppedVideoFrames : 0) - S.stats.d0;
-      uilog(`playback: ${wall.toFixed(1)}s wall, video advanced ${adv.toFixed(1)}s (speed ${(adv / Math.max(0.01, wall)).toFixed(2)}x), ` +
-            `waiting=${S.stats.waiting} at [${S.stats.at.slice(0, 8)}], dropped=${dr}, color=${hasColor()}, slowGrade=${!!S.slowGrade}, src=${String(vid.currentSrc).slice(0, 5)}`);
+      uilog(`playback: ${wall.toFixed(1)}s wall, timeline advanced ${adv.toFixed(1)}s (speed ${(adv / Math.max(0.01, wall)).toFixed(2)}x), ` +
+            `waiting=${S.stats.waiting} at [${S.stats.at.slice(0, 8)}], dropped=${dr}, color=${hasColor()}, slowGrade=${!!S.slowGrade}, clips=${S.clips.length}`);
       S.stats = null; }
-    vid.pause(); S.useVid = false; setTag(false); setVis(vid, false);
-    if (S.canPlay) { const c = S.clips[S.playClip || 0]; if (c) S.T = Math.min(S.info.duration, clipStart(S.playClip || 0) + Math.max(0, vid.currentTime - c.in)); S.vidReady = true; updateTimeUI(); }
-    drawStage(); fetchFrame();
+    Object.values(POOL).forEach(p => p.el.pause());
+    S.useVid = false; setTag(false); setVis(vid, false);
+    if (S.canPlay) { S.vidReady = true; }
+    updateTimeUI(); drawStage(); fetchFrame();
   }
 }
-let _vfc = null;
+function switchPlay(n) {               // ដុំ video បន្ទាប់មកពី video ផ្សេង → ប្តូរ element (បាន seek ទុកមុនហើយ)
+  const p = POOL[n.sid];
+  if (!p || !p.ok) { togglePlay(); toast($("prevTag").textContent || "⏳ កំពុងរៀបចំ preview…"); return; }
+  clearTimeout(_tmo); if (_vfc && vid.cancelVideoFrameCallback) vid.cancelVideoFrameCallback(_vfc); _vfc = null;
+  const old = vid; old.pause();
+  vid = p.el; S.canPlay = true; p.pre = false; S.useVid = false;
+  if (Math.abs(vid.currentTime - n.in) > 0.04) vid.currentTime = n.in;
+  vid.playbackRate = n.speed || 1;
+  if (old !== vid) setVis(old, false);
+  const el = vid;
+  vid.play().then(() => { if (S.playing && vid === el) S.useVid = true; }).catch(() => { S.useVid = false; });
+  setT(clipStart(S.playClip)); drawStage(); nextTick();
+}
+let _vfc = null, _tmo = null;
 function nextTick() {
   // មាន video + ពណ៌ → គូរតែពេលមាន frame ថ្មី (មិនគូរលើស 144 ដង/វិនាទី លើអេក្រង់ Hz ខ្ពស់)
-  if (S.useVid && vid.requestVideoFrameCallback) _vfc = vid.requestVideoFrameCallback(() => tick(performance.now()));
+  if (S.useVid && vid.requestVideoFrameCallback) {
+    const el = vid, id = _vfc = el.requestVideoFrameCallback(() => { clearTimeout(_tmo); tick(performance.now()); });
+    clearTimeout(_tmo);                // video ដល់ចុង (គ្មាន frame ថ្មី) → នៅតែបន្តទៅដុំបន្ទាប់
+    _tmo = setTimeout(() => { if (_vfc === id && S.playing) { if (el.cancelVideoFrameCallback) el.cancelVideoFrameCallback(id); _vfc = null; tick(performance.now()); } }, Math.max(110, 1700 / clipFps(S.clips[S.playClip]) / (vid.playbackRate || 1)));
+  }
   else _raf = requestAnimationFrame(tick);
 }
 function tick(now) {
   _raf = _vfc = null; if (!S.playing) return;
-  if (S.useVid) {                                     // រំលងផ្នែកដែលកាត់ចោល
+  if (S.useVid) {                                     // រំលងផ្នែកដែលកាត់ចោល / ប្តូរ video
     let c = S.clips[S.playClip], st = vid.currentTime;
-    const fps = (S.src && S.src.fps) || 30;
-    if (c && st >= c.out - 0.5 / fps) {
+    if (c && (st >= c.out - 0.75 / clipFps(c) * (c.speed || 1) || vid.ended)) {
       if (S.playClip < S.clips.length - 1) {
         const n = S.clips[++S.playClip];
-        if (Math.abs(n.in - c.out) > 0.02) { vid.currentTime = n.in; st = n.in; }
+        if (n.sid !== c.sid) { switchPlay(n); return; }
+        if (Math.abs(n.in - c.out) > 0.02 || vid.ended) { vid.currentTime = n.in; st = n.in; }
+        if (vid.paused) vid.play().catch(() => {});
+        if (vid.playbackRate !== (n.speed || 1)) vid.playbackRate = n.speed || 1;
         c = n;
       } else { setT(S.info.duration); togglePlay(); return; }
     }
-    if (c) setT(clipStart(S.playClip) + Math.max(0, st - c.in));
+    const nx = S.clips[S.playClip + 1];              // seek video បន្ទាប់ទុកមុន → ប្តូរដោយមិនទាក់
+    if (c && nx && nx.sid !== c.sid && (c.out - st) / (c.speed || 1) < 1.2) {
+      const q = POOL[nx.sid]; if (q && q.ok && !q.pre) { q.pre = true; q.el.currentTime = nx.in; }
+    }
+    if (c) setT(clipStart(S.playClip) + Math.max(0, st - c.in) / (c.speed || 1));
   }
-  else if (!S.canPlay) setT(S.T + (now - _last) / 1000);   // គ្មាន video → ចលនាអក្សរតែឯង; មាន video → រង់ចាំ video ចាប់ផ្តើម
+  else if (!S.canPlay) setT(S.T + (now - _last) / 1000);   // គ្មាន video → ចលនាអក្សរតែឯង
   _last = now;
   const t0 = performance.now(); drawStage();
   if (S.useVid && hasColor() && !S.slowGrade) {        // វាស់ល្បឿន៖ បើគូរយឺតពេក → ចាក់ធម្មតា កុំឲ្យទាក់
@@ -1399,7 +1542,7 @@ function tick(now) {
     S.gradeN = (S.gradeN || 0) + 1;
     if (S.gradeN > 20 && S.gradeMs > 28) { S.slowGrade = true; console.log("live grade too slow:", S.gradeMs.toFixed(1), "ms"); }
   }
-  if (S.T >= S.info.duration - 0.01 || (S.useVid && vid.ended)) { togglePlay(); return; }
+  if (S.T >= S.info.duration - 0.01) { togglePlay(); return; }
   nextTick();
 }
 window.addEventListener("keydown", e => {
@@ -1416,25 +1559,126 @@ async function pickVideo() {
     busy(true, "កំពុងបើក video…", "កំពុងរៀបចំរូបគំរូ");
     const v = await pywebview.api.pick_video(); busy(false);
     if (!v) return;
-    S.video = v; S.src = v.info; S.info = Object.assign({}, v.info); S.thumbs = v.thumbs || {};
-    S.clips = [{ id: "C" + CID++, in: 0, out: v.info.duration }]; S.selClip = null; S.playClip = 0;
-    S.canPlay = false; S.vidReady = false; LG.key = null; LG.ready = false; setVideoSrc(null);
-    startPreview();
+    if (S.playing) togglePlay();
+    poolReset();
+    S.video = v; S.canvas = v.info; S.info = Object.assign({}, v.info); S.thumbs = v.thumbs || {};
+    S.sources = {}; addSource(v.source);
+    S.clips = [newClip(v.sid, 0, v.info.duration)]; S.selClip = null; S.playClip = 0;
+    LG.key = null; LG.ready = false;
+    startPreview(v.sid);
     S.layers.forEach(l => { l.start = Math.min(l.start, v.info.duration - 0.5); l.end = Math.min(l.end, v.info.duration); });
     $("fname").textContent = v.name; $("fmeta").textContent = v.meta;
     $("imgBefore").src = v.original; $("single").src = v.original;
     const img = new Image(); img.src = v.original; await img.decode(); S.frameImg = img;
-    setT(0); view.w = 0; renderStyles(); renderTrack();
-    $("timeline").classList.toggle("show", S.tab === "text"); showView(); updateExportBtn();
+    setT(0); view.w = 0; renderStyles(); renderTrack(); renderVideoPanel();
+    $("timeline").classList.toggle("show", isStage()); showView(); updateExportBtn();
     if (S.preset) doRender();
     if (isStage()) fetchFrame(); else if (!S.preset) toast("👉 ជ្រើសស្ទីលពណ៌ ឬចូល 🔤 អក្សរ ដើម្បីដាក់អក្សរ");
     H.stack = []; H.idx = -1; commitNow();
   } catch (e) { busy(false); toast(errMsg(e), true); }
 }
-function updateExportBtn() { $("btnExport").disabled = !S.video || (!hasColor() && !S.layers.length); }
+function addSource(src) { S.sources[src.sid] = src; poolGet(src.sid); }
+async function addVideos() {
+  if (!S.video) return pickVideo();
+  try {
+    busy(true, "កំពុងបន្ថែម video…", "កំពុងអាន video");
+    const r = await pywebview.api.add_videos(); busy(false);
+    if (!r || !Array.isArray(r)) return;
+    if (S.playing) togglePlay();
+    const at = S.info.duration; let added = 0;
+    for (const v of r) {
+      if (!v || v.error) { toast((v && v.error) || "មិនអាចបើក video បានទេ", true); continue; }
+      const isNew = !S.sources[v.sid];
+      addSource(v); S.clips.push(newClip(v.sid, 0, v.info.duration)); added++;
+      if (isNew) startPreview(v.sid);
+    }
+    if (!added) return;
+    S.selClip = S.clips[S.clips.length - 1].id; S.sel = null;
+    syncDur(); setT(at + 0.01); renderLayers(); renderVideoPanel(); fetchFrame(); commitNow();
+    toast(`➕ បានបន្ថែម ${added} video នៅចុង timeline`);
+  } catch (e) { busy(false); toast(errMsg(e), true); }
+}
+function updateExportBtn() { $("btnExport").disabled = !S.video; }
 
+/* ---- 🎬 ផ្ទាំង Video ---- */
+function renderSources() {
+  if (!S.sources) { $("srcList").innerHTML = ""; return; }
+  const ids = Object.keys(S.sources);
+  $("srcCount").textContent = ids.length ? ids.length + "" : "";
+  $("srcList").innerHTML = ids.map(id => {
+    const s = S.sources[id], p = POOL[id], uses = S.clips.filter(c => c.sid === id).length;
+    const st = p && p.prev && !p.prev.ready ? ` · ⏳ ${Math.round((p.prev.pct || 0) * 100)}%` : "";
+    return `<div class="src">${s.thumb ? `<img src="${s.thumb}">` : "<img>"}
+      <div style="min-width:0"><div class="sn notr">${esc(s.name)}</div>
+      <div class="sm">${fmt(s.info.duration)} · ${s.info.w}×${s.info.h} · ${Math.round(s.info.fps || 0)}fps${st}</div></div>
+      <button class="mini" onclick="appendSource('${id}')" title="ដាក់ video នេះម្តងទៀតនៅចុង timeline">＋ ${uses ? "×" + uses : ""}</button></div>`;
+  }).join("");
+}
+function appendSource(sid) {
+  const s = S.sources[sid]; if (!s) return; if (S.playing) togglePlay();
+  const at = S.info.duration; S.clips.push(newClip(sid, 0, s.info.duration)); S.selClip = S.clips[S.clips.length - 1].id;
+  syncDur(); setT(at + 0.01); fetchFrame(); commitNow();
+}
+const SPEEDS = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 2, 3, 4];
+function renderVideoPanel() {
+  renderSources();
+  const c = selClipObj(), box = $("clipEd");
+  if (!c) { box.innerHTML = `<div class="hint">👉 ចុចលើដុំ video (ពណ៌ខៀវ) ក្នុង timeline ដើម្បីកែ — ល្បឿន, ចម្លង, ផ្លាស់ទីតាំង, កាត់, លុប</div>`; return; }
+  const i = S.clips.indexOf(c), s = S.sources[c.sid] || { name: "" };
+  box.innerHTML = `
+    <div class="field"><div class="fl"><span>🎬 ដុំទី ${i + 1} / ${S.clips.length}</span><span class="notr">${esc(s.name)}</span></div>
+      <div class="sm" style="font-size:12px;color:var(--muted)">⏱ រយៈពេល <b id="cDur" style="color:var(--text)">${clipLen(c).toFixed(2)}s</b>
+        · ${fmt(c.in)} → ${fmt(c.out)}</div></div>
+    <div class="field"><div class="fl"><span>⚡ ល្បឿន (Speed)</span><span id="cSpV">${(+c.speed || 1).toFixed(2)}x</span></div>
+      <input type="range" id="cSpeed" min="0" max="100" value="${spToSl(c.speed || 1)}"
+        oninput="const v = slToSp(this.value); $('cSpV').textContent = v.toFixed(2) + 'x'; setClipSpeed(v, false); $('cDur').textContent = clipLen(selClipObj()).toFixed(2) + 's'"
+        onchange="setClipSpeed(slToSp(this.value), true); renderVideoPanel()">
+      <div class="chips">${SPEEDS.map(v => `<button class="${Math.abs((c.speed || 1) - v) < 0.001 ? "on" : ""}" onclick="setClipSpeed(${v}, true); renderVideoPanel()">${v}x</button>`).join("")}</div></div>
+    <div class="field"><div class="fl"><span>🛠 កែដុំ video</span></div>
+      <div class="clipgrid">
+        <button onclick="splitClip()">✂️ កាត់ (S)</button>
+        <button onclick="duplicateClip()">⧉ ចម្លង</button>
+        <button onclick="deleteClip()" ${S.clips.length < 2 ? "disabled" : ""}>🗑 លុប</button>
+        <button onclick="moveClip(-1)" ${i === 0 ? "disabled" : ""}>◀ ទៅមុខ</button>
+        <button onclick="moveClip(1)" ${i === S.clips.length - 1 ? "disabled" : ""}>ទៅក្រោយ ▶</button>
+        <button onclick="resetClip()">↺ ពេញវិញ</button>
+      </div></div>`;
+}
+// slider ល្បឿន៖ 0.25x … 1x (កណ្តាល) … 4x
+const slToSp = v => Math.round(Math.pow(4, (v - 50) / 50) * 100) / 100;
+const spToSl = sp => Math.round(50 + 50 * Math.log(sp) / Math.log(4));
+function resetClip() {
+  const i = S.clips.findIndex(c => c.id === S.selClip); if (i < 0) return;
+  const c = S.clips[i], before = clipLen(c), end0 = clipStart(i) + before;
+  c.in = 0; c.out = srcDur(c); c.speed = 1; rippleLayers(end0, clipLen(c) - before);
+  syncDur(); fetchFrame(); commitNow(); renderVideoPanel();
+}
+
+/* ---- ⬇ Export (ជ្រើស resolution / fps / គុណភាព) ---- */
+const XRES = [["orig", "ដើម"], ["720", "720p"], ["1080", "1080p"], ["1440", "2K"], ["2160", "4K"]];
+const XFPS = [[0, "ដើម"], [24, "24"], [25, "25"], [30, "30"], [50, "50"], [60, "60"]];
+const XQ = [["small", "តូច (file ស្រាល)"], ["normal", "ធម្មតា"], ["high", "ខ្ពស់"]];
+let XO = { res: "1080", fps: 0, quality: "high" };
+function outDims(res) {
+  const w = S.canvas.w, h = S.canvas.h; if (res === "orig") return [w, h];
+  const sh = +res, k = sh / Math.min(w, h); return [Math.round(w * k / 2) * 2, Math.round(h * k / 2) * 2];
+}
+function renderExport() {
+  const chip = (arr, key) => arr.map(([v, t]) => `<button class="${XO[key] === v ? "on" : ""}" onclick="XO.${key} = ${JSON.stringify(v).replace(/"/g, "'")}; renderExport()">${t}</button>`).join("");
+  $("xRes").innerHTML = chip(XRES, "res"); $("xFps").innerHTML = chip(XFPS, "fps"); $("xQ").innerHTML = chip(XQ, "quality");
+  const [w, h] = outDims(XO.res), f = XO.fps || Math.round(S.canvas.fps || 30);
+  $("xInfo").textContent = `${w}×${h} · ${f}fps · ${fmt(S.info.duration)}`;
+}
 async function exportVideo() {
   if (S.playing) togglePlay();
+  if (!S.video) return;
+  try { const o = await pywebview.api.get_setting("export"); if (o) XO = Object.assign(XO, o); } catch (e) {}
+  renderExport(); $("exportModal").classList.add("show");
+}
+function closeExport() { $("exportModal").classList.remove("show"); }
+async function doExport() {
+  closeExport();
+  try { pywebview.api.set_setting("export", XO); } catch (e) {}
   const L = S.layers.filter(l => l.type === "image" || (typeOf(l) === "text" && String(l.text).trim()));
   const BL = S.layers.filter(l => l.type === "blur");
   try {
@@ -1445,7 +1689,8 @@ async function exportVideo() {
     busy(false);
     const job = await pywebview.api.export_begin(S.preset, +$("intensity").value, S.auto, t0, t1, S.adj,
       BL.map(l => ({ start: l.start, end: l.end, mode: l.mode, strength: l.strength ?? 50 })),
-      clipsEdited() ? S.clips.map(c => ({ in: c.in, out: c.out })) : null);
+      S.clips.map(c => ({ sid: c.sid, in: c.in, out: c.out, speed: c.speed || 1 })),
+      { res: XO.res, fps: XO.fps || null, quality: XO.quality });
     if (!job) return;
     if (job.masks && job.masks.length) {
       const mc = document.createElement("canvas"); mc.width = job.mw; mc.height = job.mh; const mx = mc.getContext("2d");
@@ -1462,7 +1707,7 @@ async function exportVideo() {
     }
     if (L.length && job.frames > 0) {
       const oc = document.createElement("canvas"); oc.width = job.w; oc.height = job.h; const ctx = oc.getContext("2d");
-      const B = 6;
+      const B = job.w * job.h > 2e6 ? 3 : 6;
       for (let i = 0; i < job.frames; i += B) {
         const batch = [];
         for (let k = i; k < Math.min(job.frames, i + B); k++) {
@@ -1473,7 +1718,7 @@ async function exportVideo() {
         busy(true, "កំពុងគូរអក្សរ និង Sticker…", `${Math.min(job.frames, i + B)} / ${job.frames} frames`, 0.25 + (i + B) / job.frames * 0.35);
       }
     }
-    busy(true, "កំពុង Export video…", "កំពុងបញ្ចូលពណ៌ អក្សរ និង Blur ទៅក្នុង video — អាចយូរបន្តិច", L.length || BL.length ? 0.65 : null);
+    busy(true, "កំពុង Export video…", `${job.outW}×${job.outH} · ${Math.round(job.fps)}fps — អាចយូរបន្តិច (4K / 60fps យូរជាង)`, 0.65);
     const out = await pywebview.api.export_finish();
     busy(false); toast("✅ រក្សាទុករួច៖ " + out);
   } catch (e) { busy(false); toast(errMsg(e), true); }

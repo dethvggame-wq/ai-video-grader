@@ -60,6 +60,9 @@ VIDEO = {}
 PRESETS = {}
 EXPORT = {}
 PROXY = {}
+PROXY_LOCK = threading.Lock()
+SOURCES = {}        # sid → {path, info, name, bytes, proxy}
+_SID = itertools.count(1)
 LOCK = threading.Lock()
 COUNTER = itertools.count()
 VIDEO_TYPES = ("Video files (*.mp4;*.mov;*.mkv;*.avi;*.webm;*.m4v)",)
@@ -98,6 +101,29 @@ def _b64file(path):
         return base64.b64encode(f.read()).decode()
 
 
+def _register(path):
+    """ចុះឈ្មោះ video មួយ (ប្រើក្នុង project) — ត្រឡប់ព័ត៌មានសម្រាប់ UI"""
+    for sid, src in SOURCES.items():
+        if src["path"] == path:
+            return sid, src
+    info = grader.video_info(path)
+    sid = f"S{next(_SID)}"
+    SOURCES[sid] = {"path": path, "info": info, "name": os.path.basename(path), "bytes": os.path.getsize(path),
+                    "proxy": {"pct": 0.0, "url": None, "bytes": 0, "error": None, "started": False}}
+    return sid, SOURCES[sid]
+
+
+def _src_payload(sid, src, thumb=True):
+    info = src["info"]
+    d = {"sid": sid, "name": src["name"], "info": info, "bytes": src["bytes"]}
+    if thumb:
+        try:
+            d["thumb"] = _b64(grader.make_thumb(grader.frame_at(src["path"], info["duration"] / 2, width=320)))
+        except Exception:  # noqa: BLE001
+            d["thumb"] = None
+    return d
+
+
 def _settings():
     try:
         with open(os.path.join(HERE, "settings.json"), encoding="utf-8") as f:
@@ -134,12 +160,32 @@ class Api:
         VIDEO.clear()
         VIDEO.update(path=path, frame=frames[1], thumb=grader.make_thumb(frames[1]),
                      auto=grader.auto_filter(grader.analyze(frames)), info=info)
+        SOURCES.clear()
+        sid, src = _register(path)
         dur = info["duration"]
         size = os.path.getsize(path) / 1024 / 1024
-        return {"name": os.path.basename(path),
+        return {"name": os.path.basename(path), "sid": sid,
                 "meta": f"{int(dur // 60)}:{int(dur % 60):02d} នាទី · {info['w']}×{info['h']} · {size:.1f} MB",
                 "info": info, "original": _b64(frames[1]), "thumbs": _thumbs(),
-                "bytes": os.path.getsize(path)}
+                "bytes": os.path.getsize(path), "source": _src_payload(sid, src)}
+
+    def add_videos(self):
+        """➕ បន្ថែម video ច្រើន (ជ្រើសបានច្រើន file ម្តង)"""
+        if not VIDEO:
+            return self.pick_video()
+        res = WINDOW.create_file_dialog(_dialog("OPEN"), file_types=VIDEO_TYPES, allow_multiple=True)
+        if not res:
+            return None
+        paths = list(res) if isinstance(res, (list, tuple)) else [res]
+        out = []
+        for path in paths:
+            try:
+                sid, src = _register(path)
+                out.append(_src_payload(sid, src))
+            except Exception as e:  # noqa: BLE001
+                print(f"add video failed {path}: {e}")
+                out.append({"error": f"{os.path.basename(path)}: មិនអាចបើក video នេះបានទេ"})
+        return out
 
     def render(self, preset_id, intensity, auto, adj=None):
         if not VIDEO:
@@ -149,12 +195,13 @@ class Api:
             dst = os.path.join(grader.WORK, f"r_{next(COUNTER)}.jpg")
             return _b64(grader.apply_to_image(VIDEO["frame"], chain, dst))
 
-    def frame_at(self, t, preset_id, intensity, auto, adj=None):
+    def frame_at(self, t, preset_id, intensity, auto, adj=None, sid=None):
         """រូបពី video នៅវិនាទី t (មានកែពណ៌បើបានជ្រើស)"""
         if not VIDEO:
             raise ValueError("សូមជ្រើស video ជាមុនសិន")
         with LOCK:
-            raw = grader.frame_at(VIDEO["path"], float(t))
+            path = SOURCES[sid]["path"] if sid in SOURCES else VIDEO["path"]
+            raw = grader.frame_at(path, float(t))
             chain = _chain(preset_id, intensity, auto, adj)
             if not chain:
                 return _b64(raw)
@@ -171,31 +218,36 @@ class Api:
         path, vig = grader.make_lut(chain)
         return {"lut": "data:image/png;base64," + _b64file(path), "n": 64, "vignette": vig}
 
-    def start_proxy(self):
-        """បង្កើត video preview នៅ background — JS សួរ proxy_status() ដើម្បីដឹងភាគរយ"""
-        if not VIDEO:
+    def start_proxy(self, sid=None):
+        """បង្កើត video preview នៅ background — JS សួរ proxy_status(sid)"""
+        sid = sid or next(iter(SOURCES), None)
+        src = SOURCES.get(sid)
+        if not src:
             return False
-        path = VIDEO["path"]
-        PROXY.clear()
-        PROXY.update(path=path, pct=0.0, url=None, bytes=0, error=None)
+        px = src["proxy"]
+        if px["started"]:
+            return True
+        px.update(started=True, pct=0.0, url=None, error=None)
 
         def run():
-            try:
-                out = grader.make_proxy(path, progress=lambda f: PROXY.update(pct=f) if PROXY.get("path") == path else None)
-                if PROXY.get("path") == path:
-                    PROXY.update(url=videoserver.serve(out), bytes=os.path.getsize(out), pct=1.0)
-            except Exception as e:  # noqa: BLE001
-                print(f"proxy failed: {e}")
-                if PROXY.get("path") == path:
-                    PROXY.update(error=str(e))
+            with PROXY_LOCK:                   # ម្តងមួយ → មិនធ្វើឲ្យកុំព្យូទ័រយឺត
+                try:
+                    out = grader.make_proxy(src["path"], progress=lambda f: px.update(pct=f))
+                    px.update(url=videoserver.serve(out), bytes=os.path.getsize(out), pct=1.0)
+                except Exception as e:  # noqa: BLE001
+                    print(f"proxy failed {src['name']}: {e}")
+                    px.update(error=str(e))
         threading.Thread(target=run, daemon=True).start()
         return True
 
-    def proxy_status(self):
-        return {k: PROXY.get(k) for k in ("pct", "url", "bytes", "error")}
+    def proxy_status(self, sid=None):
+        sid = sid or next(iter(SOURCES), None)
+        px = SOURCES.get(sid, {}).get("proxy", {})
+        return {k: px.get(k) for k in ("pct", "url", "bytes", "error")}
 
-    def original_url(self):
-        return videoserver.serve(VIDEO["path"]) if VIDEO else None
+    def original_url(self, sid=None):
+        sid = sid or next(iter(SOURCES), None)
+        return videoserver.serve(SOURCES[sid]["path"]) if sid in SOURCES else None
 
     def log(self, msg):
         """កំណត់ត្រាពី UI ទៅ app.log (សម្រាប់ស្វែងរកបញ្ហា)"""
@@ -239,38 +291,51 @@ class Api:
             json.dump(data, f, ensure_ascii=False)
         return True
 
-    def export_begin(self, preset_id, intensity, auto, t0, t1, adj=None, blurs=None, clips=None):
+    def export_begin(self, preset_id, intensity, auto, t0, t1, adj=None, blurs=None, clips=None, opts=None):
         if not VIDEO:
             raise ValueError("សូមជ្រើស video ជាមុនសិន")
+        opts = opts or {}
         base = os.path.splitext(os.path.basename(VIDEO["path"]))[0]
-        res = WINDOW.create_file_dialog(_dialog("SAVE"), save_filename=f"{base}_edited.mp4",
+        tag = {"720": "_720p", "1080": "_1080p", "1440": "_2K", "2160": "_4K"}.get(str(opts.get("res")), "")
+        res = WINDOW.create_file_dialog(_dialog("SAVE"), save_filename=f"{base}_edited{tag}.mp4",
                                         file_types=("MP4 video (*.mp4)",))
         if not res:
             return None
         out = res[0] if isinstance(res, (list, tuple)) else res
         if not out.lower().endswith(".mp4"):
             out += ".mp4"
-        info = dict(VIDEO["info"])
-        clips = [{"in": float(c["in"]), "out": float(c["out"])} for c in (clips or []) if float(c["out"]) - float(c["in"]) > 0.02]
-        if clips:            # ✂️ ប្រវែង video ក្រោយកាត់
-            info["duration"] = sum(c["out"] - c["in"] for c in clips)
+        canvas = VIDEO["info"]
+        clips = [{"sid": c.get("sid") or next(iter(SOURCES)), "in": float(c["in"]), "out": float(c["out"]),
+                  "speed": float(c.get("speed", 1) or 1)}
+                 for c in (clips or []) if float(c["out"]) - float(c["in"]) > 0.02]
+        if not clips:
+            sid = next(iter(SOURCES))
+            clips = [{"sid": sid, "in": 0.0, "out": SOURCES[sid]["info"]["duration"], "speed": 1.0}]
+        W, H = grader.output_size(canvas["w"], canvas["h"], opts.get("res", "orig"))
+        fps = float(opts.get("fps") or canvas["fps"] or 30)
+        fps = max(1.0, min(60.0, fps))
+        dur = sum(grader.clip_duration(c) for c in clips)
         t0 = max(0.0, float(t0 or 0))
-        t1 = min(info["duration"], float(t1 or 0))
-        n = max(0, int(round((t1 - t0) * info["fps"])))
+        t1 = min(dur, float(t1 or 0))
+        n = max(0, int(round((t1 - t0) * fps)))
         folder = tempfile.mkdtemp(dir=grader.WORK, prefix="text_")
         jobs = []
         for bi, b in enumerate(blurs or []):     # blur/mosaic layer នីមួយៗ មាន mask ផ្ទាល់ខ្លួន
-            s0 = max(0.0, float(b["start"])); s1 = min(info["duration"], float(b["end"]))
+            s0 = max(0.0, float(b["start"])); s1 = min(dur, float(b["end"]))
             if s1 - s0 < 0.05:
                 continue
             jobs.append({"i": bi, "dir": tempfile.mkdtemp(dir=grader.WORK, prefix="mask_"), "start": s0, "end": s1,
                          "mode": b.get("mode"), "strength": b.get("strength", 50),
-                         "frames": int(round((s1 - s0) * info["fps"])) + 2})
+                         "frames": int(round((s1 - s0) * fps)) + 2})
+        crf = {"high": 16, "normal": 19, "small": 23}.get(opts.get("quality", "high"), 16)
         EXPORT.clear()
-        EXPORT.update(out=out, dir=folder, jobs=jobs, t0=t0, chain=_chain(preset_id, intensity, auto, adj), clips=clips or None)
-        # mask តូចជាង video (លឿន) — ពង្រីកវិញក្នុង FFmpeg
-        mw = min(480, info["w"]); mh = max(2, round(mw * info["h"] / info["w"] / 2) * 2)
-        return {"w": info["w"], "h": info["h"], "fps": info["fps"], "t0": t0, "frames": n, "mw": mw, "mh": mh,
+        EXPORT.update(out=out, dir=folder, jobs=jobs, t0=t0, chain=_chain(preset_id, intensity, auto, adj),
+                      clips=clips, W=W, H=H, fps=fps, crf=crf)
+        # អក្សរ៖ គូរតាមទំហំ export (រហូតដល់ 2K) — 4K ពង្រីកពី 2K ដើម្បីកុំឲ្យយឺតពេក
+        k = min(1.0, 1440 / min(W, H))
+        tw, th = round(W * k / 2) * 2, round(H * k / 2) * 2
+        mw = min(480, W); mh = max(2, round(mw * H / W / 2) * 2)
+        return {"w": tw, "h": th, "fps": fps, "t0": t0, "frames": n, "mw": mw, "mh": mh, "outW": W, "outH": H,
                 "masks": [{"i": j["i"], "start": j["start"], "frames": j["frames"]} for j in jobs]}
 
     def export_mask_frames(self, job, start, frames):
@@ -288,10 +353,10 @@ class Api:
         return True
 
     def export_finish(self):
-        info = VIDEO["info"]
         try:
-            grader.export_full(VIDEO["path"], EXPORT["chain"], EXPORT["dir"], info["fps"],
-                               EXPORT["t0"], EXPORT["out"], EXPORT.get("jobs"), (info["w"], info["h"]), EXPORT.get("clips"))
+            grader.export_project({sid: src["path"] for sid, src in SOURCES.items()}, EXPORT["clips"],
+                                  EXPORT["W"], EXPORT["H"], EXPORT["fps"], EXPORT["chain"], EXPORT["dir"],
+                                  EXPORT["t0"], EXPORT["out"], EXPORT.get("jobs"), crf=EXPORT.get("crf", 16))
         finally:
             shutil.rmtree(EXPORT["dir"], ignore_errors=True)
             for j in EXPORT.get("jobs") or []:

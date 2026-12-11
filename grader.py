@@ -442,3 +442,103 @@ def make_lut(chain, level=8):
         if r.returncode != 0:
             raise RuntimeError(r.stderr[-300:])
     return out, vig
+
+
+# ---------------------------------------------------------------- project export (video ច្រើន)
+RES_SHORT = {"720": 720, "1080": 1080, "1440": 1440, "2160": 2160}
+
+
+def output_size(canvas_w, canvas_h, res):
+    """ទំហំ export តាមជម្រើស (original / 720 / 1080 / 1440(2K) / 2160(4K)) — រក្សាសមាមាត្រ canvas"""
+    if str(res) not in RES_SHORT:
+        return canvas_w - canvas_w % 2, canvas_h - canvas_h % 2
+    short = RES_SHORT[str(res)]
+    k = short / min(canvas_w, canvas_h)
+    w, h = round(canvas_w * k / 2) * 2, round(canvas_h * k / 2) * 2
+    return w, h
+
+
+def _atempo(speed):
+    """atempo មួយជាន់គាំទ្រ 0.5–2.0 → ផ្គុំច្រើនជាន់សម្រាប់ 0.25x–4x"""
+    parts, s = [], float(speed)
+    while s > 2.0:
+        parts.append("atempo=2.0"); s /= 2.0
+    while s < 0.5:
+        parts.append("atempo=0.5"); s /= 0.5
+    if abs(s - 1.0) > 1e-3:
+        parts.append(f"atempo={s:.5f}")
+    return ",".join(parts) or "anull"
+
+
+def clip_duration(c):
+    return (float(c["out"]) - float(c["in"])) / max(0.05, float(c.get("speed", 1) or 1))
+
+
+def export_project(sources, clips, W, H, fps, color_chain, text_dir, t0, out_path, blur_jobs=None,
+                   crf=18):
+    """Export project៖ video ច្រើន → កាត់/ល្បឿន/ទំហំ/fps ដូចគ្នា → តភ្ជាប់ → ពណ៌ → blur → អក្សរ
+    sources = {sid: path}; clips = [{sid, in, out, speed}]"""
+    has_text = bool(text_dir) and bool(glob.glob(os.path.join(text_dir, "f_*.png")))
+    jobs = [j for j in (blur_jobs or []) if glob.glob(os.path.join(j["dir"], "m_*.png"))]
+    order = list(dict.fromkeys(c["sid"] for c in clips))
+    inputs, idx_of = [], {}
+    for sid in order:
+        idx_of[sid] = len(inputs) // 2
+        inputs += ["-i", sources[sid]]
+    aud = {sid: has_audio(sources[sid]) for sid in order}
+    any_audio = any(aud.values())
+    uses = {sid: [i for i, c in enumerate(clips) if c["sid"] == sid] for sid in order}
+    fc = []
+    for sid in order:          # video ដើមនីមួយៗ អាចប្រើច្រើនដង (duplicate / កាត់)
+        k, n = idx_of[sid], len(uses[sid])
+        fc.append(f"[{k}:v]split={n}" + "".join(f"[v{k}_{i}]" for i in uses[sid]) if n > 1 else f"[{k}:v]null[v{k}_{uses[sid][0]}]")
+        if aud[sid]:
+            fc.append(f"[{k}:a]asplit={n}" + "".join(f"[a{k}_{i}]" for i in uses[sid]) if n > 1 else f"[{k}:a]anull[a{k}_{uses[sid][0]}]")
+    pads = ""
+    for i, c in enumerate(clips):
+        k, sp = idx_of[c["sid"]], max(0.05, float(c.get("speed", 1) or 1))
+        a, b = float(c["in"]), float(c["out"])
+        fc.append(f"[v{k}_{i}]trim=start={a:.3f}:end={b:.3f},setpts=(PTS-STARTPTS)/{sp:.5f},"
+                  f"{pre_filter(sources[c['sid']])}"
+                  f"scale={W}:{H}:force_original_aspect_ratio=decrease:force_divisible_by=2:flags=bicubic,"
+                  f"setsar=1,fps={fps},scale=out_range=tv,format=yuv420p,"
+                  f"{color_chain or 'null'},format=yuv420p,"      # ពណ៌លើ video នីមួយៗ → ផ្ទៃខ្មៅ (letterbox) នៅខ្មៅ
+                  f"pad={W}:{H}:(ow-iw)/2:(oh-ih)/2:black[vc{i}]")
+        if any_audio:
+            if aud[c["sid"]]:
+                fc.append(f"[a{k}_{i}]atrim=start={a:.3f}:end={b:.3f},asetpts=PTS-STARTPTS,{_atempo(sp)},"
+                          f"aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo[ac{i}]")
+            else:              # video គ្មានសំឡេង → ដាក់ស្ងាត់
+                fc.append(f"anullsrc=r=48000:cl=stereo,atrim=0:{clip_duration(c):.3f},"
+                          f"aformat=sample_fmts=fltp:channel_layouts=stereo[ac{i}]")
+        pads += f"[vc{i}]" + (f"[ac{i}]" if any_audio else "")
+    fc.append(f"{pads}concat=n={len(clips)}:v=1:a={1 if any_audio else 0}[vcat]" + ("[acat]" if any_audio else ""))
+    fc.append("[vcat]format=yuv444p[c0]")
+    cur, idx = "c0", len(order)
+    for n, j in enumerate(jobs):
+        s0, s1 = float(j["start"]), float(j["end"])
+        inputs += ["-framerate", f"{fps}", "-i", os.path.join(j["dir"], "m_%05d.png")]
+        fc += [f"[{cur}]split=2[ba{n}][bs{n}]",
+               f"[bs{n}]trim=start={s0:.3f}:end={s1:.3f},setpts=PTS-STARTPTS,"
+               f"{_blur_filter(j.get('mode'), j.get('strength'), W, H)},format=yuv444p[fx{n}]",
+               f"[{idx}:v]scale={W}:{H},format=gray[m{n}]",
+               f"[fx{n}][m{n}]alphamerge,setpts=PTS+{s0:.3f}/TB[ov{n}]",
+               f"[ba{n}][ov{n}]overlay=0:0:eof_action=pass:format=auto[b{n}]"]
+        cur, idx = f"b{n}", idx + 1
+    if has_text:
+        inputs += ["-framerate", f"{fps}", "-i", os.path.join(text_dir, "f_%05d.png")]
+        fc += [f"[{idx}:v]scale={W}:{H},format=rgba,setpts=PTS+{t0:.3f}/TB[t]",
+               f"[{cur}][t]overlay=0:0:eof_action=pass:format=auto[ct]"]
+        cur = "ct"
+    fc.append(f"[{cur}]format=yuv420p[v]")
+    big = W * H > 2560 * 1440
+    cmd = ["ffmpeg", "-y", "-loglevel", "error", *inputs, "-filter_complex", ";".join(fc), "-map", "[v]",
+           *(["-map", "[acat]", "-c:a", "aac", "-b:a", "192k"] if any_audio else []),
+           "-c:v", "libx264", "-preset", "veryfast", "-crf", str(crf), "-r", f"{fps}",
+           *(["-level:v", "5.2"] if big or fps > 30 else []),
+           "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv",
+           "-movflags", "+faststart", out_path]
+    r = _run(cmd)
+    if r.returncode != 0:
+        raise RuntimeError(r.stderr[-700:])
+    return out_path

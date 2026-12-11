@@ -59,6 +59,17 @@ const I18N_DICT = {
   "ប៊ូតុង Order Now": "Order Now button", "Neon ផ្កាឈូក": "Pink neon", "ស្លាកតម្លៃ": "Price tag", "លេខទូរស័ព្ទ": "Phone number",
   "Highlight ផ្កាឈូក": "Pink highlight", "បញ្ជីអត្ថប្រយោជន៍ Pill": "Benefits list (pill)", "ចំណងជើង + ពណ៌ខ្មៅ": "Title on black",
   "ប្រអប់ Gradient": "Gradient box", "Minimal ស": "Minimal white",
+  // v1.9 — video ច្រើន / export
+  "🎬 Video": "🎬 Video", "🎞 Video ក្នុង project": "🎞 Videos in project", "➕ បន្ថែម video (ជ្រើសបានច្រើន)": "➕ Add videos (multi-select)",
+  "កំពុងបន្ថែម video…": "Adding videos…", "កំពុងអាន video": "Reading videos", "បានបន្ថែម": "Added", "នៅចុង timeline": "at the end of the timeline",
+  "ដាក់ video នេះម្តងទៀតនៅចុង timeline": "Add this video again at the end", "ដុំទី": "Clip", "រយៈពេល": "Duration",
+  "ក្នុង video ដើម": "in the original", "⚡ ល្បឿន (Speed)": "⚡ Speed", "🛠 កែដុំ video": "🛠 Edit clip",
+  "✂️ កាត់ (S)": "✂️ Split (S)", "◀ ទៅមុខ": "◀ Move left", "ទៅក្រោយ ▶": "Move right ▶", "↺ ពេញវិញ": "↺ Reset clip",
+  "⧉ ចម្លងដុំ video រួច": "⧉ Clip duplicated", "មិនអាចបើក video បានទេ": "Can't open video", "មិនអាចបើក video នេះបានទេ": "can't open this video",
+  "👉 ចុចលើដុំ video (ពណ៌ខៀវ) ក្នុង timeline ដើម្បីកែ — ល្បឿន, ចម្លង, ផ្លាស់ទីតាំង, កាត់, លុប": "👉 Click a clip (blue) in the timeline to edit — speed, duplicate, move, split, delete",
+  "⬇ Export video": "⬇ Export video", "📐 Resolution (ទំហំ)": "📐 Resolution", "🎞 Frame rate": "🎞 Frame rate", "💎 គុណភាព": "💎 Quality",
+  "ដើម": "Original", "តូច (file ស្រាល)": "Small (light file)", "ធម្មតា": "Normal", "ខ្ពស់": "High", "បោះបង់": "Cancel",
+  "កំពុងរៀបចំ preview": "Preparing preview", "អាចយូរបន្តិច (4K / 60fps យូរជាង)": "may take a while (4K / 60fps takes longer)",
   // backend messages
   "មិនអាចទាញយក font": "Can't download font", "បានទេ — ពិនិត្យ internet (ត្រូវការតែលើកដំបូង)": "— check your internet (needed the first time only)",
   "មិនអាចបើករូបភាពនេះបានទេ": "Can't open this image", "មិនអាចយករូបពី video នៅពេលនេះបានទេ": "Can't read a frame at this time",

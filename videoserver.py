@@ -12,6 +12,7 @@ import threading
 import urllib.parse
 
 STATE = {"path": None}
+FILES = {}          # token → path (video ច្រើន)
 TYPES = {".mp4": "video/mp4", ".m4v": "video/mp4", ".mov": "video/mp4", ".webm": "video/webm", ".mkv": "video/x-matroska"}
 MAX_CHUNK = 16 * 1024 * 1024      # ផ្ញើម្តងមិនលើស 16MB (client សុំបន្តដោយ keep-alive)
 
@@ -30,8 +31,9 @@ class _Handler(http.server.BaseHTTPRequestHandler):
         pass
 
     def _send(self, head_only):
-        path = STATE["path"]
-        if not urllib.parse.urlparse(self.path).path.startswith("/video") or not path or not os.path.exists(path):
+        route = urllib.parse.urlparse(self.path).path
+        path = FILES.get(route[len("/v/"):]) if route.startswith("/v/") else (STATE["path"] if route.startswith("/video") else None)
+        if not path or not os.path.exists(path):
             self.send_error(404)
             return
         size = os.path.getsize(path)
@@ -112,5 +114,7 @@ def start():
 
 
 def serve(path):
+    token = f"{abs(hash(os.path.abspath(path))) % 10**12}"
+    FILES[token] = path
     STATE["path"] = path
-    return f"http://127.0.0.1:{start()}/video?{abs(hash(path)) % 10**9}"
+    return f"http://127.0.0.1:{start()}/v/{token}"

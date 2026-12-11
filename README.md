@@ -47,6 +47,12 @@ Font ត្រូវការ internet តែលើកដំបូង (ទាញ
 3. ចុចលើដុំ video ដែលមិនចង់បាន ហើយចុច **🗑** (ឬ Delete)
 4. ទាញគែមដុំ video ដើម្បីកាត់ដើម ឬចុងបន្ថែម
 
+## 🎬 Video ច្រើន, ល្បឿន, Export 4K
+- ចូលផ្ទាំង **🎬 Video** → ចុច **➕ បន្ថែម video** (ជ្រើសបានច្រើន file) → video ថ្មីនៅចុង timeline
+- ចុចលើដុំ video (ពណ៌ខៀវ) → កែល្បឿន 0.25x–4x, ⧉ ចម្លង, ◀ ▶ ផ្លាស់ទីតាំង, ✂️ កាត់, 🗑 លុប
+- ចុច **💾 Export video** → ជ្រើស Resolution (រហូតដល់ 4K), Frame rate (រហូតដល់ 60fps), គុណភាព → ⬇ Export
+- 4K / 60fps ប្រើពេល export យូរជាង (ពេលច្រើនអាស្រ័យលើកុំព្យូទ័រ)
+
 ## Logo, Sticker, Blur / Mosaic
 
 1. ចូល tab **🧩 ធាតុ** ហើយចុច Logo / Blur / Mosaic ឬ Sticker
