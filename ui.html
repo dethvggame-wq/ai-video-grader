@@ -391,6 +391,8 @@
             <button onclick="addBlur('blur')">🌫<b>Blur</b><span>បិទមុខ/កន្លែង</span></button>
             <button onclick="addBlur('mosaic')">▦<b>Mosaic</b><span>ការ៉េៗ</span></button>
           </div>
+          <div class="label"><span>⬛ Shape / ស្រមោល Gradient</span></div>
+          <div class="elem-add" id="shapeAdd"></div>
           <div class="label"><span>😀 Sticker</span></div>
           <div class="emojis" id="emojis"></div>
         </div>
@@ -932,6 +934,7 @@ function dupLayer() {
 function layerTitle(l) {
   if (l.type === "image") return (l.emoji ? l.emoji + " Sticker" : "🖼 " + (l.name || "រូបភាព"));
   if (l.type === "blur") return l.mode === "mosaic" ? "▦ Mosaic" : "🌫 Blur";
+  if (l.type === "shape") return "⬛ " + (l.name || "Shape");
   return String(l.text).split("\n")[0] || "(ទទេ)";
 }
 function goTabFor(L) { if (!L) return; const want = typeOf(L) === "text" ? "text" : "elem"; if (S.tab !== want) setTab(want); }
@@ -1063,6 +1066,48 @@ function addBlur(mode) {
   pushLayer(L);
   toast("🌫 អូសប្រអប់ទៅលើមុខ · ប្រសិនបើមនុស្សកម្រើក ចុច ◆ រួចប្តូរពេល ហើយអូសម្តងទៀត");
 }
+/* ---- ⬛ Shape៖ ស្រមោល Gradient សម្រាប់ដាក់អក្សរពីលើ ---- */
+const SHAPES = [
+  { k: "top", ic: "🌅", n: "ស្រមោលលើ", d: "Gradient ធ្លាក់ពីលើ", L: { name: "ស្រមោលលើ", shape: "rect", x: 0.5, y: 0.17, w: 1.02, h: 0.36, color: "#db2777", color2: "#db2777", grad: true, gdir: "down", opacity: 0.6, opacity2: 0, gmid: 0.25, anim: "drop", durIn: 0.5 } },
+  { k: "topText", ic: "✨", n: "ស្រមោល + ចំណងជើង", d: "ដូច video គំរូ", combo: true },
+  { k: "bottom", ic: "🌆", n: "ស្រមោលក្រោម", d: "សម្រាប់អក្សររត់", L: { name: "ស្រមោលក្រោម", shape: "rect", x: 0.5, y: 0.83, w: 1.02, h: 0.36, color: "#000000", color2: "#000000", grad: true, gdir: "up", opacity: 0.75, opacity2: 0, gmid: 0.2, anim: "reveal_up", durIn: 0.5 } },
+  { k: "card", ic: "🪟", n: "កាតថ្លា", d: "ផ្ទាំងសសម្រាប់បញ្ជី", L: { name: "កាតថ្លា", shape: "round", radius: 0.12, x: 0.5, y: 0.78, w: 0.8, h: 0.27, color: "#ffffff", color2: "#fce7f3", grad: true, gdir: "down", opacity: 0.88, opacity2: 0.8, shadow: true, shadowAmt: 35, anim: "pop", durIn: 0.5 } },
+  { k: "pill", ic: "💊", n: "ស្លាក Pill", d: "ក្បាលចំណងជើង", L: { name: "ស្លាក Pill", shape: "pill", x: 0.35, y: 0.66, w: 0.32, h: 0.04, color: "#db2777", color2: "#be185d", grad: true, gdir: "right", opacity: 1, opacity2: 1, anim: "wipe", durIn: 0.4 } },
+  { k: "bar", ic: "▬", n: "ឆ្នូតផ្តេក", d: "ពេញទទឹង", L: { name: "ឆ្នូតផ្តេក", shape: "rect", x: 0.5, y: 0.5, w: 1.02, h: 0.09, color: "#000000", opacity: 0.6, anim: "wipe", durIn: 0.45 } },
+  { k: "circle", ic: "⭕", n: "រង្វង់", d: "ពន្លឺ/រង្វង់", L: { name: "រង្វង់", shape: "ellipse", x: 0.5, y: 0.45, w: 0.5, h: 0.5 * 9 / 16, color: "#ffffff", color2: "#ffffff", grad: true, gdir: "radial", opacity: 0.6, opacity2: 0, anim: "zoom", durIn: 0.5 } },
+  { k: "vignette", ic: "🔲", n: "ស្រមោលជុំវិញ", d: "ងងឹតគែម", L: { name: "ស្រមោលជុំវិញ", shape: "rect", x: 0.5, y: 0.5, w: 1.02, h: 1.02, color: "#000000", color2: "#000000", grad: true, gdir: "radial", opacity: 0, opacity2: 0.65, gmid: 0.45, anim: "fade", durIn: 0.6 } },
+  { k: "rect", ic: "⬛", n: "ប្រអប់", d: "ពណ៌តែមួយ", L: { name: "ប្រអប់", shape: "round", radius: 0.2, x: 0.5, y: 0.5, w: 0.5, h: 0.12, color: "#111827", opacity: 0.8, anim: "pop", durIn: 0.45 } },
+];
+function renderShapeAdd() {
+  $("shapeAdd").innerHTML = SHAPES.map(p => `<button data-k="${p.k}">${p.ic}<b>${p.n}</b><span>${p.d}</span></button>`).join("");
+  document.querySelectorAll("#shapeAdd button").forEach(b => b.onclick = () => addShape(b.dataset.k));
+}
+function addShape(k) {
+  if (!S.video) { toast("សូមជ្រើស video ជាមុនសិន"); return pickVideo(); }
+  const P = SHAPES.find(p => p.k === k); if (!P) return;
+  const ar = S.info.w / S.info.h;
+  if (P.combo) {                                 // ស្រមោលធ្លាក់មកមុន → អក្សរចេញតាមក្រោយ
+    const sh = Object.assign({ type: "shape", id: newId(), start: S.T, end: S.info.duration, animOut: "fade", durOut: 0.4 }, JSON.parse(JSON.stringify(SHAPES[0].L)));
+    S.layers.unshift(sh);
+    const tx = Object.assign({}, TextFX.DEFAULTS, { id: newId(), text: "HIFU LIFTING", font: "Montserrat Black", weight: 700, size: 0.085,
+      color: "#ffffff", glow: "#f9a8d4", glowAmt: 45, shadow: false, anim: "l_drop", durIn: 0.9, animOut: "fade", x: 0.5, y: 0.12, align: "center",
+      start: Math.min(S.info.duration - 0.5, S.T + 0.35), end: S.info.duration, tpl: "ស្រមោល + ចំណងជើង" });
+    ensureFont(tx.font).then(drawStage).catch(() => {});
+    S.layers.push(tx); S.sel = tx.id; goTabFor(tx); renderLayers(); syncEditor(); updateExportBtn(); drawStage(); commitNow();
+    toast("✨ ស្រមោលធ្លាក់មកមុន ហើយអក្សរចេញតាមក្រោយ — ចុចលើអក្សរដើម្បីកែ");
+    return;
+  }
+  const L = Object.assign({ type: "shape", id: newId(), start: S.T, end: S.info.duration, animOut: "fade", durOut: 0.4, rotate: 0 }, JSON.parse(JSON.stringify(P.L)));
+  if (L.shape === "ellipse" && P.k === "circle") L.h = L.w * ar;
+  let at = 0; S.layers.forEach((l, i) => { if (l.type === "shape") at = i + 1; });
+  S.layers.splice(at, 0, L);                     // ពីលើ shape មុនៗ តែនៅក្រោមអក្សរ/រូបភាព
+  S.sel = L.id; goTabFor(L); renderLayers(); syncEditor(); updateExportBtn(); drawStage(); commitNow();
+  toast("⬛ អូសដើម្បីដាក់ទីតាំង · ទាញជ្រុងដើម្បីប្តូរទំហំ · ប្តូរពណ៌នៅខាងស្តាំ");
+}
+function moveZ(dir) {                            // ⬆⬇ ផ្លាស់ជាន់ (ខាងលើ / ខាងក្រោម layer ផ្សេង)
+  const i = S.layers.findIndex(l => l.id === S.sel), j = i + dir; if (i < 0 || j < 0 || j >= S.layers.length) return;
+  [S.layers[i], S.layers[j]] = [S.layers[j], S.layers[i]]; renderLayers(); drawStage(); commitNow();
+}
 function renderEmojis() {
   $("emojis").innerHTML = EMOJIS.map(e => `<button title="Sticker">${e}</button>`).join("");
   document.querySelectorAll("#emojis button").forEach(b => b.onclick = () => addEmoji(b.textContent));
@@ -1074,7 +1119,32 @@ function renderElemEditor() {
     <div class="field"><div class="fl"><span>${label}</span><span id="${id}V">${val}${unit}</span></div>
       <input type="range" class="slider" id="${id}" min="${min}" max="${max}" step="${step}" value="${val}"></div>`;
   let h = "";
-  if (L.type === "image") {
+  if (L.type === "shape") {
+    const seg = (id, items, val) => `<div class="seg" id="${id}">${items.map(([v, t, tt]) => `<button data-v="${v}" class="${val === v ? "on" : ""}" title="${tt || ""}">${t}</button>`).join("")}</div>`;
+    h += `<div class="field"><div class="fl"><span>⬛ រាង</span></div>${seg("sShape", [["rect", "▭", "ការ៉េ"], ["round", "▢", "ជ្រុងមូល"], ["pill", "💊", "Pill"], ["ellipse", "⬭", "រង្វង់"]], L.shape)}</div>`;
+    h += `<div class="field"><div class="fl"><span>🎨 ពណ៌</span></div><div class="row" style="gap:10px;flex-wrap:wrap">
+      <input type="color" class="minicolor" id="sC1" value="${L.color || "#000000"}" style="width:40px;height:30px">
+      <label style="display:flex;gap:6px;align-items:center;font-size:12.5px"><input type="checkbox" id="sGrad" ${L.grad ? "checked" : ""}> Gradient</label>
+      <input type="color" class="minicolor" id="sC2" value="${L.color2 || L.color || "#000000"}" style="width:40px;height:30px;${L.grad ? "" : "opacity:.35"}">
+      ${seg("sDir", [["down", "⬇", "ពីលើចុះក្រោម"], ["up", "⬆", "ពីក្រោមឡើងលើ"], ["right", "➡", "ពីឆ្វេងទៅស្តាំ"], ["left", "⬅", "ពីស្តាំទៅឆ្វេង"], ["radial", "◎", "ពីកណ្តាល"]], L.gdir || "down")}</div></div>`;
+    h += sl("sOp1", L.grad ? "👻 ភាពដិត ពណ៌ ១" : "👻 ភាពដិត", 0, 100, 1, Math.round((L.opacity ?? 1) * 100), "%");
+    if (L.grad) {
+      h += sl("sOp2", "👻 ភាពដិត ពណ៌ ២ (0% = រលាយបាត់)", 0, 100, 1, Math.round((L.opacity2 ?? L.opacity ?? 1) * 100), "%");
+      h += sl("sMid", "📐 ផ្នែកដិតមុនរលាយ", 0, 90, 1, Math.round((L.gmid ?? 0) * 100), "%");
+    }
+    if (L.shape === "round") h += sl("sRad", "◜ ជ្រុងមូល", 0, 100, 1, Math.round((L.radius ?? 0.25) * 100), "%");
+    h += sl("sFeather", "🪶 គែមទន់ (Blur)", 0, 100, 1, Math.round((L.feather ?? 0) * 100), "%");
+    h += `<div class="field"><div class="fl"><span>🖊 គែម (Border)</span><span id="sBWV">${L.borderW ? L.borderW : "គ្មាន"}</span></div><div class="row" style="gap:10px">
+      <input type="color" class="minicolor" id="sBC" value="${L.borderColor || "#ffffff"}">
+      <input type="range" class="slider" id="sBW" min="0" max="20" step="0.5" value="${L.borderW || 0}" style="flex:1"></div></div>`;
+    h += sl("xRotate", "🔄 បង្វិល", -180, 180, 1, Math.round(LV.rotate || 0), "°");
+    h += sl("xShadow", "🌑 ស្រមោល", 0, 100, 1, L.shadow ? (L.shadowAmt ?? 50) : 0);
+    h += `<div class="field"><div class="fl"><span>✨ Effect ពេលចូល</span></div><div class="anims" id="xAnims">${
+      Object.entries(TextFX.SHAPE_ANIMS).map(([k, n]) => `<button class="anim ${L.anim === k ? "on" : ""}" data-a="${k}">${n}</button>`).join("")}</div></div>`;
+    h += `<div class="field"><div class="fl"><span>🚪 Effect ពេលចេញ</span></div><div class="anims" id="xOuts">${
+      Object.entries(TextFX.IMG_OUTS).map(([k, n]) => `<button class="anim ${(L.animOut || "fade") === k ? "on" : ""}" data-o="${k}">${n}</button>`).join("")}</div></div>`;
+    h += `<div class="hint">💡 ដាក់ "ពណ៌ ២" ឲ្យដូចពណ៌ ១ ហើយភាពដិត 0% → ស្រមោលរលាយបន្តិចម្តងៗ (ដូច CapCut) — អក្សរពីលើមើលច្បាស់</div>`;
+  } else if (L.type === "image") {
     h += `<div class="row" style="gap:10px"><img src="${L.src}" style="width:54px;height:54px;object-fit:contain;border-radius:8px;background:#0c111b;border:1px solid var(--line)">
       <div style="font-weight:600">${esc(layerTitle(L))}</div></div>`;
     h += sl("xScale", "📏 ទំហំ", 3, 150, 1, Math.round(LV.scale * 100));
@@ -1105,13 +1175,31 @@ function renderElemEditor() {
     ${L.kf && L.kf.length ? `<button class="secondary" onclick="clearKF()">✕ លុប Keyframe ទាំងអស់ (${L.kf.length})</button>` : ""}
     <div class="row"><button class="secondary" style="flex:1" onclick="dupLayer()">⧉ ចម្លង</button>
       <button class="secondary" style="flex:1;color:#fca5a5" onclick="delLayer(S.sel)">🗑 លុប</button></div>`;
+  h = h.replace(`<div class="row"><button class="secondary" style="flex:1" onclick="dupLayer()">⧉ ចម្លង</button>`,
+    `<div class="row"><button class="secondary" style="flex:1" onclick="moveZ(1)" title="ដាក់ពីលើ layer ផ្សេង">⬆ ជាន់លើ</button><button class="secondary" style="flex:1" onclick="moveZ(-1)" title="ដាក់នៅក្រោម layer ផ្សេង">⬇ ជាន់ក្រោម</button></div>
+    <div class="row"><button class="secondary" style="flex:1" onclick="dupLayer()">⧉ ចម្លង</button>`);
   $("elemEditor").innerHTML = h;
+  if (L.type === "shape") {
+    const re = () => { renderElemEditor(); drawStage(); };
+    document.querySelectorAll("#sShape button").forEach(b => b.onclick = () => { L.shape = b.dataset.v; re(); });
+    document.querySelectorAll("#sDir button").forEach(b => b.onclick = () => { L.gdir = b.dataset.v; if (!L.grad) { L.grad = true; L.color2 = L.color2 || L.color; if (L.opacity2 == null) L.opacity2 = 0; } re(); });
+    $("sC1").oninput = e => { const was = L.color2 === L.color; L.color = e.target.value; if (was || !L.color2) { L.color2 = L.color; $("sC2").value = L.color; } drawStage(); };
+    $("sC2").oninput = e => { L.color2 = e.target.value; if (!L.grad) { L.grad = true; $("sGrad").checked = true; } drawStage(); };
+    $("sGrad").onchange = e => { L.grad = e.target.checked; if (L.grad) { L.color2 = L.color2 || L.color; if (L.opacity2 == null) L.opacity2 = 0; } re(); };
+    $("sBC").oninput = e => { L.borderColor = e.target.value; if (!L.borderW) { L.borderW = 3; $("sBW").value = 3; $("sBWV").textContent = 3; } drawStage(); };
+  }
   const bind = (id, fn) => { const el = $(id); if (el) { const paint = () => el.style.setProperty("--v", ((el.value - el.min) / (el.max - el.min) * 100) + "%"); paint();
     el.oninput = () => { paint(); fn(+el.value); }; } };
   bind("xScale", v => { $("xScaleV").textContent = v; upd("scale", v / 100); });
   bind("xOpacity", v => { $("xOpacityV").textContent = v + "%"; upd("opacity", v / 100); });
   bind("xRotate", v => { $("xRotateV").textContent = v + "°"; upd("rotate", v); });
   bind("xFeather", v => { $("xFeatherV").textContent = v + "%"; L.feather = v / 100; drawStage(); });
+  bind("sOp1", v => { $("sOp1V").textContent = v + "%"; upd("opacity", v / 100); });
+  bind("sOp2", v => { $("sOp2V").textContent = v + "%"; L.opacity2 = v / 100; drawStage(); });
+  bind("sMid", v => { $("sMidV").textContent = v + "%"; L.gmid = v / 100; drawStage(); });
+  bind("sRad", v => { $("sRadV").textContent = v + "%"; L.radius = v / 100; drawStage(); });
+  bind("sFeather", v => { $("sFeatherV").textContent = v + "%"; L.feather = v / 100; drawStage(); });
+  bind("sBW", v => { $("sBWV").textContent = v || "គ្មាន"; L.borderW = v; drawStage(); });
   document.querySelectorAll("#xAnims .anim").forEach(b => b.onclick = () => { L.anim = b.dataset.a; renderElemEditor(); previewAnim(); });
   if ($("xLoop")) $("xLoop").onchange = e => { L.loop = e.target.value; drawStage(); };
   bind("xShadow", v => setShadow(v));
@@ -1161,7 +1249,7 @@ function setShadowColor(c) {
 function setShadow(v) {
   const L = cur(); if (!L) return; L.shadow = v > 0; L.shadowAmt = v;
   $("eShadow").style.setProperty("--v", v + "%"); $("eShadowV").textContent = v ? v + "%" : "គ្មាន";
-  if (L.type === "image" && $("xShadowV")) $("xShadowV").textContent = v ? v + "%" : "គ្មាន";
+  if (L.type && $("xShadowV")) $("xShadowV").textContent = v ? v + "%" : "គ្មាន";
   drawStage();
 }
 function previewOut() { const L = cur(); if (!L) return; setT(Math.max(L.start, L.end - (L.durOut || 0.4) - 0.8)); if (!S.playing) togglePlay(); }
@@ -1401,7 +1489,7 @@ window.addEventListener("mousemove", e => {
     const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) * view.dpr, y = (e.clientY - r.top) * view.dpr;
     if (!drag.tg) drag.tg = TextFX.ensureKF(drag.L, S.T);
     const k = Math.hypot(x - drag.cx, y - drag.cy) / drag.d0, L = drag.L, tg = drag.tg;
-    if (L.type === "blur") { tg.w = Math.max(0.03, Math.min(1.5, Math.abs(x - drag.cx) * 2 / view.w)); tg.h = Math.max(0.03, Math.min(1.5, Math.abs(y - drag.cy) * 2 / view.h)); }
+    if (L.type === "blur" || L.type === "shape") { tg.w = Math.max(0.03, Math.min(1.5, Math.abs(x - drag.cx) * 2 / view.w)); tg.h = Math.max(0.03, Math.min(1.5, Math.abs(y - drag.cy) * 2 / view.h)); }
     else if (L.type === "image") tg.scale = Math.max(0.03, Math.min(2, drag.scale0 * k));
     else tg.size = Math.max(0.015, Math.min(0.5, drag.size0 * k));
     drawStage(); return;
@@ -2082,7 +2170,7 @@ async function doExport() {
   for (const k in _fp) delete _fp[k];
   closeExport();
   try { pywebview.api.set_setting("export", XO); } catch (e) {}
-  const L = S.layers.filter(l => l.type === "image" || (typeOf(l) === "text" && String(l.text).trim()));
+  const L = S.layers.filter(l => l.type === "image" || l.type === "shape" || (typeOf(l) === "text" && String(l.text).trim()));
   const BL = S.layers.filter(l => l.type === "blur");
   try {
     busy(true, "កំពុងរៀបចំ font និងរូបភាព…", "");
@@ -2131,7 +2219,7 @@ async function doExport() {
 async function init() {
   const st = await pywebview.api.get_state();
   $("ver").textContent = "v" + st.version; S.presets = st.presets; S.templates = st.templates; S.fonts = st.fonts;
-  renderStyles(); setIntensity(100); renderLayers(); renderAdj(); renderEmojis();
+  renderStyles(); setIntensity(100); renderLayers(); renderAdj(); renderEmojis(); renderShapeAdd();
   ["Kantumruy Pro", "Inter"].forEach(f => ensureFont(f).then(() => { renderTemplates(); drawStage(); }).catch(() => {}));
   try { if ((await pywebview.api.get_setting("lang", "km")) === "en") setLang("en"); } catch (e) {}
 }

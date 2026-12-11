@@ -106,6 +106,18 @@ const I18N_DICT = {
   "Super ស្វាយ": "Purple Super", "SALE ក្រហមភ្លឺ": "Glowing red SALE", "PEOPLE ស-ខ្មៅ": "Black & white PEOPLE", "GOAL! ផ្ទុះ": "GOAL! burst",
   "PERFECT រត់លឿន": "PERFECT motion", "ពន្លឺឆ្លុះ Shine": "Shine sweep", "DREAM គែមពីរ": "DREAM double outline",
   "Cupcake ផ្កាឈូក": "Pink Cupcake", "ខ្មែរ Pop ម្តងមួយតួ": "Khmer letter pop", "THANK YOU ច្របាច់": "THANK YOU squash",
+  // v2.3 — Shape
+  "⬛ Shape / ស្រមោល Gradient": "⬛ Shapes / gradient shade", "ស្រមោលលើ": "Top shade", "Gradient ធ្លាក់ពីលើ": "Gradient from top",
+  "ស្រមោល + ចំណងជើង": "Shade + title", "ដូច video គំរូ": "Like the sample", "ស្រមោលក្រោម": "Bottom shade", "សម្រាប់អក្សររត់": "For subtitles",
+  "កាតថ្លា": "Glass card", "ផ្ទាំងសសម្រាប់បញ្ជី": "Card for lists", "ស្លាក Pill": "Pill tag", "ក្បាលចំណងជើង": "Heading tag",
+  "ឆ្នូតផ្តេក": "Bar", "ពេញទទឹង": "Full width", "រង្វង់": "Circle", "ពន្លឺ/រង្វង់": "Light / circle", "ស្រមោលជុំវិញ": "Vignette",
+  "ងងឹតគែម": "Dark edges", "ប្រអប់": "Box", "ពណ៌តែមួយ": "Solid color", "⬛ រាង": "⬛ Shape", "🎨 ពណ៌": "🎨 Color",
+  "👻 ភាពដិត ពណ៌ ១": "👻 Opacity color 1", "👻 ភាពដិត": "👻 Opacity", "👻 ភាពដិត ពណ៌ ២ (0% = រលាយបាត់)": "👻 Opacity color 2 (0% = fade out)",
+  "📐 ផ្នែកដិតមុនរលាយ": "📐 Solid part before fading", "◜ ជ្រុងមូល": "◜ Corner radius", "🪶 គែមទន់ (Blur)": "🪶 Soft edge (blur)",
+  "🖊 គែម (Border)": "🖊 Border", "ធ្លាក់ពីលើ": "Drop from top", "លាតចុះ": "Reveal down", "លាតឡើង": "Reveal up", "លាតពីឆ្វេង": "Reveal from left",
+  "⬆ ជាន់លើ": "⬆ Bring forward", "⬇ ជាន់ក្រោម": "⬇ Send backward", "ដាក់ពីលើ layer ផ្សេង": "Put above other layers", "ដាក់នៅក្រោម layer ផ្សេង": "Put below other layers",
+  "ពីលើចុះក្រោម": "Top to bottom", "ពីក្រោមឡើងលើ": "Bottom to top", "ពីឆ្វេងទៅស្តាំ": "Left to right", "ពីស្តាំទៅឆ្វេង": "Right to left", "ពីកណ្តាល": "From center",
+  "ជ្រុងមូល": "Rounded", "ការ៉េ": "Rectangle",
   // backend messages
   "មិនអាចទាញយក font": "Can't download font", "បានទេ — ពិនិត្យ internet (ត្រូវការតែលើកដំបូង)": "— check your internet (needed the first time only)",
   "មិនអាចបើករូបភាពនេះបានទេ": "Can't open this image", "មិនអាចយករូបពី video នៅពេលនេះបានទេ": "Can't read a frame at this time",

@@ -75,7 +75,8 @@ const TextFX = (() => {
 
   /* គូរ layer មួយនៅពេល t (វិនាទីក្នុង video) — ត្រឡប់ bounds សម្រាប់ចុចអូស */
   /* ---------------- Keyframes ---------------- */
-  const KFP = { text: ["x", "y", "size", "rotate"], image: ["x", "y", "scale", "rotate", "opacity"], blur: ["x", "y", "w", "h"] };
+  const KFP = { text: ["x", "y", "size", "rotate"], image: ["x", "y", "scale", "rotate", "opacity"], blur: ["x", "y", "w", "h"],
+                shape: ["x", "y", "w", "h", "rotate", "opacity"] };
   const typeOf = L => L.type || "text";
   const smooth = p => p * p * (3 - 2 * p);
   /* តម្លៃ x,y,... នៅពេល t (ពី keyframe) */
@@ -159,6 +160,55 @@ const TextFX = (() => {
     return { x: cx - w / 2, y: cy - h / 2, w, h };
   }
 
+  /* ---------------- ⬛ Shape (ផ្ទាំង / ស្រមោល Gradient) ---------------- */
+  const SHAPE_ANIMS = { drop: "ធ្លាក់ពីលើ", reveal_down: "លាតចុះ", reveal_up: "លាតឡើង", wipe: "លាតពីឆ្វេង", fade: "Fade",
+    pop: "Pop", zoom: "Zoom", slide_up: "រអិលឡើង", slide_left: "រអិលពីឆ្វេង", none: "គ្មាន" };
+  function shapeFill(ctx, L, w, h) {          // ពណ៌ ១ (opacity) → ពណ៌ ២ (opacity2) — opacity2 = 0 → ស្រមោលរលាយបាត់
+    const o1 = clamp(L.opacity ?? 1), c1 = L.color || "#000000";
+    if (!L.grad) return hexA(c1, o1);
+    const o2 = clamp(L.opacity2 ?? o1), c2 = L.color2 || c1, d = L.gdir || "down";
+    let g;
+    if (d === "radial") g = ctx.createRadialGradient(0, 0, 0, 0, 0, Math.max(w, h) / 2);
+    else if (d === "up") g = ctx.createLinearGradient(0, h / 2, 0, -h / 2);
+    else if (d === "left") g = ctx.createLinearGradient(w / 2, 0, -w / 2, 0);
+    else if (d === "right") g = ctx.createLinearGradient(-w / 2, 0, w / 2, 0);
+    else g = ctx.createLinearGradient(0, -h / 2, 0, h / 2);
+    const mid = clamp(L.gmid ?? 0);                 // ចំណែកពណ៌ដិត មុនចាប់ផ្តើមរលាយ
+    g.addColorStop(0, hexA(c1, o1)); if (mid > 0.01) g.addColorStop(mid, hexA(c1, o1)); g.addColorStop(1, hexA(c2, o2));
+    return g;
+  }
+  function drawShapeLayer(ctx, W, H, layer, t) {
+    if (t < layer.start || t > layer.end) return null;
+    const L = atTime(Object.assign({ shape: "rect", w: 0.6, h: 0.2, opacity: 1, rotate: 0, anim: "fade", durIn: 0.5, durOut: 0.3 }, layer), t);
+    const w = L.w * W, h = L.h * H, cx = L.x * W, cy = L.y * H, tl = t - L.start, dur = Math.max(0.1, L.end - L.start);
+    const p = clamp(tl / Math.max(0.05, L.durIn ?? 0.5)), e = easeOut(p);
+    const base = Object.assign({}, L, { anim: ["fade", "pop", "zoom", "slide_up", "slide_left"].includes(L.anim) ? L.anim : "none" });
+    const f = introOutro(base, tl, dur, Math.min(w, h));
+    let clipR = null;
+    if (L.anim === "drop") { f.dy -= (1 - e) * (h * 0.9 + H * 0.05); f.a *= clamp(p * 2.5); }
+    if (L.anim === "reveal_down") clipR = [-w / 2, -h / 2, w, h * e];
+    if (L.anim === "reveal_up") clipR = [-w / 2, h / 2 - h * e, w, h * e];
+    if (L.anim === "wipe") clipR = [-w / 2, -h / 2, w * e, h];
+    ctx.save(); ctx.globalAlpha = clamp(f.a);
+    ctx.translate(cx + f.dx, cy + f.dy); ctx.rotate(((L.rotate || 0) + f.rot) * Math.PI / 180); ctx.scale(f.sc, f.sc);
+    if (clipR) { ctx.beginPath(); ctx.rect(clipR[0] - 2, clipR[1] - 2, clipR[2] + 4, clipR[3] + 4); ctx.clip(); }
+    if (L.shadow) { const sa = clamp((L.shadowAmt ?? 50) / 100); ctx.shadowColor = hexA(L.shadowColor || "#000000", (0.2 + 0.6 * sa).toFixed(2));
+      ctx.shadowBlur = Math.min(w, h) * (0.04 + 0.2 * sa); ctx.shadowOffsetY = Math.min(w, h) * (0.01 + 0.05 * sa); }
+    const fe = clamp(L.feather ?? 0) * Math.min(w, h) * 0.25;
+    if (fe > 0.5) ctx.filter = `blur(${fe.toFixed(1)}px)`;
+    const path = () => {
+      ctx.beginPath();
+      if (L.shape === "ellipse") ctx.ellipse(0, 0, w / 2, h / 2, 0, 0, Math.PI * 2);
+      else if (L.shape === "round" || L.shape === "pill") roundRect(ctx, -w / 2, -h / 2, w, h, L.shape === "pill" ? Math.min(w, h) / 2 : clamp(L.radius ?? 0.25) * Math.min(w, h) / 2);
+      else ctx.rect(-w / 2, -h / 2, w, h);
+    };
+    path(); ctx.fillStyle = shapeFill(ctx, L, w, h); ctx.fill();
+    if (L.borderW > 0) { ctx.shadowColor = "transparent"; ctx.filter = "none"; ctx.lineWidth = L.borderW * Math.min(W, H) * 0.01;
+      ctx.strokeStyle = L.borderColor || "#ffffff"; path(); ctx.stroke(); }
+    ctx.restore();
+    return { x: cx - w / 2, y: cy - h / 2, w, h };
+  }
+
   /* ---------------- Blur / Mosaic ---------------- */
   function blurRect(W, H, layer, t) {
     const L = atTime(layer, t), w = L.w * W, h = L.h * H;
@@ -225,6 +275,7 @@ const TextFX = (() => {
   function drawLayer(ctx, W, H, layer, t) {
     if (layer.type === "image") return drawImageLayer(ctx, W, H, layer, t);
     if (layer.type === "blur") return null;
+    if (layer.type === "shape") return drawShapeLayer(ctx, W, H, layer, t);
     if (t < layer.start || t > layer.end) return null;
     const L = atTime(Object.assign({}, DEFAULTS, layer), t);
     if (t < L.start || t > L.end) return null;
@@ -504,6 +555,6 @@ const TextFX = (() => {
     await Promise.all(tasks); loaded.add(family);
   }
 
-  return { DEFAULTS, ANIMS, LOOPS, KFP, getStrokes, drawLayer, drawAll, loadFont, isLoaded: f => loaded.has(f),
+  return { DEFAULTS, ANIMS, LOOPS, KFP, SHAPE_ANIMS, getStrokes, drawLayer, drawAll, loadFont, isLoaded: f => loaded.has(f),
            OUTS, IMG_OUTS, atTime, ensureKF, kfAt, snapshot, drawBlurPreview, drawMaskOne, blurRect, preloadImages, getImg };
 })();
