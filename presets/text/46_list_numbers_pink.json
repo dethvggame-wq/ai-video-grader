@@ -1,0 +1,24 @@
+{
+  "name": "បញ្ជីលេខ ផ្កាឈូក",
+  "icon": "🔢",
+  "category": "list",
+  "layer": {
+    "text": "សម្អាតមុខ\nម៉ាស្សា\nលាបក្រែម",
+    "font": "Kantumruy Pro",
+    "weight": 700,
+    "size": 0.055,
+    "align": "left",
+    "x": 0.1,
+    "y": 0.55,
+    "color": "#ffffff",
+    "bullet": "num",
+    "bulletColor": "#ec4899",
+    "bulletInk": "#ffffff",
+    "shadow": true,
+    "shadowAmt": 60,
+    "anim": "slide_left",
+    "stagger": 0.5,
+    "lineGap": 1.9,
+    "end": 6
+  }
+}

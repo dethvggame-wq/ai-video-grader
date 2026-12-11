@@ -87,6 +87,16 @@ const I18N_DICT = {
   "ដុំចុងក្រោយគ្មានដុំបន្ទាប់ទេ — ជ្រើសដុំមុន ដើម្បីដាក់ Transition": "The last clip has no next clip — pick an earlier clip",
   "ជ្រើសបានច្រើន video ម្តង (Ctrl / Shift + ចុច)": "You can pick several videos at once (Ctrl / Shift + click)",
   "បានបញ្ចូល video": "Imported videos:", "ចាក់តគ្នាតាមលំដាប់": "played in order",
+  // v2.1 — transition ត្រួតគ្នា
+  "លាយចូលគ្នា": "Dissolve", "ងងឹត": "Fade to black", "ប្រផេះ": "Gray fade", "Zoom ចូល": "Zoom in", "រុញទៅឆ្វេង": "Push left",
+  "រុញទៅស្តាំ": "Push right", "រុញឡើង": "Push up", "រុញចុះ": "Push down", "បោសទន់ឆ្វេង": "Soft wipe left", "បោសទន់ឡើង": "Soft wipe up",
+  "បោសឆ្វេង": "Wipe left", "បោសស្តាំ": "Wipe right", "បោសទ្រេត": "Diagonal wipe", "រង្វង់បើក": "Circle open", "រង្វង់បិទ": "Circle close",
+  "បើកទ្វារ": "Door open", "បើកផ្ដេក": "Split open", "នាឡិកា": "Clock wipe", "ច្របាច់": "Squeeze",
+  "មាសខ្មៅ Moul": "Black gold Moul", "ក្រហមដិត Koulen": "Bold red Koulen", "កញ្ចក់ស្រទន់": "Soft glass", "ទំនើប Teal": "Modern teal",
+  "សរសេរដៃ ស្នេហា": "Handwritten love", "Neon បៃតង": "Green neon", "កំប្លែង លឿង": "Comic yellow", "សម្រង់សម្តី": "Quote",
+  "អក្សររត់លឿង": "Yellow subtitle", "ឈ្មោះ ស្វាយ": "Purple name tag", "ឈ្មោះ Highlight": "Highlight name tag",
+  "បញ្ជីលេខ ផ្កាឈូក": "Pink numbered list", "បញ្ជីកាតស": "White card list", "ស្លាក NEW": "NEW badge", "ស្លាក ឥតគិតថ្លៃ": "FREE badge",
+  "លេខទូរស័ព្ទ": "Phone number", "លេខធំ 100%": "Big 100%", "ប្រណីត ផ្កាឈូក": "Elegant pink", "ចំណងជើង 3D ក្រហម": "Red 3D title",
   // backend messages
   "មិនអាចទាញយក font": "Can't download font", "បានទេ — ពិនិត្យ internet (ត្រូវការតែលើកដំបូង)": "— check your internet (needed the first time only)",
   "មិនអាចបើករូបភាពនេះបានទេ": "Can't open this image", "មិនអាចយករូបពី video នៅពេលនេះបានទេ": "Can't read a frame at this time",

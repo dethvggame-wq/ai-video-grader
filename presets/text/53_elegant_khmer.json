@@ -1,0 +1,19 @@
+{
+  "name": "ប្រណីត ផ្កាឈូក",
+  "icon": "🌸",
+  "category": "title",
+  "layer": {
+    "text": "សូមអរគុណ",
+    "font": "Moulpali",
+    "weight": 400,
+    "size": 0.1,
+    "color": "#ffffff",
+    "color2": "#fbcfe8",
+    "glow": "#f9a8d4",
+    "shadow": false,
+    "anim": "blur",
+    "durIn": 1.2,
+    "loop": "float",
+    "y": 0.45
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "name": "ឈ្មោះ ស្វាយ",
+  "icon": "🟣",
+  "category": "lower",
+  "layer": {
+    "text": "Dr. សុភា\nអ្នកជំនាញសម្រស់",
+    "font": "Kantumruy Pro",
+    "weight": 700,
+    "size": 0.048,
+    "align": "left",
+    "x": 0.06,
+    "y": 0.8,
+    "color": "#ffffff",
+    "box": {
+      "color": "#7c3aed",
+      "opacity": 0.92,
+      "radius": 0.25,
+      "padX": 0.5,
+      "padY": 0.2,
+      "mode": "line"
+    },
+    "shadow": false,
+    "anim": "slide_left",
+    "stagger": 0.25,
+    "lineGap": 1.6
+  }
+}

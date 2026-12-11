@@ -342,7 +342,7 @@ class Api:
         W, H = grader.output_size(canvas["w"], canvas["h"], opts.get("res", "orig"))
         fps = float(opts.get("fps") or canvas["fps"] or 30)
         fps = max(1.0, min(60.0, fps))
-        dur = sum(grader.clip_duration(c) for c in clips)
+        dur = grader.project_duration(clips)
         t0 = max(0.0, float(t0 or 0))
         t1 = min(dur, float(t1 or 0))
         n = max(0, int(round((t1 - t0) * fps)))
@@ -366,19 +366,27 @@ class Api:
         return {"w": tw, "h": th, "fps": fps, "t0": t0, "frames": n, "mw": mw, "mh": mh, "outW": W, "outH": H,
                 "masks": [{"i": j["i"], "start": j["start"], "frames": j["frames"]} for j in jobs]}
 
-    def export_mask_frames(self, job, start, frames):
+    @staticmethod
+    def _save_frames(folder, prefix, start, frames):
+        """រក្សា frame PNG — "=" មានន័យថាដូច frame មុន (មិនបាច់ផ្ញើម្តងទៀត → export លឿន)"""
         for i, data in enumerate(frames):
-            raw = base64.b64decode(data.split(",", 1)[1])
-            with open(os.path.join(EXPORT["jobs"][job]["dir"], f"m_{start + i:05d}.png"), "wb") as f:
-                f.write(raw)
+            path = os.path.join(folder, f"{prefix}_{start + i:05d}.png")
+            if data == "=":
+                prev = os.path.join(folder, f"{prefix}_{start + i - 1:05d}.png")
+                try:
+                    os.link(prev, path)
+                except OSError:
+                    shutil.copyfile(prev, path)
+                continue
+            with open(path, "wb") as f:
+                f.write(base64.b64decode(data.split(",", 1)[1]))
         return True
 
+    def export_mask_frames(self, job, start, frames):
+        return self._save_frames(EXPORT["jobs"][job]["dir"], "m", start, frames)
+
     def export_frames(self, start, frames):
-        for i, data in enumerate(frames):
-            raw = base64.b64decode(data.split(",", 1)[1])
-            with open(os.path.join(EXPORT["dir"], f"f_{start + i:05d}.png"), "wb") as f:
-                f.write(raw)
-        return True
+        return self._save_frames(EXPORT["dir"], "f", start, frames)
 
     def export_finish(self):
         try:

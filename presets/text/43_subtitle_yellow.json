@@ -1,0 +1,22 @@
+{
+  "name": "អក្សររត់លឿង",
+  "icon": "🟨",
+  "category": "sub",
+  "layer": {
+    "text": "សូមស្វាគមន៍មកកាន់ហាងយើងខ្ញុំ",
+    "font": "Kantumruy Pro",
+    "weight": 700,
+    "size": 0.05,
+    "color": "#fde047",
+    "strokes": [
+      {
+        "color": "#000000",
+        "width": 0.12
+      }
+    ],
+    "shadow": true,
+    "shadowAmt": 80,
+    "anim": "fade",
+    "y": 0.86
+  }
+}

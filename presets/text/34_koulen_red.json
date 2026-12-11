@@ -1,0 +1,27 @@
+{
+  "name": "ក្រហមដិត Koulen",
+  "icon": "🔥",
+  "category": "title",
+  "layer": {
+    "text": "ប្រូម៉ូសិនពិសេស",
+    "font": "Koulen",
+    "weight": 400,
+    "size": 0.1,
+    "color": "#ffffff",
+    "strokes": [
+      {
+        "color": "#dc2626",
+        "width": 0.08
+      },
+      {
+        "color": "#ffffff",
+        "width": 0.05
+      }
+    ],
+    "shadow": true,
+    "shadowAmt": 70,
+    "anim": "pop",
+    "loop": "pulse",
+    "y": 0.42
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "name": "ស្លាក ឥតគិតថ្លៃ",
+  "icon": "🎁",
+  "category": "badge",
+  "layer": {
+    "text": "ឥតគិតថ្លៃ",
+    "font": "Koulen",
+    "weight": 400,
+    "size": 0.07,
+    "x": 0.22,
+    "y": 0.2,
+    "color": "#7f1d1d",
+    "box": {
+      "color": "#fde047",
+      "opacity": 1,
+      "radius": 0.3,
+      "padX": 0.5,
+      "padY": 0.2,
+      "mode": "block"
+    },
+    "rotate": -8,
+    "shadow": true,
+    "anim": "bounce",
+    "loop": "wiggle"
+  }
+}

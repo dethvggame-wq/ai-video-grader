@@ -1,0 +1,21 @@
+{
+  "name": "ឈ្មោះ Highlight",
+  "icon": "➖",
+  "category": "lower",
+  "layer": {
+    "text": "SOK DARA\nFounder & CEO",
+    "font": "Poppins ExtraBold",
+    "weight": 700,
+    "size": 0.045,
+    "align": "left",
+    "x": 0.07,
+    "y": 0.82,
+    "color": "#ffffff",
+    "highlight": "#0ea5e9",
+    "shadow": true,
+    "shadowAmt": 50,
+    "anim": "highlight",
+    "stagger": 0.3,
+    "lineGap": 1.5
+  }
+}

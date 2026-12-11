@@ -1,0 +1,28 @@
+{
+  "name": "មាសខ្មៅ Moul",
+  "icon": "🏆",
+  "category": "title",
+  "layer": {
+    "text": "ពិសេសបំផុត",
+    "font": "Moul",
+    "weight": 400,
+    "size": 0.09,
+    "color": "#fde68a",
+    "color2": "#d97706",
+    "strokes": [
+      {
+        "color": "#1c1203",
+        "width": 0.05
+      }
+    ],
+    "shadow3d": {
+      "color": "#78350f",
+      "depth": 0.06
+    },
+    "shadow": false,
+    "anim": "zoom",
+    "durIn": 0.8,
+    "loop": "float",
+    "y": 0.42
+  }
+}

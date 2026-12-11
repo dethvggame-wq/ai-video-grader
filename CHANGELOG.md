@@ -1,5 +1,19 @@
 # មានអ្វីថ្មី
 
+## 2.1.0
+- 🔀 **Transition ថ្មី ត្រួតគ្នា ដូច CapCut** — ចុងដុំ video មុន លាយចូលដុំបន្ទាប់ដោយរលូន (មិនកាត់ផ្តាច់ទៀត)
+  - ២២ ប្រភេទ៖ លាយចូលគ្នា, ងងឹត, Flash ស, ប្រផេះ, Zoom ចូល, ព្រិល, រុញ ៤ ទិស, បោស/បោសទន់, បោសទ្រេត,
+    រង្វង់បើក/បិទ, បើកទ្វារ, បើកផ្ដេក, នាឡិកា, Pixel, ច្របាច់
+  - សំឡេងក៏លាយគ្នាដែរ (crossfade); preview ដូចនឹង video ដែល export
+- 🐞 ជួសជុល៖ video ទូរស័ព្ទដែលមានសំឡេងវែងជាងរូប → ចុងដុំលោត/ខ្មៅ ពេល transition
+- ⚡ **Export លឿនជាងមុន**៖
+  - ប្រើ GPU (NVIDIA / Intel / AMD) ដោយស្វ័យប្រវត្តិ បើកុំព្យូទ័រមាន
+  - កែពណ៌មុនពង្រីកទំហំ (2K / 4K លឿនជាង)
+  - អក្សរដែលនៅស្ងៀម មិនបាច់គូរម្តងទៀតរាល់ frame
+- 🔤 **Font ថ្មី**៖ ខ្មែរ +១៣ (Khmer, Koh Santepheap, Noto Sans Khmer Black/Light, Battambang Black…)
+  និង English +៤៨ (Montserrat Black, Poppins ExtraBold, Teko, Kanit, Orbitron, Sacramento, Cinzel…)
+- ✨ **Template អក្សរថ្មី ២២** (មាសខ្មៅ Moul, កញ្ចក់ស្រទន់, Neon, កំប្លែង, Retro Wave, ស្លាក NEW / ឥតគិតថ្លៃ…)
+
 ## 2.0.2
 - 🐞 Export៖ បើ ffmpeg មិនព្រម export ម្តងទាំងមូល → app export ដុំ video ម្តងមួយៗ ហើយតភ្ជាប់ដោយស្វ័យប្រវត្តិ (លទ្ធផលដូចគ្នា)
 - 🧾 សារ error ច្បាស់ជាងមុន (ប្រាប់ដុំ video ណាដែលមានបញ្ហា) និងកត់ error ពេញលេញក្នុង app.log

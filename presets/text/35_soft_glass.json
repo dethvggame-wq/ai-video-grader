@@ -1,0 +1,26 @@
+{
+  "name": "កញ្ចក់ស្រទន់",
+  "icon": "🫧",
+  "category": "title",
+  "layer": {
+    "text": "ថែរក្សាសម្រស់\nជារៀងរាល់ថ្ងៃ",
+    "font": "Kantumruy Pro",
+    "weight": 700,
+    "size": 0.065,
+    "color": "#ffffff",
+    "box": {
+      "color": "#ffffff",
+      "opacity": 0.18,
+      "radius": 0.4,
+      "padX": 0.6,
+      "padY": 0.35,
+      "mode": "block"
+    },
+    "shadow": true,
+    "shadowAmt": 40,
+    "anim": "blur",
+    "stagger": 0.3,
+    "lineGap": 1.5,
+    "y": 0.5
+  }
+}

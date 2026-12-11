@@ -1,0 +1,26 @@
+{
+  "name": "ស្លាក NEW",
+  "icon": "🆕",
+  "category": "badge",
+  "layer": {
+    "text": "NEW",
+    "font": "Russo One",
+    "weight": 400,
+    "size": 0.07,
+    "x": 0.8,
+    "y": 0.18,
+    "color": "#ffffff",
+    "box": {
+      "color": "#16a34a",
+      "opacity": 1,
+      "radius": 1,
+      "padX": 0.6,
+      "padY": 0.25,
+      "mode": "block"
+    },
+    "rotate": 8,
+    "shadow": true,
+    "anim": "pop",
+    "loop": "pulse"
+  }
+}

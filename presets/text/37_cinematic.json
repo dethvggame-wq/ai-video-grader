@@ -1,0 +1,19 @@
+{
+  "name": "Cinematic",
+  "icon": "🎬",
+  "category": "title",
+  "layer": {
+    "text": "THE JOURNEY",
+    "font": "Cinzel",
+    "weight": 700,
+    "size": 0.075,
+    "color": "#f5f5f4",
+    "glow": "#a8a29e",
+    "shadow": false,
+    "anim": "blur",
+    "durIn": 1.4,
+    "durOut": 1.0,
+    "animOut": "blur",
+    "y": 0.5
+  }
+}

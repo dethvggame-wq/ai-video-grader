@@ -21,11 +21,40 @@ def catalog():
             data = json.load(f)
     except (OSError, ValueError):
         data = {"khmer": ["Kantumruy Pro"], "english": ["Inter"]}
-    out = [{"family": n, "script": "km"} for n in data.get("khmer", [])]
-    out += [{"family": n, "script": "en"} for n in data.get("english", [])]
+    out = [{"family": display(n), "script": "km"} for n in data.get("khmer", [])]
+    out += [{"family": display(n), "script": "en"} for n in data.get("english", [])]
     for fam in out:
-        fam["cached"] = os.path.exists(_path(fam["family"], 400))
+        base, w, _ = resolve(fam["family"])
+        fam["cached"] = os.path.exists(_path(base, w))
     return out
+
+
+# "Kantumruy Pro@300" → font ក្រាស់/ស្តើងផ្សេងៗ បង្ហាញជា "Kantumruy Pro Light"
+WEIGHT_NAMES = {100: "Thin", 200: "ExtraLight", 300: "Light", 500: "Medium", 600: "SemiBold", 800: "ExtraBold", 900: "Black"}
+_BY_NAME = {f"{n}": w for w, n in WEIGHT_NAMES.items()}
+
+
+def display(entry):
+    if "@" in entry:
+        base, w = entry.rsplit("@", 1)
+        return f"{base} {WEIGHT_NAMES.get(int(w), w)}"
+    return entry
+
+
+def resolve(family):
+    """ឈ្មោះបង្ហាញ → (family ពិត, weight ធម្មតា, weight ដិត)"""
+    try:
+        with open(CATALOG, encoding="utf-8") as f:
+            data = json.load(f)
+        if family in data.get("khmer", []) + data.get("english", []):   # ឈ្មោះពិត ដូចជា "Archivo Black"
+            return family, 400, 700
+    except (OSError, ValueError):
+        pass
+    parts = family.rsplit(" ", 1)
+    if len(parts) == 2 and parts[1] in _BY_NAME:
+        w = _BY_NAME[parts[1]]
+        return parts[0], w, (w if w >= 700 else 700)
+    return family, 400, 700
 
 
 def _path(family, weight):
@@ -60,9 +89,10 @@ def _download(family, weight):
 
 def get(family):
     """ត្រឡប់ {"400": path|None, "700": path|None}"""
+    base, wr, wb = resolve(family)
     with _LOCK:
-        regular = _download(family, 400)
-        bold = _download(family, 700) if regular else None
+        regular = _download(base, wr)
+        bold = (regular if wb == wr else _download(base, wb)) if regular else None
     return {"400": regular, "700": bold}
 
 

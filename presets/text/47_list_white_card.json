@@ -1,0 +1,31 @@
+{
+  "name": "បញ្ជីកាតស",
+  "icon": "🤍",
+  "category": "list",
+  "layer": {
+    "text": "គុណភាពខ្ពស់\nតម្លៃសមរម្យ\nសេវាល្អ",
+    "font": "Battambang",
+    "weight": 700,
+    "size": 0.055,
+    "align": "left",
+    "x": 0.1,
+    "y": 0.55,
+    "color": "#111827",
+    "bullet": "check",
+    "bulletColor": "#f59e0b",
+    "bulletInk": "#ffffff",
+    "box": {
+      "color": "#ffffff",
+      "opacity": 0.92,
+      "radius": 1,
+      "padX": 0.45,
+      "padY": 0.18,
+      "mode": "line"
+    },
+    "shadow": false,
+    "anim": "pop",
+    "stagger": 0.4,
+    "lineGap": 1.8,
+    "end": 6
+  }
+}

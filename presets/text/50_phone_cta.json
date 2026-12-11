@@ -1,0 +1,24 @@
+{
+  "name": "លេខទូរស័ព្ទ",
+  "icon": "📞",
+  "category": "lower",
+  "layer": {
+    "text": "☎ 012 345 678",
+    "font": "Poppins ExtraBold",
+    "weight": 700,
+    "size": 0.06,
+    "color": "#ffffff",
+    "box": {
+      "color": "#16a34a",
+      "opacity": 1,
+      "radius": 1,
+      "padX": 0.6,
+      "padY": 0.28,
+      "mode": "block"
+    },
+    "shadow": true,
+    "anim": "slide_up",
+    "loop": "pulse",
+    "y": 0.85
+  }
+}

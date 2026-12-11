@@ -1,0 +1,24 @@
+{
+  "name": "សម្រង់សម្តី",
+  "icon": "💬",
+  "category": "sub",
+  "layer": {
+    "text": "«ភាពស្រស់ស្អាត ចាប់ផ្តើមពីការថែទាំ»",
+    "font": "Battambang",
+    "weight": 700,
+    "size": 0.05,
+    "color": "#ffffff",
+    "box": {
+      "color": "#000000",
+      "opacity": 0.55,
+      "radius": 0.3,
+      "padX": 0.6,
+      "padY": 0.3,
+      "mode": "block"
+    },
+    "shadow": false,
+    "anim": "typewriter",
+    "durIn": 1.6,
+    "y": 0.78
+  }
+}

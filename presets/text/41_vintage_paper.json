@@ -1,0 +1,23 @@
+{
+  "name": "Vintage",
+  "icon": "📜",
+  "category": "title",
+  "layer": {
+    "text": "Since 1999",
+    "font": "Abril Fatface",
+    "weight": 400,
+    "size": 0.1,
+    "color": "#7c2d12",
+    "box": {
+      "color": "#fef3c7",
+      "opacity": 0.95,
+      "radius": 0.08,
+      "padX": 0.6,
+      "padY": 0.25,
+      "mode": "block"
+    },
+    "shadow": false,
+    "anim": "zoom",
+    "y": 0.45
+  }
+}

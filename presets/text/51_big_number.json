@@ -1,0 +1,23 @@
+{
+  "name": "លេខធំ 100%",
+  "icon": "💯",
+  "category": "title",
+  "layer": {
+    "text": "100%",
+    "font": "Bebas Neue",
+    "weight": 400,
+    "size": 0.22,
+    "color": "#ffffff",
+    "color2": "#f472b6",
+    "strokes": [
+      {
+        "color": "#831843",
+        "width": 0.03
+      }
+    ],
+    "shadow": true,
+    "anim": "zoom",
+    "loop": "pulse",
+    "y": 0.42
+  }
+}

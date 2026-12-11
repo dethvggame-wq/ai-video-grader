@@ -1,0 +1,27 @@
+{
+  "name": "កំប្លែង លឿង",
+  "icon": "💛",
+  "category": "title",
+  "layer": {
+    "text": "WOW!",
+    "font": "Luckiest Guy",
+    "weight": 400,
+    "size": 0.16,
+    "color": "#facc15",
+    "strokes": [
+      {
+        "color": "#000000",
+        "width": 0.09
+      }
+    ],
+    "shadow3d": {
+      "color": "#f97316",
+      "depth": 0.1
+    },
+    "shadow": false,
+    "rotate": -6,
+    "anim": "bounce",
+    "loop": "wiggle",
+    "y": 0.42
+  }
+}

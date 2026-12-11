@@ -10,6 +10,7 @@ import re
 import shutil
 import subprocess
 import tempfile
+import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PRESET_DIR = os.path.join(HERE, "presets", "color")
@@ -59,6 +60,20 @@ def load_presets():
 
 
 # ---------------------------------------------------------------- video
+def video_duration(video_path):
+    """ប្រវែងរូបភាព video ពិតប្រាកដ (ទូរស័ព្ទច្រើនមានសំឡេងវែងជាងរូប → កុំឲ្យចុងដុំខ្វះរូប)"""
+    try:
+        r = _run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=duration,nb_frames,r_frame_rate",
+                  "-of", "json", video_path], check=True)
+        st = json.loads(r.stdout)["streams"][0]
+        d = float(st.get("duration") or 0)
+        if d > 0:
+            return min(d, get_duration(video_path))
+    except Exception:  # noqa: BLE001
+        pass
+    return get_duration(video_path)
+
+
 def get_duration(video_path):
     out = _run(["ffprobe", "-v", "error", "-show_entries", "format=duration",
                 "-of", "default=noprint_wrappers=1:nokey=1", video_path], check=True)
@@ -214,7 +229,7 @@ def video_info(video_path):
     fps = float(num) / float(den or 1) if float(num) else 30.0
     if not 1 <= fps <= 120:
         fps = 30.0
-    return {"w": w, "h": h, "fps": round(fps, 3), "duration": get_duration(video_path),
+    return {"w": w, "h": h, "fps": round(fps, 3), "duration": video_duration(video_path),
             "hdr": bool(color_info(video_path).get("hdr"))}
 
 
@@ -477,18 +492,51 @@ def clip_duration(c):
 # ======================= ✨ Effect និង 🔀 Transition (ដុំ video) =======================
 # ត្រូវគ្នានឹង preview ក្នុង ui.html (clipFx) — ពេល t = វិនាទីក្នុងដុំ video (ក្រោយល្បឿន)
 EFFECTS = ("zoomin", "zoomout", "pulse", "shake", "mirror", "bw", "sepia", "blur")
-TRANSITIONS = ("fade", "white", "zoom", "blur", "slideleft", "slideup")
+# 🔀 Transition ត្រួតគ្នា (ដូច CapCut)៖ ចុងដុំ A លាយជាមួយដើមដុំ B — ប្រើ xfade របស់ ffmpeg
+TRANSITIONS = ("fade", "fadeblack", "fadewhite", "fadegrays", "zoomin", "slideleft", "slideright", "slideup",
+               "slidedown", "wipeleft", "wiperight", "smoothleft", "smoothup", "circleopen", "circleclose",
+               "vertopen", "horzopen", "radial", "pixelize", "hblur", "diagtl", "squeezeh")
+OLD_TR = {"white": "fadewhite", "zoom": "zoomin", "blur": "hblur"}
 
 
-def trans_half(clips, i):
-    """ពាក់កណ្តាល transition នៅចុងដុំទី i (ទៅដុំ i+1) — 0 បើគ្មាន"""
+def trans_overlap(clips, i):
+    """រយៈពេលត្រួតគ្នារវាងដុំ i និង i+1 (0 បើគ្មាន transition)"""
     if i < 0 or i >= len(clips) - 1:
         return 0.0, None
     tr = clips[i].get("tr") or {}
-    if tr.get("type") not in TRANSITIONS:
+    t = OLD_TR.get(tr.get("type"), tr.get("type"))
+    if t not in TRANSITIONS:
         return 0.0, None
-    d = max(0.1, min(2.0, float(tr.get("d", 0.6) or 0.6)))
-    return min(d / 2, clip_duration(clips[i]) / 2, clip_duration(clips[i + 1]) / 2), tr["type"]
+    d = max(0.1, min(2.0, float(tr.get("d", 0.8) or 0.8)))
+    return round(min(d, clip_duration(clips[i]) * 0.5, clip_duration(clips[i + 1]) * 0.5), 3), t
+
+
+def project_duration(clips):
+    return sum(clip_duration(c) for c in clips) - sum(trans_overlap(clips, i)[0] for i in range(len(clips) - 1))
+
+
+def trans_half(clips, i):                  # transition ចាស់ (មិនត្រួត) — លែងប្រើ
+    return 0.0, None
+
+
+def join_graph(n, W, H, fps, clips, any_audio, vlab, alab):
+    """តភ្ជាប់ដុំ video៖ មាន transition → xfade/acrossfade (ត្រួតគ្នា), គ្មាន → concat"""
+    fc, cv, ca = [], vlab(0), alab(0)
+    D = clip_duration(clips[0])
+    for i in range(1, n):
+        d, t = trans_overlap(clips, i - 1)
+        nv, na = vlab(i), alab(i)
+        if t:
+            fc.append(f"[{cv}][{nv}]xfade=transition={t}:duration={d:.3f}:offset={D - d:.3f}[jv{i}]")
+            if any_audio:
+                fc.append(f"[{ca}][{na}]acrossfade=d={d:.3f}:c1=tri:c2=tri[ja{i}]")
+            D += clip_duration(clips[i]) - d
+        else:
+            fc.append(f"[{cv}]" + (f"[{ca}]" if any_audio else "") + f"[{nv}]" + (f"[{na}]" if any_audio else "") +
+                      f"concat=n=2:v=1:a={1 if any_audio else 0}[jv{i}]" + (f"[ja{i}]" if any_audio else ""))
+            D += clip_duration(clips[i])
+        cv, ca = f"jv{i}", f"ja{i}"
+    return fc, cv, ca, D
 
 
 def clip_fx_graph(i, clips, W, H, fps, src_label):
@@ -576,23 +624,40 @@ def ffmpeg_error(stderr):
     return msg[:600] or "ffmpeg error"
 
 
+_INFO = {}
+
+
+def _info_cached(path):
+    if path not in _INFO:
+        _INFO[path] = video_info(path)
+    return _INFO[path]
+
+
 def _clip_parts(i, c, clips, sources, W, H, fps, color_chain, vin, ain, has_aud, any_audio):
     """filter សម្រាប់ដុំ video មួយ៖ កាត់ → ល្បឿន → ទំហំ → ពណ៌ → effect/transition → [vc{i}] [ac{i}]"""
     sp = max(0.05, float(c.get("speed", 1) or 1))
     a, b = float(c["in"]), float(c["out"])
+    fit = f"scale={W}:{H}:force_original_aspect_ratio=decrease:force_divisible_by=2:flags=bicubic,setsar=1"
+    color = f"{c.get('chain', color_chain) or 'null'},format=yuv420p"
+    try:
+        si = _info_cached(sources[c["sid"]])
+        small = si["w"] * si["h"] < W * H          # video តូចជាង output → កែពណ៌មុនពង្រីក (លឿនជាង)
+    except Exception:  # noqa: BLE001
+        small = False
+    body = (f"scale=out_range=tv,format=yuv420p,{color},{fit}" if small
+            else f"{fit},scale=out_range=tv,format=yuv420p,{color}")
     fc = [f"[{vin}]trim=start={a:.3f}:end={b:.3f},setpts=(PTS-STARTPTS)/{sp:.5f},"
-          f"{pre_filter(sources[c['sid']])}"
-          f"scale={W}:{H}:force_original_aspect_ratio=decrease:force_divisible_by=2:flags=bicubic,"
-          f"setsar=1,fps={fps},scale=out_range=tv,format=yuv420p,"
-          f"{c.get('chain', color_chain) or 'null'},format=yuv420p,"   # ពណ៌លើ video នីមួយៗ → ផ្ទៃខ្មៅ (letterbox) នៅខ្មៅ
+          f"{pre_filter(sources[c['sid']])}fps={fps},{body},"     # ពណ៌លើ video នីមួយៗ → ផ្ទៃខ្មៅ (letterbox) នៅខ្មៅ
           f"pad={W}:{H}:(ow-iw)/2:(oh-ih)/2:black[vp{i}]"]
     fl, lab = clip_fx_graph(i, clips, W, H, fps, f"vp{i}")
     fc += fl
-    fc.append(f"[{lab}]null[vc{i}]")
+    L = clip_duration(c)                 # ប្រវែងពិតប្រាកដ (frame ចុងក្រោយពង្រីកបើខ្វះ) → transition ត្រូវពេល
+    fc.append(f"[{lab}]tpad=stop_mode=clone:stop_duration=0.5,trim=duration={L:.4f},setpts=PTS-STARTPTS,settb=AVTB[vc{i}]")
     if any_audio:
         if has_aud:
             fc.append(f"[{ain}]atrim=start={a:.3f}:end={b:.3f},asetpts=PTS-STARTPTS,{_atempo(sp)},"
-                      f"aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo[ac{i}]")
+                      f"aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo,"
+                      f"apad,atrim=duration={L:.4f}[ac{i}]")
         else:                  # video គ្មានសំឡេង → ដាក់ស្ងាត់
             fc.append(f"anullsrc=r=48000:cl=stereo,atrim=0:{clip_duration(c):.3f},"
                       f"aformat=sample_fmts=fltp:channel_layouts=stereo[ac{i}]")
@@ -617,17 +682,69 @@ def _overlay_parts(cur, idx, fps, W, H, jobs, text_dir, t0, has_text):
         fc += [f"[{idx}:v]scale={W}:{H},format=rgba,setpts=PTS+{t0:.3f}/TB[t]",
                f"[{cur}][t]overlay=0:0:eof_action=pass:format=auto[ct]"]
         cur = "ct"
-    fc.append(f"[{cur}]format=yuv420p[v]")
+    fc.append(f"[{cur}]format=yuv420p[v]" if (jobs or has_text) else f"[{cur}]null[v]")
     return inputs, fc
 
 
-def _enc_args(W, H, fps, crf, any_audio, out_path, amap="[acat]"):
+_HW = {}
+
+
+def hw_encoder():
+    """រក encoder GPU (NVIDIA / Intel / AMD) — លឿនជាង CPU ច្រើនដង; None បើគ្មាន"""
+    if "enc" in _HW:
+        return _HW["enc"]
+    _HW["enc"] = None
+    try:
+        names = _run(["ffmpeg", "-hide_banner", "-encoders"]).stdout
+    except Exception:  # noqa: BLE001
+        return None
+    for enc in ("h264_nvenc", "h264_qsv", "h264_amf"):
+        if enc not in names:
+            continue
+        r = _run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-f", "lavfi", "-i", "color=black:s=1280x720:r=30:d=0.5",
+                  "-pix_fmt", "yuv420p", "-c:v", enc, "-f", "null", "-"], timeout=30)
+        if r.returncode == 0:
+            _HW["enc"] = enc
+            break
+    print(f"video encoder: {_HW['enc'] or 'libx264 (CPU)'}")
+    return _HW["enc"]
+
+
+def _venc(crf, hw):
+    q = str(int(crf) + 3)
+    if hw == "h264_nvenc":
+        return ["-c:v", hw, "-preset", "p4", "-rc", "vbr", "-cq", q, "-b:v", "0", "-maxrate", "80M", "-bufsize", "160M"]
+    if hw == "h264_qsv":
+        return ["-c:v", hw, "-preset", "faster", "-global_quality", q]
+    if hw == "h264_amf":
+        return ["-c:v", hw, "-quality", "speed", "-rc", "cqp", "-qp_i", q, "-qp_p", q, "-qp_b", q]
+    return ["-c:v", "libx264", "-preset", "veryfast", "-crf", str(crf)]
+
+
+def _enc_args(W, H, fps, crf, any_audio, out_path, amap="[acat]", hw=None):
     big = W * H > 2560 * 1440
     return [*(["-map", amap, "-c:a", "aac", "-b:a", "192k"] if any_audio else []),
-            "-c:v", "libx264", "-preset", "veryfast", "-crf", str(crf), "-r", f"{fps}", "-pix_fmt", "yuv420p",
-            *(["-level:v", "5.2"] if big or fps > 30 else []),
+            *_venc(crf, hw), "-r", f"{fps}", "-pix_fmt", "yuv420p",
+            *(["-level:v", "5.2"] if (big or fps > 30) and not hw else []),
             "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv",
             "-movflags", "+faststart", out_path]
+
+
+def _run_enc(base, W, H, fps, crf, any_audio, out_path):
+    """export ដោយ GPU (បើមាន) — បរាជ័យ → CPU (libx264)"""
+    hw = hw_encoder()
+    if hw:
+        t = time.time()
+        r = _run(base + _enc_args(W, H, fps, crf, any_audio, out_path, hw=hw))
+        if r.returncode == 0:
+            print(f"export with {hw}: {time.time() - t:.1f}s")
+            return r
+        print(f"{hw} failed, using CPU: {ffmpeg_error(r.stderr)}")
+        _HW["enc"] = None
+    t = time.time()
+    r = _run(base + _enc_args(W, H, fps, crf, any_audio, out_path))
+    print(f"export with libx264: {time.time() - t:.1f}s")
+    return r
 
 
 def export_project(sources, clips, W, H, fps, color_chain, text_dir, t0, out_path, blur_jobs=None,
@@ -663,17 +780,17 @@ def _export_single(sources, clips, W, H, fps, color_chain, text_dir, t0, out_pat
         fc.append(f"[{k}:v]split={n}" + "".join(f"[v{k}_{i}]" for i in uses[sid]) if n > 1 else f"[{k}:v]null[v{k}_{uses[sid][0]}]")
         if aud[sid] and any_audio:
             fc.append(f"[{k}:a]asplit={n}" + "".join(f"[a{k}_{i}]" for i in uses[sid]) if n > 1 else f"[{k}:a]anull[a{k}_{uses[sid][0]}]")
-    pads = ""
     for i, c in enumerate(clips):
         k = idx_of[c["sid"]]
         fc += _clip_parts(i, c, clips, sources, W, H, fps, color_chain, f"v{k}_{i}", f"a{k}_{i}", aud[c["sid"]], any_audio)
-        pads += f"[vc{i}]" + (f"[ac{i}]" if any_audio else "")
-    fc.append(f"{pads}concat=n={len(clips)}:v=1:a={1 if any_audio else 0}[vcat]" + ("[acat]" if any_audio else ""))
-    fc.append("[vcat]format=yuv444p[c0]")
+    jf, cv, ca, _ = join_graph(len(clips), W, H, fps, clips, any_audio, lambda i: f"vc{i}", lambda i: f"ac{i}")
+    fc += jf
+    fc.append(f"[{cv}]format=yuv444p[c0]" if (jobs or has_text) else f"[{cv}]null[c0]")
+    if any_audio:
+        fc.append(f"[{ca}]anull[acat]")
     oi, of = _overlay_parts("c0", len(order), fps, W, H, jobs, text_dir, t0, has_text)
-    cmd = ["ffmpeg", "-y", "-loglevel", "error", *inputs, *oi, "-filter_complex", ";".join(fc + of),
-           "-map", "[v]", *_enc_args(W, H, fps, crf, any_audio, out_path)]
-    r = _run(cmd)
+    base = ["ffmpeg", "-y", "-loglevel", "error", *inputs, *oi, "-filter_complex", ";".join(fc + of), "-map", "[v]"]
+    r = _run_enc(base, W, H, fps, crf, any_audio, out_path)
     if r.returncode != 0:
         print("ffmpeg stderr (one graph):\n" + (r.stderr or "")[-4000:])
         raise RuntimeError(ffmpeg_error(r.stderr))
@@ -697,15 +814,19 @@ def _export_segments(sources, clips, W, H, fps, color_chain, text_dir, t0, out_p
             segs.append(seg)
             if progress:
                 progress((i + 1) / (len(clips) + 1))
-        lst = os.path.join(tmp, "list.txt")
-        with open(lst, "w", encoding="utf-8") as f:
-            for sg in segs:
-                f.write("file '" + sg.replace("\\", "/") + "'\n")
-        oi, of = _overlay_parts("c0", 1, fps, W, H, jobs, text_dir, t0, has_text)
-        fc = ["[0:v]setpts=PTS-STARTPTS,format=yuv444p[c0]"] + of
-        cmd = ["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", lst, *oi,
-               "-filter_complex", ";".join(fc), "-map", "[v]", *_enc_args(W, H, fps, crf, any_audio, out_path, "0:a")]
-        r = _run(cmd)
+        ins = []
+        for sg in segs:
+            ins += ["-i", sg]
+        fc = []
+        for i in range(len(segs)):
+            fc.append(f"[{i}:v]setpts=PTS-STARTPTS,settb=AVTB[sv{i}]")
+            if any_audio:
+                fc.append(f"[{i}:a]asetpts=PTS-STARTPTS[sa{i}]")
+        jf, cv, ca, _ = join_graph(len(segs), W, H, fps, clips, any_audio, lambda i: f"sv{i}", lambda i: f"sa{i}")
+        fc += jf + [f"[{cv}]format=yuv444p[c0]" if (jobs or has_text) else f"[{cv}]null[c0]"] + ([f"[{ca}]anull[acat]"] if any_audio else [])
+        oi, of = _overlay_parts("c0", len(segs), fps, W, H, jobs, text_dir, t0, has_text)
+        base = ["ffmpeg", "-y", "-loglevel", "error", *ins, *oi, "-filter_complex", ";".join(fc + of), "-map", "[v]"]
+        r = _run_enc(base, W, H, fps, crf, any_audio, out_path)
         if r.returncode != 0:
             print("ffmpeg stderr (join):\n" + (r.stderr or "")[-4000:])
             raise RuntimeError(ffmpeg_error(r.stderr))
