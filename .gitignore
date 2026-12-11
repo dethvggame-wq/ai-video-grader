@@ -1,0 +1,6 @@
+app.log
+_backup/
+__pycache__/
+settings.json
+my_presets/
+fonts/

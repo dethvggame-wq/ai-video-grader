@@ -277,15 +277,47 @@ def _blur_filter(mode, strength, W, H):
     return f"boxblur=luma_radius={r}:luma_power=2:chroma_radius={max(1, min(r, base // 4 - 1))}:chroma_power=2"
 
 
-def export_full(video_path, color_chain, text_dir, fps, t0, out_path, blur_jobs=None, size=None):
-    """Export៖ ពណ៌ → blur/mosaic (layer នីមួយៗ មាន mask ផ្ទាល់ខ្លួន) → អក្សរ/sticker"""
+def has_audio(video_path):
+    r = _run(["ffprobe", "-v", "error", "-select_streams", "a", "-show_entries", "stream=index", "-of", "csv=p=0", video_path])
+    return bool(r.stdout.strip())
+
+
+def clips_edited(clips, duration):
+    """True បើ video ត្រូវបានកាត់ (មិនមែនមួយដុំពេញ)"""
+    if not clips:
+        return False
+    if len(clips) == 1 and clips[0]["in"] <= 0.01 and clips[0]["out"] >= duration - 0.05:
+        return False
+    return True
+
+
+def export_full(video_path, color_chain, text_dir, fps, t0, out_path, blur_jobs=None, size=None, clips=None):
+    """Export៖ កាត់/តភ្ជាប់ → ពណ៌ → blur/mosaic (layer នីមួយៗ មាន mask) → អក្សរ/sticker"""
     has_text = bool(text_dir) and bool(glob.glob(os.path.join(text_dir, "f_*.png")))
     jobs = [j for j in (blur_jobs or []) if glob.glob(os.path.join(j["dir"], "m_*.png"))]
-    if not has_text and not jobs:
+    cut = clips_edited(clips, get_duration(video_path))
+    if not has_text and not jobs and not cut:
         return apply_to_video(video_path, color_chain or "null", out_path)
     W, H = size
     inputs = ["-i", video_path]
-    fc = [f"[0:v]{pre_filter(video_path)}{color_chain or 'null'},format=yuv444p[c0]"]
+    fc, audio_map = [], ["-map", "0:a?"]
+    vsrc = "0:v"
+    if cut:                                             # ✂️ កាត់ video ហើយតភ្ជាប់ដុំដែលរក្សាទុក
+        k, aud = len(clips), has_audio(video_path)
+        fc.append(f"[0:v]split={k}" + "".join(f"[vs{i}]" for i in range(k)) if k > 1 else "[0:v]null[vs0]")
+        if aud:
+            fc.append(f"[0:a]asplit={k}" + "".join(f"[as{i}]" for i in range(k)) if k > 1 else "[0:a]anull[as0]")
+        pads = ""
+        for i, c in enumerate(clips):
+            a, b = float(c["in"]), float(c["out"])
+            fc.append(f"[vs{i}]trim=start={a:.3f}:end={b:.3f},setpts=PTS-STARTPTS[vc{i}]")
+            if aud:
+                fc.append(f"[as{i}]atrim=start={a:.3f}:end={b:.3f},asetpts=PTS-STARTPTS[ac{i}]")
+            pads += f"[vc{i}]" + (f"[ac{i}]" if aud else "")
+        fc.append(f"{pads}concat=n={k}:v=1:a={1 if aud else 0}[vcat]" + ("[acat]" if aud else ""))
+        vsrc = "vcat"
+        audio_map = ["-map", "[acat]"] if aud else []
+    fc.append(f"[{vsrc}]{pre_filter(video_path)}{color_chain or 'null'},format=yuv444p[c0]")
     cur, idx = "c0", 1
     for n, j in enumerate(jobs):
         s0, s1 = float(j["start"]), float(j["end"])
@@ -304,9 +336,9 @@ def export_full(video_path, color_chain, text_dir, fps, t0, out_path, blur_jobs=
         cur = "ct"
     fc.append(f"[{cur}]format=yuv420p[v]")
     base = ["ffmpeg", "-y", "-loglevel", "error", *inputs, "-filter_complex", ";".join(fc),
-            "-map", "[v]", "-map", "0:a?", "-c:v", "libx264", "-preset", "veryfast", "-crf", "18",
+            "-map", "[v]", *audio_map, "-c:v", "libx264", "-preset", "veryfast", "-crf", "18",
             *out_color_flags(video_path)]
-    r = _run(base + ["-c:a", "copy", out_path])
+    r = _run(base + (["-c:a", "aac", "-b:a", "192k"] if cut else ["-c:a", "copy"]) + [out_path])
     if r.returncode != 0:
         r = _run(base + ["-c:a", "aac", "-b:a", "192k", out_path])
     if r.returncode != 0:

@@ -211,6 +211,9 @@
   .tl-bar.blur { background: rgba(148,163,184,.3); border-color: rgba(148,163,184,.8); }
   .tl-bar.image { background: rgba(167,139,250,.3); border-color: rgba(167,139,250,.8); }
   .tl-bar.sel { background: rgba(245,158,11,.4) !important; border-color: var(--orange) !important; }
+  .tl-bar.clip { background: linear-gradient(180deg, rgba(56,189,248,.35), rgba(14,165,233,.25)); border-color: rgba(56,189,248,.85); font-weight: 600; }
+  .tl-bar.clip.selc { background: rgba(56,189,248,.6) !important; border-color: #fff !important; box-shadow: 0 0 0 2px rgba(56,189,248,.4); }
+  .kfbox .cutbtn { width: auto; padding: 0 9px; font-size: 12.5px; white-space: nowrap; }
   .elem-add { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 18px; }
   .elem-add button { display: grid; justify-items: center; gap: 2px; padding: 12px 6px; border-radius: 12px; background: var(--panel2);
     border: 1px solid var(--line); font-size: 22px; transition: .15s; }
@@ -265,6 +268,10 @@
           <button id="kfPrev" onclick="kfJump(-1)" title="Keyframe មុន">◀</button>
           <button id="kfToggle" onclick="kfToggle()" title="ដាក់ / ដក Keyframe ត្រង់ពេលនេះ">◆</button>
           <button id="kfNext" onclick="kfJump(1)" title="Keyframe បន្ទាប់">▶</button>
+        </div>
+        <div class="kfbox" title="កាត់ video">
+          <button class="cutbtn" id="btnSplit" onclick="splitClip()" title="កាត់ video ត្រង់ពេលនេះ (S)">✂️ កាត់</button>
+          <button class="cutbtn" id="btnDelClip" onclick="deleteClip()" title="លុបដុំ video ដែលបានជ្រើស (Delete)" disabled>🗑</button>
         </div>
         <div class="tl-body">
           <input type="range" class="scrub" id="scrub" min="0" max="1000" value="0" oninput="onScrub(this.value)">
@@ -511,9 +518,61 @@ function setLang(l) {
 }
 function toggleLang() { const l = LANG.cur === "en" ? "km" : "en"; setLang(l); try { pywebview.api.set_setting("lang", l); } catch (e) {} }
 
+/* ======================= ✂️ កាត់ video (clips) ======================= */
+// S.clips = ដុំ video ដែលរក្សាទុក {id, in, out} (វិនាទីក្នុង video ដើម); S.info.duration = ប្រវែងក្រោយកាត់
+let CID = 1;
+const clipLen = c => c.out - c.in;
+function clipStart(i) { let t = 0; for (let k = 0; k < i; k++) t += clipLen(S.clips[k]); return t; }
+function mapT(T) {                            // ពេល (ក្រោយកាត់) → {ដុំទីប៉ុន្មាន, ពេលក្នុង video ដើម}
+  let acc = 0;
+  for (let i = 0; i < S.clips.length; i++) {
+    const c = S.clips[i], L = clipLen(c);
+    if (T < acc + L - 1e-6 || i === S.clips.length - 1) return { i, src: Math.min(c.out - 0.001, c.in + Math.max(0, T - acc)) };
+    acc += L;
+  }
+  return { i: 0, src: 0 };
+}
+function syncDur() {
+  const D = S.clips.reduce((a, c) => a + clipLen(c), 0);
+  S.info = Object.assign({}, S.src, { duration: D });
+  S.layers.forEach(l => { l.end = Math.min(l.end, D); l.start = Math.min(l.start, Math.max(0, l.end - 0.3)); });
+  if (S.T > D) S.T = D; _ui.lbl = null; renderTrack(); updateTimeUI(); updateExportBtn(); updateCutUI();
+}
+function updateCutUI() {
+  $("btnDelClip").disabled = !(S.selClip && S.clips.length > 1);
+}
+function clipsEdited() { return S.clips && !(S.clips.length === 1 && S.clips[0].in < 0.01 && S.clips[0].out > S.src.duration - 0.05); }
+function rippleLayers(fromT, delta, base) {    // ផ្លាស់ layer ដែលនៅក្រោយកន្លែងកាត់
+  S.layers.forEach((l, k) => { const o = base ? base[k] : l; if (o.start >= fromT - 0.001) { l.start = Math.max(0, o.start + delta); l.end = Math.max(l.start + 0.3, o.end + delta); } });
+}
+function splitClip() {
+  if (!S.video) return;
+  if (S.playing) togglePlay();
+  const { i, src } = mapT(S.T), c = S.clips[i];
+  if (src - c.in < 0.1 || c.out - src < 0.1) return toast("✂️ ផ្លាស់ timeline ទៅកណ្តាលដុំ video ជាមុនសិន");
+  const a = { id: "C" + CID++, in: c.in, out: src }, b = { id: "C" + CID++, in: src, out: c.out };
+  S.clips.splice(i, 1, a, b); S.selClip = b.id; S.sel = null;
+  syncDur(); renderLayers(); syncEditor(); drawStage(); commitNow();
+  toast("✂️ កាត់រួច — ចុចលើដុំ video ហើយចុច 🗑 ដើម្បីលុបផ្នែកដែលមិនចង់បាន");
+}
+function deleteClip() {
+  const i = S.clips.findIndex(c => c.id === S.selClip); if (i < 0) return;
+  if (S.clips.length < 2) return toast("មិនអាចលុបដុំ video ចុងក្រោយបានទេ");
+  if (S.playing) togglePlay();
+  const a = clipStart(i), len = clipLen(S.clips[i]), b = a + len;
+  S.layers.forEach(l => {                     // layer ក្នុងផ្នែកដែលលុប → រួមតូច; ក្រោយនោះ → ផ្លាស់មកមុខ
+    if (l.start >= b - 0.001) { l.start -= len; l.end -= len; }
+    else if (l.end > a) { const ns = l.start < a ? l.start : a; const ne = l.end > b ? l.end - len : a; l.start = ns; l.end = Math.max(ns + 0.3, ne); }
+  });
+  S.clips.splice(i, 1); S.selClip = (S.clips[i] || S.clips[i - 1]).id;
+  setT(Math.min(a, S.clips.reduce((x, c) => x + clipLen(c), 0)));
+  syncDur(); renderLayers(); fetchFrame(); commitNow(); toast("🗑 លុបដុំ video រួច");
+}
+function selectClip(id) { S.selClip = id; S.sel = null; renderLayers(); syncEditor(); drawStage(); updateCutUI(); }
+
 /* ======================= Undo / Redo ======================= */
 const H = { stack: [], idx: -1, timer: null, lock: false };
-function snap() { return JSON.stringify({ layers: S.layers, preset: S.preset, adj: S.adj, intensity: +$("intensity").value, auto: S.auto }); }
+function snap() { return JSON.stringify({ layers: S.layers, clips: S.clips, preset: S.preset, adj: S.adj, intensity: +$("intensity").value, auto: S.auto }); }
 function commitNow() {
   clearTimeout(H.timer); if (H.lock) return; const sn = snap();
   if (H.stack[H.idx] === sn) return;
@@ -525,6 +584,7 @@ function undoUI() { $("btnUndo").disabled = H.idx <= 0; $("btnRedo").disabled = 
 function restore(sn) {
   H.lock = true; const d = JSON.parse(sn);
   S.layers = d.layers; S.preset = d.preset; S.adj = d.adj || {}; S.auto = d.auto;
+  if (d.clips && S.src) { S.clips = d.clips; if (!S.clips.find(c => c.id === S.selClip)) S.selClip = null; syncDur(); }
   if (!S.layers.find(l => l.id === S.sel)) S.sel = null;
   $("intensity").value = d.intensity; setIntensity(d.intensity); $("autoT").classList.toggle("on", S.auto);
   S.layers.filter(l => l.type === "image").forEach(l => TextFX.getImg(l.src, drawStage));
@@ -728,7 +788,7 @@ function layerTitle(l) {
   return String(l.text).split("\n")[0] || "(ទទេ)";
 }
 function goTabFor(L) { if (!L) return; const want = typeOf(L) === "text" ? "text" : "elem"; if (S.tab !== want) setTab(want); }
-function selectLayer(id) { S.sel = id; goTabFor(cur()); renderLayers(); syncEditor(); const L = cur(); if (L && (S.T < L.start || S.T > L.end)) setT(L.start + Math.min(1.5, (L.end - L.start) / 2)); drawStage(); }
+function selectLayer(id) { S.sel = id; S.selClip = null; if (S.clips) updateCutUI(); goTabFor(cur()); renderLayers(); syncEditor(); const L = cur(); if (L && (S.T < L.start || S.T > L.end)) setT(L.start + Math.min(1.5, (L.end - L.start) / 2)); drawStage(); }
 function renderLayers() {
   $("layerCount").textContent = S.layers.length ? S.layers.length + (S.layers.length > 1 ? " layers" : " layer") : "";
   $("layers").innerHTML = S.layers.length ? S.layers.map(l => `
@@ -1081,12 +1141,24 @@ function updateTimeUI() {
 }
 function renderTrack() {
   if (!S.info) return; const D = S.info.duration;
-  $("track").style.height = Math.max(1, S.layers.length) * 32 + "px";
-  $("track").innerHTML = S.layers.map((l, i) => `<div class="tl-bar ${typeOf(l)} ${typeOf(l) === "text" ? "notr" : ""} ${l.id === S.sel ? "sel" : ""}" data-id="${l.id}"
-      style="top:${i * 32 + 2}px;left:${l.start / D * 100}%;width:${Math.max(1, (l.end - l.start) / D * 100)}%">${esc(layerTitle(l))}${
+  $("track").style.height = (S.layers.length + 1) * 32 + "px";
+  let acc = 0;
+  const clipsHtml = (S.clips || []).map(c => { const st = acc; acc += clipLen(c);
+    return `<div class="tl-bar clip ${c.id === S.selClip ? "selc" : ""}" data-clip="${c.id}"
+      style="top:2px;left:${st / D * 100}%;width:${Math.max(0.5, clipLen(c) / D * 100)}%">🎬 ${clipLen(c).toFixed(1)}s</div>`; }).join("");
+  $("track").innerHTML = clipsHtml + S.layers.map((l, i) => `<div class="tl-bar ${typeOf(l)} ${typeOf(l) === "text" ? "notr" : ""} ${l.id === S.sel ? "sel" : ""}" data-id="${l.id}"
+      style="top:${(i + 1) * 32 + 2}px;left:${l.start / D * 100}%;width:${Math.max(1, (l.end - l.start) / D * 100)}%">${esc(layerTitle(l))}${
       (l.kf || []).map(k => `<span class="kf" style="left:${k.t / Math.max(0.01, l.end - l.start) * 100}%"></span>`).join("")}</div>`).join("");
-  document.querySelectorAll(".tl-bar").forEach(b => b.onmousedown = e => {
+  document.querySelectorAll(".tl-bar.clip").forEach(b => b.onmousedown = e => {
     e.preventDefault();
+    const i = S.clips.findIndex(c => c.id === b.dataset.clip), c = S.clips[i], r = b.getBoundingClientRect(), off = e.clientX - r.left;
+    if (S.selClip !== c.id) selectClip(c.id);
+    tdrag = { clip: c, ci: i, x: e.clientX, in0: c.in, out0: c.out, moved: false, D0: S.info.duration,
+              end0: clipStart(i) + clipLen(c), base: S.layers.map(l => ({ start: l.start, end: l.end })),
+              mode: off < 16 ? "l" : off > r.width - 16 ? "r" : "m", tw: $("track").getBoundingClientRect().width };
+  });
+  document.querySelectorAll(".tl-bar:not(.clip)").forEach(b => b.onmousedown = e => {
+    e.preventDefault(); S.selClip = null; updateCutUI();
     const L = S.layers.find(l => l.id === b.dataset.id), r = b.getBoundingClientRect(), off = e.clientX - r.left;
     tdrag = { L, x: e.clientX, s: L.start, e: L.end, moved: false, kf0: (L.kf || []).map(k => Object.assign({}, k)),
               mode: off < 16 ? "l" : off > r.width - 16 ? "r" : "m", tw: $("track").getBoundingClientRect().width };
@@ -1100,6 +1172,18 @@ function renderTrack() {
 let tdrag = null;
 window.addEventListener("mousemove", e => {
   if (!tdrag) return;
+  if (tdrag.clip) {                           // ទាញគែមដុំ video → កាត់ចុង/ដើម
+    const c = tdrag.clip, dt = (e.clientX - tdrag.x) / tdrag.tw * tdrag.D0, MIN = 0.3;
+    if (Math.abs(e.clientX - tdrag.x) > 2) tdrag.moved = true;
+    if (tdrag.mode === "m" || !tdrag.moved) return;
+    if (tdrag.mode === "l") c.in = Math.max(0, Math.min(c.out - MIN, tdrag.in0 + dt));
+    else c.out = Math.min(S.src.duration, Math.max(c.in + MIN, tdrag.out0 + dt));
+    const delta = clipLen(c) - (tdrag.out0 - tdrag.in0);
+    rippleLayers(tdrag.end0, delta, tdrag.base);
+    syncDur();
+    const cs = clipStart(tdrag.ci); setT(tdrag.mode === "l" ? cs : cs + clipLen(c) - 0.02);
+    if (S.canPlay) seekVid(S.T); drawStage(); return;
+  }
   const D = S.info.duration, dt = (e.clientX - tdrag.x) / tdrag.tw * D, L = tdrag.L, MIN = 0.3;
   if (Math.abs(e.clientX - tdrag.x) > 2) tdrag.moved = true;
   const snap = v => (Math.abs(v - S.T) < D * 0.012 ? S.T : Math.abs(v - D) < D * 0.012 ? D : Math.abs(v) < D * 0.012 ? 0 : v);
@@ -1114,7 +1198,9 @@ window.addEventListener("mousemove", e => {
   drawStage();
 });
 window.addEventListener("mouseup", () => {
-  if (!tdrag) return; const moved = tdrag.moved; tdrag = null;
+  if (!tdrag) return; const moved = tdrag.moved;
+  if (tdrag.clip) { tdrag = null; renderLayers(); if (moved) { fetchFrame(); commitNow(); } return; }
+  tdrag = null;
   renderLayers(); syncEditor(); if (moved) fetchFrame(); else selectLayer(S.sel); scheduleCommit();
 });
 let _ft;
@@ -1125,7 +1211,7 @@ async function fetchFrame() {
   if (seekVid(S.T) && (!hasColor() || lgActive())) return;
   const my = ++S.fseq; $("rendering").classList.add("show");
   try {
-    const src = await pywebview.api.frame_at(S.T, S.preset, +$("intensity").value, S.auto, S.adj);
+    const src = await pywebview.api.frame_at(mapT(S.T).src, S.preset, +$("intensity").value, S.auto, S.adj);
     if (my !== S.fseq) return;
     const img = new Image(); img.src = src; await img.decode(); S.frameImg = img; drawStage();
   } catch (e) { toast(errMsg(e), true); }
@@ -1248,8 +1334,9 @@ async function useOriginal(why) {       // មិនអាចបង្កើត 
   try { await setVideoSrc(await pywebview.api.original_url(), S.video && S.video.bytes); } catch (e) { uilog("original failed " + e); }
 }
 let _seekT = null;
-function seekVid(t) {                  // បង្ហាញ frame ពី video ផ្ទាល់ (ដូចពេលចាក់ 100%)
+function seekVid(T) {                  // បង្ហាញ frame ពី video ផ្ទាល់ (ដូចពេលចាក់ 100%) — T = ពេលក្រោយកាត់
   if (!S.canPlay) return false;
+  const t = S.clips ? mapT(T).src : T;
   S.vidReady = false; _seekT = t;
   if (Math.abs(vid.currentTime - t) < 0.001 && vid.readyState >= 2) { S.vidReady = true; drawStage(); return true; }
   $("rendering").classList.add("show"); vid.currentTime = t; return true;
@@ -1265,7 +1352,8 @@ function togglePlay() {
     if (S.T >= S.info.duration - 0.05) setT(0);
     _last = performance.now(); S.useVid = false;
     if (S.canPlay) {                                  // ចាក់ video ពិត (មានសំឡេង)
-      if (Math.abs(vid.currentTime - S.T) > 0.04) vid.currentTime = S.T;   // កុំ seek បើនៅកន្លែងដដែល
+      const m = mapT(S.T); S.playClip = m.i;
+      if (Math.abs(vid.currentTime - m.src) > 0.04) vid.currentTime = m.src;   // កុំ seek បើនៅកន្លែងដដែល
       lgUpdate();
       vid.play().then(() => { if (S.playing) { S.useVid = true; } })
         .catch(() => { S.useVid = false; });
@@ -1279,7 +1367,7 @@ function togglePlay() {
             `waiting=${S.stats.waiting} at [${S.stats.at.slice(0, 8)}], dropped=${dr}, color=${hasColor()}, slowGrade=${!!S.slowGrade}, src=${String(vid.currentSrc).slice(0, 5)}`);
       S.stats = null; }
     vid.pause(); S.useVid = false; setTag(false); setVis(vid, false);
-    if (S.canPlay) { S.T = vid.currentTime; S.vidReady = true; updateTimeUI(); }
+    if (S.canPlay) { const c = S.clips[S.playClip || 0]; if (c) S.T = Math.min(S.info.duration, clipStart(S.playClip || 0) + Math.max(0, vid.currentTime - c.in)); S.vidReady = true; updateTimeUI(); }
     drawStage(); fetchFrame();
   }
 }
@@ -1291,7 +1379,18 @@ function nextTick() {
 }
 function tick(now) {
   _raf = _vfc = null; if (!S.playing) return;
-  if (S.useVid) setT(vid.currentTime);
+  if (S.useVid) {                                     // រំលងផ្នែកដែលកាត់ចោល
+    let c = S.clips[S.playClip], st = vid.currentTime;
+    const fps = (S.src && S.src.fps) || 30;
+    if (c && st >= c.out - 0.5 / fps) {
+      if (S.playClip < S.clips.length - 1) {
+        const n = S.clips[++S.playClip];
+        if (Math.abs(n.in - c.out) > 0.02) { vid.currentTime = n.in; st = n.in; }
+        c = n;
+      } else { setT(S.info.duration); togglePlay(); return; }
+    }
+    if (c) setT(clipStart(S.playClip) + Math.max(0, st - c.in));
+  }
   else if (!S.canPlay) setT(S.T + (now - _last) / 1000);   // គ្មាន video → ចលនាអក្សរតែឯង; មាន video → រង់ចាំ video ចាប់ផ្តើម
   _last = now;
   const t0 = performance.now(); drawStage();
@@ -1306,7 +1405,9 @@ function tick(now) {
 window.addEventListener("keydown", e => {
   if (!isStage() || ["TEXTAREA", "INPUT", "SELECT"].includes(document.activeElement.tagName)) return;
   if (e.code === "Space") { e.preventDefault(); togglePlay(); }
-  if ((e.key === "Delete" || e.key === "Backspace") && S.sel) delLayer(S.sel);
+  if ((e.key === "Delete" || e.key === "Backspace") && S.selClip && !S.sel) deleteClip();
+  else if ((e.key === "Delete" || e.key === "Backspace") && S.sel) delLayer(S.sel);
+  if (e.key === "s" || e.key === "S") splitClip();
 });
 
 /* ======================= Video / export ======================= */
@@ -1315,7 +1416,8 @@ async function pickVideo() {
     busy(true, "កំពុងបើក video…", "កំពុងរៀបចំរូបគំរូ");
     const v = await pywebview.api.pick_video(); busy(false);
     if (!v) return;
-    S.video = v; S.info = v.info; S.thumbs = v.thumbs || {};
+    S.video = v; S.src = v.info; S.info = Object.assign({}, v.info); S.thumbs = v.thumbs || {};
+    S.clips = [{ id: "C" + CID++, in: 0, out: v.info.duration }]; S.selClip = null; S.playClip = 0;
     S.canPlay = false; S.vidReady = false; LG.key = null; LG.ready = false; setVideoSrc(null);
     startPreview();
     S.layers.forEach(l => { l.start = Math.min(l.start, v.info.duration - 0.5); l.end = Math.min(l.end, v.info.duration); });
@@ -1342,7 +1444,8 @@ async function exportVideo() {
     const t0 = L.length ? Math.min(...L.map(l => l.start)) : 0, t1 = L.length ? Math.max(...L.map(l => l.end)) : 0;
     busy(false);
     const job = await pywebview.api.export_begin(S.preset, +$("intensity").value, S.auto, t0, t1, S.adj,
-      BL.map(l => ({ start: l.start, end: l.end, mode: l.mode, strength: l.strength ?? 50 })));
+      BL.map(l => ({ start: l.start, end: l.end, mode: l.mode, strength: l.strength ?? 50 })),
+      clipsEdited() ? S.clips.map(c => ({ in: c.in, out: c.out })) : null);
     if (!job) return;
     if (job.masks && job.masks.length) {
       const mc = document.createElement("canvas"); mc.width = job.mw; mc.height = job.mh; const mx = mc.getContext("2d");

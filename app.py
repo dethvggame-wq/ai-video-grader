@@ -239,7 +239,7 @@ class Api:
             json.dump(data, f, ensure_ascii=False)
         return True
 
-    def export_begin(self, preset_id, intensity, auto, t0, t1, adj=None, blurs=None):
+    def export_begin(self, preset_id, intensity, auto, t0, t1, adj=None, blurs=None, clips=None):
         if not VIDEO:
             raise ValueError("សូមជ្រើស video ជាមុនសិន")
         base = os.path.splitext(os.path.basename(VIDEO["path"]))[0]
@@ -250,7 +250,10 @@ class Api:
         out = res[0] if isinstance(res, (list, tuple)) else res
         if not out.lower().endswith(".mp4"):
             out += ".mp4"
-        info = VIDEO["info"]
+        info = dict(VIDEO["info"])
+        clips = [{"in": float(c["in"]), "out": float(c["out"])} for c in (clips or []) if float(c["out"]) - float(c["in"]) > 0.02]
+        if clips:            # ✂️ ប្រវែង video ក្រោយកាត់
+            info["duration"] = sum(c["out"] - c["in"] for c in clips)
         t0 = max(0.0, float(t0 or 0))
         t1 = min(info["duration"], float(t1 or 0))
         n = max(0, int(round((t1 - t0) * info["fps"])))
@@ -264,7 +267,7 @@ class Api:
                          "mode": b.get("mode"), "strength": b.get("strength", 50),
                          "frames": int(round((s1 - s0) * info["fps"])) + 2})
         EXPORT.clear()
-        EXPORT.update(out=out, dir=folder, jobs=jobs, t0=t0, chain=_chain(preset_id, intensity, auto, adj))
+        EXPORT.update(out=out, dir=folder, jobs=jobs, t0=t0, chain=_chain(preset_id, intensity, auto, adj), clips=clips or None)
         # mask តូចជាង video (លឿន) — ពង្រីកវិញក្នុង FFmpeg
         mw = min(480, info["w"]); mh = max(2, round(mw * info["h"] / info["w"] / 2) * 2)
         return {"w": info["w"], "h": info["h"], "fps": info["fps"], "t0": t0, "frames": n, "mw": mw, "mh": mh,
@@ -288,7 +291,7 @@ class Api:
         info = VIDEO["info"]
         try:
             grader.export_full(VIDEO["path"], EXPORT["chain"], EXPORT["dir"], info["fps"],
-                               EXPORT["t0"], EXPORT["out"], EXPORT.get("jobs"), (info["w"], info["h"]))
+                               EXPORT["t0"], EXPORT["out"], EXPORT.get("jobs"), (info["w"], info["h"]), EXPORT.get("clips"))
         finally:
             shutil.rmtree(EXPORT["dir"], ignore_errors=True)
             for j in EXPORT.get("jobs") or []:

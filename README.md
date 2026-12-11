@@ -40,6 +40,13 @@
 
 Font ត្រូវការ internet តែលើកដំបូង (ទាញយកដោយស្វ័យប្រវត្តិ) រួចប្រើ offline បាន។
 
+## ✂️ កាត់ video
+
+1. ចូល tab 🔤 អក្សរ ឬ 🧩 ធាតុ (timeline បង្ហាញដុំ video ពណ៌ខៀវ)
+2. ទាញ timeline ទៅកន្លែងចង់កាត់ ហើយចុច **✂️ កាត់** (ឬ S)
+3. ចុចលើដុំ video ដែលមិនចង់បាន ហើយចុច **🗑** (ឬ Delete)
+4. ទាញគែមដុំ video ដើម្បីកាត់ដើម ឬចុងបន្ថែម
+
 ## Logo, Sticker, Blur / Mosaic
 
 1. ចូល tab **🧩 ធាតុ** ហើយចុច Logo / Blur / Mosaic ឬ Sticker

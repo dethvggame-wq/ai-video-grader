@@ -38,7 +38,11 @@ const I18N_DICT = {
   "◆ Keyframe ទី១ · ឥឡូវទាញ timeline ទៅពេលផ្សេង ហើយអូស/ប្តូរទំហំ → keyframe ថ្មីបង្កើតដោយស្វ័យប្រវត្តិ": "◆ First keyframe · now move the timeline to another time and drag/resize → a new keyframe is created automatically",
   "នៅ timeline ដើម្បីដាក់ keyframe ទីមួយ → ទាញ timeline ទៅពេលផ្សេង → អូសប្រអប់ទៅលើមុខម្តងទៀត។ Keyframe ថ្មីនឹងបង្កើតដោយស្វ័យប្រវត្តិ ហើយប្រអប់នឹងរំកិលតាមរវាងពេលទាំងនោះ។": "on the timeline to add the first keyframe → move the timeline to another time → drag the box over the face again. A new keyframe is created automatically and the box moves smoothly between them.",
   "បន្ថែម LUT (.cube)": "Add LUT (.cube)", "ដកចេញ": "Remove", "រក្សាទុករួច៖": "Saved:", "✅ រក្សាទុករួច៖": "✅ Saved:",
-  "នាទី": "min", "⏳ កំពុងរៀបចំ preview": "⏳ Preparing preview", "⏳ កំពុងរៀបចំ preview…": "⏳ Preparing preview…", "▶ កុំព្យូទ័រយឺត — ពណ៌ពេញលេញបង្ហាញពេលផ្អាក": "▶ Slow computer — full color shows when paused",
+  "នាទី": "min", "✂️ កាត់": "✂️ Split", "កាត់ video ត្រង់ពេលនេះ (S)": "Split video here (S)",
+  "លុបដុំ video ដែលបានជ្រើស (Delete)": "Delete selected clip (Delete)", "កាត់ video": "Cut video",
+  "✂️ ផ្លាស់ timeline ទៅកណ្តាលដុំ video ជាមុនសិន": "✂️ Move the playhead inside a clip first",
+  "✂️ កាត់រួច — ចុចលើដុំ video ហើយចុច 🗑 ដើម្បីលុបផ្នែកដែលមិនចង់បាន": "✂️ Split done — click a clip, then 🗑 to delete the part you don't want",
+  "មិនអាចលុបដុំ video ចុងក្រោយបានទេ": "Can't delete the last clip", "🗑 លុបដុំ video រួច": "🗑 Clip deleted", "⏳ កំពុងរៀបចំ preview": "⏳ Preparing preview", "⏳ កំពុងរៀបចំ preview…": "⏳ Preparing preview…", "▶ កុំព្យូទ័រយឺត — ពណ៌ពេញលេញបង្ហាញពេលផ្អាក": "▶ Slow computer — full color shows when paused",
   "កំពុងរៀបចំ video សម្រាប់ preview…": "Preparing video for preview…", "ធ្វើតែម្តងសម្រាប់ video នេះ": "Only once for this video",
   "ℹ️ Sharpen / Grain មាននៅក្នុង video ដែល export": "ℹ️ Sharpen / Grain appear in the exported video", "កំពុងគូរអក្សរ…": "Drawing text…",
   // animations
