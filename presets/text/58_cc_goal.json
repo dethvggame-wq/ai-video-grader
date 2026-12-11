@@ -1,0 +1,28 @@
+{
+  "name": "GOAL! ផ្ទុះ",
+  "icon": "⚽",
+  "category": "title",
+  "layer": {
+    "text": "GOAL!",
+    "font": "Luckiest Guy",
+    "weight": 400,
+    "italic": true,
+    "size": 0.14,
+    "color": "#ffffff",
+    "strokes": [
+      {
+        "color": "#111111",
+        "width": 0.07
+      }
+    ],
+    "shadow3d": {
+      "color": "#dc2626",
+      "depth": 0.08
+    },
+    "shadow": false,
+    "anim": "zoom_big",
+    "durIn": 0.5,
+    "loop": "shake",
+    "y": 0.45
+  }
+}

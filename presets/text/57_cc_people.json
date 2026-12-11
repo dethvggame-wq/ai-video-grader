@@ -1,0 +1,28 @@
+{
+  "name": "PEOPLE ស-ខ្មៅ",
+  "icon": "⚪",
+  "category": "title",
+  "layer": {
+    "text": "PEOPLE",
+    "font": "Montserrat Black",
+    "weight": 700,
+    "size": 0.1,
+    "color": "#ffffff",
+    "strokes": [
+      {
+        "color": "#111111",
+        "width": 0.06
+      },
+      {
+        "color": "#ffffff",
+        "width": 0.05
+      }
+    ],
+    "glow": "#ffffff",
+    "glowAmt": 45,
+    "shadow": false,
+    "anim": "l_up",
+    "durIn": 0.8,
+    "y": 0.45
+  }
+}

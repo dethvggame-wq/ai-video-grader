@@ -1,0 +1,9 @@
+{
+  "name": "Fresh Mint",
+  "icon": "🌿",
+  "colors": [
+    "#6ee7b7",
+    "#ecfeff"
+  ],
+  "filter": "colorbalance=gs=0.03:bs=0.02:gm=0.03:rm=-0.02,eq=brightness=0.05:saturation=1.05,curves=all='0/0.04 0.5/0.57 1/1'"
+}

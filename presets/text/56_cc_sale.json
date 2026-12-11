@@ -1,0 +1,26 @@
+{
+  "name": "SALE ក្រហមភ្លឺ",
+  "icon": "🔴",
+  "category": "title",
+  "layer": {
+    "text": "SALE",
+    "font": "Anton",
+    "weight": 400,
+    "italic": true,
+    "size": 0.14,
+    "color": "#ef4444",
+    "strokes": [
+      {
+        "color": "#ffffff",
+        "width": 0.06
+      }
+    ],
+    "glow": "#ef4444",
+    "glowAmt": 70,
+    "shadow": false,
+    "anim": "zoom_big",
+    "durIn": 0.6,
+    "loop": "pulse",
+    "y": 0.45
+  }
+}

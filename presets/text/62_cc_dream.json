@@ -1,0 +1,27 @@
+{
+  "name": "DREAM គែមពីរ",
+  "icon": "💭",
+  "category": "title",
+  "layer": {
+    "text": "DREAM",
+    "font": "Bebas Neue",
+    "weight": 400,
+    "size": 0.13,
+    "color": "#ffffff",
+    "strokes": [
+      {
+        "color": "#111111",
+        "width": 0.06
+      },
+      {
+        "color": "#ffffff",
+        "width": 0.06
+      }
+    ],
+    "shadow": true,
+    "shadowAmt": 40,
+    "anim": "shake_in",
+    "durIn": 0.6,
+    "y": 0.45
+  }
+}

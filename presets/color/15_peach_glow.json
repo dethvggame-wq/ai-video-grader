@@ -1,0 +1,9 @@
+{
+  "name": "Peach Glow",
+  "icon": "🍑",
+  "colors": [
+    "#fdba74",
+    "#fecdd3"
+  ],
+  "filter": "colorbalance=rs=0.04:rm=0.05:bm=-0.02:rh=0.03,eq=brightness=0.05:saturation=1.1,curves=all='0/0.03 0.5/0.58 1/1'"
+}

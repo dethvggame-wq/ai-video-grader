@@ -14,11 +14,18 @@ const TextFX = (() => {
     zoom: "Zoom តូច", pop: "Pop ផ្ទុះ", blur: "Blur", wipe: "Wipe", typewriter: "លុបម្តងមួយតួ", none: "គ្មាន" };
   const IMG_OUTS = { fade: "Fade", slide_down: "រអិលចុះ", slide_up: "រអិលឡើង", zoom: "Zoom តូច", pop: "Pop ផ្ទុះ", spin: "Spin", none: "គ្មាន" };
   const easeIn = p => p * p * p;
-  const LOOPS = { "": "គ្មាន", pulse: "លោតញ័រ (Pulse)", float: "អណ្តែត (Float)", wiggle: "យោល (Wiggle)" };
+  const LOOPS = { "": "គ្មាន", pulse: "លោតញ័រ (Pulse)", float: "អណ្តែត (Float)", wiggle: "យោល (Wiggle)",
+    shine: "ពន្លឺឆ្លុះ (Shine)", glitch: "Glitch", shake: "ញ័រ (Shake)", wave: "រលកតួអក្សរ (Wave)" };
   const ANIMS = {
     fade: "Fade", slide_up: "រអិលឡើង", slide_left: "រអិលពីឆ្វេង", pop: "Pop", zoom: "Zoom",
     typewriter: "វាយម្តងមួយតួ", wipe: "Wipe", blur: "Blur", bounce: "Bounce", highlight: "Highlight",
+    // ✨ បែប CapCut
+    l_pop: "តួអក្សរ Pop", l_drop: "តួអក្សរធ្លាក់", l_up: "តួអក្សររលកឡើង", l_blur: "តួអក្សរ Blur", l_spin: "តួអក្សរវិល",
+    l_random: "តួអក្សរចៃដន្យ", zoom_big: "Zoom ធំ → តូច", motion: "រត់លឿន (Motion)", rise: "ងើបពីក្រោម",
+    glitch_in: "Glitch ចូល", shake_in: "ញ័រចូល", squash: "ច្របាច់ (Squash)", flip: "ត្រឡប់ (Flip)",
   };
+  const LETTER_ANIMS = new Set(["l_pop", "l_drop", "l_up", "l_blur", "l_spin", "l_random"]);
+  const hash = n => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
   const KM_FALLBACK = "Kantumruy Pro";
 
   const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
@@ -48,7 +55,7 @@ const TextFX = (() => {
     if (Array.isArray(L.strokes) && L.strokes.length) return L.strokes.filter(s => s && s.color);
     return L.stroke ? [{ color: L.stroke, width: L.strokeW || 0.08 }] : [];
   }
-  function fontStr(L, px) { return `${L.weight >= 600 ? 700 : 400} ${px}px "${L.font}", "${KM_FALLBACK}", sans-serif`; }
+  function fontStr(L, px) { return `${L.italic ? "italic " : ""}${L.weight >= 600 ? 700 : 400} ${px}px "${L.font}", "${KM_FALLBACK}", sans-serif`; }
 
   function drawBullet(ctx, L, i, cx, cy, px) {
     const r = px * 0.5;
@@ -121,6 +128,7 @@ const TextFX = (() => {
     if (L.loop === "pulse") sc *= 1 + 0.05 * Math.sin(tl * 6) * lk;
     if (L.loop === "float") dy += Math.sin(tl * 2.2) * size * 0.06 * lk;
     if (L.loop === "wiggle") rot += Math.sin(tl * 5) * 4 * lk;
+    if (L.loop === "shake") { dx += Math.sin(tl * 61) * size * 0.02 * lk; dy += Math.cos(tl * 47) * size * 0.02 * lk; }
     return { a, dx, dy, sc, rot };
   }
 
@@ -304,8 +312,19 @@ const TextFX = (() => {
         case "zoom": alpha *= ie; sc = 1.6 - 0.6 * ie; break;
         case "blur": alpha *= ie; ctx.filter = `blur(${((1 - ie) * px * 0.35).toFixed(1)}px)`; break;
         case "bounce": alpha *= clamp(inP * 4); dy = -(1 - easeBounce(inP)) * px * 2.2; break;
+        case "zoom_big": alpha *= clamp(inP * 3); sc = 2.4 - 1.4 * easeBack(inP); break;
+        case "motion": alpha *= clamp(inP * 2); dx = -(1 - ie) * W * 0.45; break;
+        case "rise": dy = (1 - easeBack(inP)) * lineH * 1.05; break;
+        case "glitch_in": alpha *= inP < 1 ? (hash(Math.floor(tl * 24)) > 0.25 ? 1 : 0.2) : 1;
+          dx = inP < 1 ? (hash(Math.floor(tl * 30) + 7) - 0.5) * px * 0.6 * (1 - inP) : 0; break;
+        case "shake_in": alpha *= clamp(inP * 4); dx = Math.sin(tl * 70) * px * 0.22 * (1 - inP); dy = Math.cos(tl * 55) * px * 0.12 * (1 - inP); break;
+        case "squash": alpha *= clamp(inP * 4); break;
+        case "flip": alpha *= clamp(inP * 3); break;
         case "wipe": case "highlight": case "typewriter": break;
       }
+      if (loop === "shake") { dx += Math.sin(tl * 61) * px * 0.03 * lk; dy += Math.cos(tl * 47) * px * 0.03 * lk; }
+      let glitchNow = L.anim === "glitch_in" && inP < 1 ? 1 - inP : 0;
+      if (loop === "glitch" && lk > 0) { const ph = (tl % 1.7) / 1.7; if (ph > 0.88) { glitchNow = 0.8; dx += (hash(Math.floor(tl * 30)) - 0.5) * px * 0.35; } }
       if (q > 0 && OT !== "same") {                     // Effect ពេលចេញ
         if (!["wipe", "typewriter", "none"].includes(OT)) alpha *= 1 - q;
         const far = Math.min(W * 0.25, w + px);
@@ -315,7 +334,11 @@ const TextFX = (() => {
         else if (OT === "blur") ctx.filter = `blur(${(q * px * 0.35).toFixed(1)}px)`;
       } else if (OT === "same") alpha *= 1;
       ctx.globalAlpha = clamp(alpha);
-      ctx.translate(cx + dx, ly + dy); ctx.scale(sc, sc); ctx.translate(-cx, -ly);
+      let sx = sc, sy = sc;
+      if (L.anim === "squash" && inP < 1) { const eb = easeBack(inP); sx *= 1.7 - 0.7 * eb; sy *= 0.2 + 0.8 * eb; }
+      if (L.anim === "flip" && inP < 1) sy *= Math.max(0.02, easeBack(inP));
+      if (L.anim === "rise" && inP < 1) { ctx.beginPath(); ctx.rect(lx - px * 2, ly - lineH * 0.62, w + px * 4, lineH * 1.24); ctx.clip(); }
+      ctx.translate(cx + dx, ly + dy); ctx.scale(sx, sy); ctx.translate(-cx, -ly);
 
       if (L.anim === "wipe" || (OT === "wipe" && q > 0)) { ctx.beginPath();
         ctx.rect(lx - padX - bulletW, ly - lineH, (w + padX * 2 + bulletW) * (L.anim === "wipe" ? e : 1) * (OT === "wipe" ? 1 - qi : 1), lineH * 2); ctx.clip(); }
@@ -336,32 +359,100 @@ const TextFX = (() => {
       const tx = lx + bulletW;
       let fill = L.color;
       if (L.color2) { const gr = ctx.createLinearGradient(0, ly - px * 0.55, 0, ly + px * 0.55); gr.addColorStop(0, L.color); gr.addColorStop(1, L.color2); fill = gr; }
-      if (L.shadow && !L.glow) { const sa = clamp((L.shadowAmt ?? 50) / 100);
-        ctx.shadowColor = hexA(L.shadowColor || "#000000", (0.2 + 0.75 * sa).toFixed(2)); ctx.shadowBlur = px * (0.06 + 0.32 * sa); ctx.shadowOffsetY = px * (0.015 + 0.09 * sa); }
       const ga = clamp((L.glowAmt ?? 60) / 100);         // ✨ កម្រិត Glow 0–100
-      if (L.glow) { ctx.shadowColor = L.glow; ctx.shadowBlur = px * (0.12 + 0.9 * ga); ctx.shadowOffsetY = 0; }
       const strokes = getStrokes(L);
-      if (L.shadow3d && L.shadow3d.color) {               // ស្រមោល 3D (extrude)
-        const depth = px * (L.shadow3d.depth ?? 0.08), step = Math.max(1, px * 0.015);
-        const outer = strokes.reduce((a, s) => a + (s.width || 0), 0);
-        ctx.save(); ctx.shadowColor = "transparent"; ctx.fillStyle = L.shadow3d.color; ctx.strokeStyle = L.shadow3d.color;
-        ctx.lineJoin = "round"; ctx.lineWidth = px * outer * 2;
-        for (let d = depth; d > 0; d -= step) { if (outer) ctx.strokeText(shown, tx + d, ly + d); ctx.fillText(shown, tx + d, ly + d); }
-        ctx.restore();
-      }
-      if (strokes.length) {                               // គែមច្រើនជាន់ (ខាងក្រៅ → ខាងក្នុង)
-        ctx.lineJoin = "round"; ctx.miterLimit = 2;
-        const cum = []; strokes.reduce((a, st, i) => (cum[i] = a + (st.width || 0.06)), 0);
-        for (let i = strokes.length - 1; i >= 0; i--) {
-          ctx.strokeStyle = strokes[i].color; ctx.lineWidth = px * cum[i] * 2;
-          ctx.strokeText(shown, tx, ly); if (i === strokes.length - 1) ctx.shadowColor = "transparent";
+      const cum = []; strokes.reduce((a, st, k) => (cum[k] = a + (st.width || 0.06)), 0);
+      const setShadow = () => {
+        ctx.shadowOffsetX = 0; ctx.shadowOffsetY = 0; ctx.shadowBlur = 0; ctx.shadowColor = "transparent";
+        if (L.shadow && !L.glow) { const sa = clamp((L.shadowAmt ?? 50) / 100);
+          ctx.shadowColor = hexA(L.shadowColor || "#000000", (0.2 + 0.75 * sa).toFixed(2)); ctx.shadowBlur = px * (0.06 + 0.32 * sa); ctx.shadowOffsetY = px * (0.015 + 0.09 * sa); }
+        if (L.glow) { ctx.shadowColor = L.glow; ctx.shadowBlur = px * (0.12 + 0.9 * ga); ctx.shadowOffsetY = 0; }
+      };
+      /* គូរអក្សរ៖ "back" = ស្រមោល 3D + គែម, "front" = ពណ៌ + Glow (បំបែកដើម្បីគូរម្តងមួយតួបានស្អាត) */
+      const paint = (str, x, y, phase, tint) => {
+        if (phase !== "front") {
+          setShadow();
+          if (L.shadow3d && L.shadow3d.color && !tint) {
+            const depth = px * (L.shadow3d.depth ?? 0.08), step = Math.max(1, px * 0.015);
+            const outer = strokes.reduce((a, st) => a + (st.width || 0), 0);
+            ctx.save(); ctx.shadowColor = "transparent"; ctx.fillStyle = L.shadow3d.color; ctx.strokeStyle = L.shadow3d.color;
+            ctx.lineJoin = "round"; ctx.lineWidth = px * outer * 2;
+            for (let d = depth; d > 0; d -= step) { if (outer) ctx.strokeText(str, x + d, y + d); ctx.fillText(str, x + d, y + d); }
+            ctx.restore();
+          }
+          if (strokes.length) {                               // គែមច្រើនជាន់ (ខាងក្រៅ → ខាងក្នុង)
+            ctx.lineJoin = "round"; ctx.miterLimit = 2;
+            for (let k = strokes.length - 1; k >= 0; k--) {
+              ctx.strokeStyle = tint || strokes[k].color; ctx.lineWidth = px * cum[k] * 2;
+              ctx.strokeText(str, x, y); if (k === strokes.length - 1) ctx.shadowColor = "transparent";
+            }
+          }
+          if (phase === "back") return;
         }
+        if (!strokes.length || phase === "front") setShadow();
+        if (strokes.length) ctx.shadowColor = "transparent";
+        ctx.fillStyle = tint || fill; ctx.fillText(str, x, y);
+        if (L.glow && !tint) {
+          ctx.shadowColor = L.glow; ctx.shadowBlur = px * (0.05 + 0.3 * ga); ctx.fillText(str, x, y);
+          if (ga > 0.5) { ctx.shadowBlur = px * (0.3 + 0.9 * ga); ctx.fillText(str, x, y); }      // ខ្លាំង → ភ្លឺបន្ថែម
+          if (ga > 0.8) { ctx.shadowBlur = px * 1.4 * ga; ctx.fillText(str, x, y); ctx.fillText(str, x, y); }
+        }
+        ctx.shadowColor = "transparent";
+      };
+      const gsAll = graphemes(shown);
+      if (LETTER_ANIMS.has(L.anim) && gsAll.length) {     // ✨ ចលនាម្តងមួយតួ (ដូច CapCut)
+        const n = gsAll.length, off = [0];
+        for (let k = 1; k <= n; k++) off.push(ctx.measureText(gsAll.slice(0, k).join("")).width);
+        const each = Math.max(0.12, L.durIn * 0.55), gap = n > 1 ? (L.durIn - each) / (n - 1) : 0;
+        const order = gsAll.map((_, k) => L.anim === "l_random" ? hash(k + i * 31) : k);
+        const rank = order.map(v => order.filter(o => o < v).length);
+        const st = gsAll.map((_, k) => {
+          const lp = clamp((tl - i * L.stagger - rank[k] * gap) / each), le = easeOut(lp);
+          const o = { a: 1, dx: 0, dy: 0, sc: 1, rot: 0, blur: 0 };
+          switch (L.anim) {
+            case "l_pop": case "l_random": o.a = clamp(lp * 4); o.sc = Math.max(0.001, easeBack(lp)); break;
+            case "l_drop": o.a = clamp(lp * 4); o.dy = -(1 - easeBounce(lp)) * px * 1.4; break;
+            case "l_up": o.a = le; o.dy = (1 - easeBack(lp)) * px * 0.8; break;
+            case "l_blur": o.a = le; o.sc = 1.4 - 0.4 * le; o.blur = (1 - le) * px * 0.3; break;
+            case "l_spin": o.a = clamp(lp * 3); o.rot = (1 - easeBack(lp)) * -110; o.sc = 0.3 + 0.7 * le; break;
+          }
+          if (loop === "wave") o.dy += Math.sin(tl * 5 - k * 0.6) * px * 0.08 * lk;
+          return o;
+        });
+        for (const phase of ["back", "front"]) gsAll.forEach((ch, k) => {
+          const o = st[k]; if (o.a <= 0.001) return;
+          const x = tx + off[k], mx = x + (off[k + 1] - off[k]) / 2;
+          ctx.save(); ctx.globalAlpha *= o.a; if (o.blur > 0.3) ctx.filter = `blur(${o.blur.toFixed(1)}px)`;
+          ctx.translate(mx, ly + o.dy); ctx.rotate(o.rot * Math.PI / 180); ctx.scale(o.sc, o.sc); ctx.translate(-mx, -ly);
+          paint(ch, x, ly, phase); ctx.restore();
+        });
+      } else if (loop === "wave" && gsAll.length > 1) {   // រលកតួអក្សរ
+        const off = [0]; for (let k = 1; k <= gsAll.length; k++) off.push(ctx.measureText(gsAll.slice(0, k).join("")).width);
+        for (const phase of ["back", "front"]) gsAll.forEach((ch, k) => paint(ch, tx + off[k], ly + Math.sin(tl * 5 - k * 0.6) * px * 0.08 * lk, phase));
+      } else {
+        if (L.anim === "motion" && inP < 1) {             // ស្នាមរត់ (motion trail)
+          const sp = (1 - ie) * W * 0.45;
+          for (let k = 3; k >= 1; k--) { ctx.save(); ctx.globalAlpha *= 0.18 * (1 - inP); ctx.filter = `blur(${(px * 0.12 * k).toFixed(1)}px)`;
+            paint(shown, tx - sp * 0.12 * k, ly, "all"); ctx.restore(); }
+          ctx.filter = `blur(${((1 - ie) * px * 0.25).toFixed(1)}px)`;
+        }
+        if (glitchNow > 0) {                               // Glitch៖ ពណ៌ក្រហម/ខៀវ បំបែក
+          const o = px * 0.2 * glitchNow;
+          ctx.save(); ctx.globalAlpha *= 0.75; ctx.globalCompositeOperation = "lighter";
+          paint(shown, tx - o, ly, "front", "#ff1744"); paint(shown, tx + o, ly + o * 0.3, "front", "#00e5ff"); ctx.restore();
+        }
+        paint(shown, tx, ly, "all");
       }
-      ctx.fillStyle = fill; ctx.fillText(shown, tx, ly);
-      if (L.glow) {
-        ctx.shadowColor = L.glow; ctx.shadowBlur = px * (0.05 + 0.3 * ga); ctx.fillText(shown, tx, ly);
-        if (ga > 0.5) { ctx.shadowBlur = px * (0.3 + 0.9 * ga); ctx.fillText(shown, tx, ly); }      // ខ្លាំង → ភ្លឺបន្ថែម
-        if (ga > 0.8) { ctx.shadowBlur = px * 1.4 * ga; ctx.fillText(shown, tx, ly); ctx.fillText(shown, tx, ly); }
+      if ((loop === "shine" && lk > 0) || L.shine) {      // ✨ ពន្លឺឆ្លុះកាត់អក្សរ
+        const per = 2.4, ph = ((tl - L.durIn) % per) / per;
+        if (ph >= 0 && ph < 0.35) {
+          const tw = ctx.measureText(shown).width, bx = tx - px + (tw + px * 2) * (ph / 0.35);
+          ctx.save(); ctx.beginPath(); ctx.rect(tx - px * 0.8, ly - px * 1.3, tw + px * 1.6, px * 2.6); ctx.clip();
+          const gl = ctx.createLinearGradient(bx - px * 0.6, 0, bx + px * 0.6, 0);
+          gl.addColorStop(0, "rgba(255,255,255,0)"); gl.addColorStop(0.5, "rgba(255,255,255,0.95)"); gl.addColorStop(1, "rgba(255,255,255,0)");
+          shineText(ctx, shown, tx, ly, gl, px);
+          ctx.restore();
+        }
       }
       if (L.anim === "typewriter" && reveal !== Infinity && used - g.length < reveal && reveal < used && Math.floor(tl * 2.5) % 2 === 0) {
         const cw = ctx.measureText(shown).width; ctx.shadowColor = "transparent";
@@ -371,6 +462,22 @@ const TextFX = (() => {
     });
     ctx.restore();
     return { x: left, y: top, w: blockW, h: blockH };
+  }
+
+  /* ពន្លឺតែលើរាងអក្សរ (មិនប៉ះ video ខាងក្រោម) — គូរក្នុង canvas បណ្តោះអាសន្ន */
+  let _sh = null;
+  function shineText(ctx, str, x, y, grad, px) {
+    const m = ctx.getTransform(), w = Math.ceil(ctx.measureText(str).width + px), h = Math.ceil(px * 1.6);
+    if (!_sh) { _sh = document.createElement("canvas"); _sh.ctx = _sh.getContext("2d"); }
+    if (_sh.width < w || _sh.height < h) { _sh.width = Math.max(w, _sh.width); _sh.height = Math.max(h, _sh.height); }
+    const c = _sh.ctx; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, _sh.width, _sh.height);
+    c.font = ctx.font; c.textAlign = "left"; c.textBaseline = "middle"; c.fillStyle = "#fff";
+    c.fillText(str, px * 0.5, h / 2);
+    c.globalCompositeOperation = "source-in"; c.translate(px * 0.5 - x, h / 2 - y); c.fillStyle = grad; c.fillRect(x - px, y - h, w + px * 2, h * 2);
+    c.globalCompositeOperation = "source-over"; c.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.save(); ctx.setTransform(m); ctx.filter = "none";
+    ctx.shadowColor = "rgba(255,255,255,0.95)"; ctx.shadowBlur = px * 0.5 * Math.hypot(m.a, m.b);   // ពន្លឺរីកជុំវិញ (មើលឃើញលើអក្សរសដែរ)
+    ctx.drawImage(_sh, 0, 0, w, h, x - px * 0.5, y - h / 2, w, h); ctx.drawImage(_sh, 0, 0, w, h, x - px * 0.5, y - h / 2, w, h); ctx.restore();
   }
 
   function drawAll(ctx, W, H, layers, t) {

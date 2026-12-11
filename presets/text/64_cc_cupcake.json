@@ -1,0 +1,25 @@
+{
+  "name": "Cupcake ផ្កាឈូក",
+  "icon": "🧁",
+  "category": "title",
+  "layer": {
+    "text": "Cupcake",
+    "font": "Chewy",
+    "weight": 400,
+    "size": 0.12,
+    "color": "#f472b6",
+    "strokes": [
+      {
+        "color": "#ffffff",
+        "width": 0.08
+      }
+    ],
+    "shadow": true,
+    "shadowAmt": 40,
+    "shadowColor": "#9d174d",
+    "anim": "l_drop",
+    "durIn": 1.0,
+    "loop": "wave",
+    "y": 0.45
+  }
+}

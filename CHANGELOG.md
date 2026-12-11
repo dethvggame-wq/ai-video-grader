@@ -1,5 +1,14 @@
 # មានអ្វីថ្មី
 
+## 2.2.0
+- 🎨 **ពណ៌ភ្លឺៗ ថ្មី ១១**៖ Bright Airy, Peach Glow, Fresh Mint, Sunny Pop, Milky White, Pink Blossom,
+  Sky Blue, Cream Latte, Clear Skin, HDR Vivid, Lavender Dream
+- ✨ **Effect អក្សរ បែប CapCut ថ្មី ១៣**៖ តួអក្សរ Pop / ធ្លាក់ / រលកឡើង / Blur / វិល / ចៃដន្យ (ម្តងមួយតួ),
+  Zoom ធំ → តូច, រត់លឿន (Motion), ងើបពីក្រោម, Glitch ចូល, ញ័រចូល, ច្របាច់, ត្រឡប់
+- 🔁 **ចលនាបន្ត ថ្មី**៖ ពន្លឺឆ្លុះ (Shine), Glitch, ញ័រ (Shake), រលកតួអក្សរ (Wave)
+- 𝐼 ប៊ូតុង **អក្សរទ្រេត (Italic)**
+- 🔤 **Template ថ្មី ១២** តាមគំរូ CapCut (Super, SALE, PEOPLE, GOAL!, AMAZING, PERFECT, Shine, DREAM, Cupcake…)
+
 ## 2.1.1
 - ✨ **Glow**៖ កំណត់កម្រិតខ្លាំង/តិច បាន (0–100%) — slider បង្ហាញពេលបើក Glow
 - 🌑 **ស្រមោល**៖ ប្តូរពណ៌ស្រមោលបាន (អក្សរ និង Logo/Sticker)

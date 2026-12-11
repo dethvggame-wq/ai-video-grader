@@ -1,0 +1,9 @@
+{
+  "name": "Sky Blue",
+  "icon": "🩵",
+  "colors": [
+    "#7dd3fc",
+    "#f0f9ff"
+  ],
+  "filter": "colorbalance=bs=0.06:bm=0.04:rh=-0.02:bh=0.03,eq=brightness=0.06:saturation=1.1,curves=all='0/0.03 0.5/0.57 1/1'"
+}

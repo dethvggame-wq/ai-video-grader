@@ -1,0 +1,9 @@
+{
+  "name": "Milky White",
+  "icon": "🥛",
+  "colors": [
+    "#f8fafc",
+    "#fde68a"
+  ],
+  "filter": "eq=brightness=0.08:contrast=0.9:saturation=0.85,curves=all='0/0.08 0.5/0.62 1/0.98'"
+}

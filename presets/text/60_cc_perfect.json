@@ -1,0 +1,25 @@
+{
+  "name": "PERFECT រត់លឿន",
+  "icon": "💨",
+  "category": "title",
+  "layer": {
+    "text": "PERFECT",
+    "font": "Poppins ExtraBold",
+    "weight": 700,
+    "italic": true,
+    "size": 0.1,
+    "color": "#ffffff",
+    "strokes": [
+      {
+        "color": "#e11d48",
+        "width": 0.06
+      }
+    ],
+    "glow": "#fb7185",
+    "glowAmt": 55,
+    "shadow": false,
+    "anim": "motion",
+    "durIn": 0.6,
+    "y": 0.45
+  }
+}

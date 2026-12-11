@@ -1,0 +1,18 @@
+{
+  "name": "ពន្លឺឆ្លុះ Shine",
+  "icon": "✨",
+  "category": "title",
+  "layer": {
+    "text": "HANDY",
+    "font": "Montserrat Black",
+    "weight": 700,
+    "size": 0.1,
+    "color": "#ffffff",
+    "shadow": true,
+    "shadowAmt": 60,
+    "anim": "fade",
+    "durIn": 0.5,
+    "loop": "shine",
+    "y": 0.45
+  }
+}

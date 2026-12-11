@@ -1,0 +1,9 @@
+{
+  "name": "Sunny Pop",
+  "icon": "🌞",
+  "colors": [
+    "#facc15",
+    "#38bdf8"
+  ],
+  "filter": "eq=brightness=0.05:contrast=1.08:saturation=1.3,colorbalance=rh=0.04:gh=0.03:bh=-0.04"
+}

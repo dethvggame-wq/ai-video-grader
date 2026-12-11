@@ -408,6 +408,7 @@
               <div class="row">
                 <button class="fontbtn" id="eFont" onclick="openFonts()">Kantumruy Pro</button>
                 <button class="bbtn" id="eBold" onclick="upd('weight', cur().weight >= 600 ? 400 : 700); syncEditor()" title="Bold">B</button>
+                <button class="bbtn" id="eItalic" onclick="upd('italic', !cur().italic); syncEditor()" title="ទ្រេត (Italic)" style="font-style:italic;font-family:serif">I</button>
               </div>
             </div>
             <div class="field">
@@ -978,7 +979,7 @@ function syncEditor() {
   if (!L) return;
   if (document.activeElement !== $("eText")) $("eText").value = L.text;
   $("eFont").textContent = L.font; $("eFont").style.fontFamily = `'${L.font}','Kantumruy Pro'`;
-  $("eBold").classList.toggle("on", L.weight >= 600);
+  $("eBold").classList.toggle("on", L.weight >= 600); $("eItalic").classList.toggle("on", !!L.italic);
   const LV = TextFX.atTime(L, Math.max(L.start, Math.min(L.end, S.T)));
   $("eSize").value = (LV.size * 100).toFixed(1); $("eSize").style.setProperty("--v", ((LV.size * 100 - 2) / 23 * 100) + "%");
   $("eSizeV").textContent = Math.round(LV.size * 100) + "";

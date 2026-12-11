@@ -1,0 +1,28 @@
+{
+  "name": "Super ស្វាយ",
+  "icon": "🟪",
+  "category": "title",
+  "layer": {
+    "text": "Super",
+    "font": "Poppins ExtraBold",
+    "weight": 700,
+    "italic": true,
+    "size": 0.12,
+    "color": "#c084fc",
+    "color2": "#7c3aed",
+    "strokes": [
+      {
+        "color": "#ffffff",
+        "width": 0.07
+      }
+    ],
+    "shadow3d": {
+      "color": "#4c1d95",
+      "depth": 0.06
+    },
+    "shadow": false,
+    "anim": "l_pop",
+    "durIn": 0.8,
+    "y": 0.45
+  }
+}

@@ -98,6 +98,14 @@ const I18N_DICT = {
   "បញ្ជីលេខ ផ្កាឈូក": "Pink numbered list", "បញ្ជីកាតស": "White card list", "ស្លាក NEW": "NEW badge", "ស្លាក ឥតគិតថ្លៃ": "FREE badge",
   "លេខទូរស័ព្ទ": "Phone number", "លេខធំ 100%": "Big 100%", "ប្រណីត ផ្កាឈូក": "Elegant pink", "ចំណងជើង 3D ក្រហម": "Red 3D title",
   "✨ កម្រិត Glow": "✨ Glow strength", "ពណ៌ស្រមោល": "Shadow color",
+  // v2.2 — text effect បែប CapCut + ពណ៌ភ្លឺ
+  "តួអក្សរ Pop": "Letters pop", "តួអក្សរធ្លាក់": "Letters drop", "តួអក្សររលកឡើង": "Letters rise", "តួអក្សរ Blur": "Letters blur",
+  "តួអក្សរវិល": "Letters spin", "តួអក្សរចៃដន្យ": "Random letters", "Zoom ធំ → តូច": "Zoom big → small", "រត់លឿន (Motion)": "Motion",
+  "ងើបពីក្រោម": "Rise up", "Glitch ចូល": "Glitch in", "ញ័រចូល": "Shake in", "ច្របាច់ (Squash)": "Squash", "ត្រឡប់ (Flip)": "Flip",
+  "ពន្លឺឆ្លុះ (Shine)": "Shine", "ញ័រ (Shake)": "Shake", "រលកតួអក្សរ (Wave)": "Letter wave", "ទ្រេត (Italic)": "Italic",
+  "Super ស្វាយ": "Purple Super", "SALE ក្រហមភ្លឺ": "Glowing red SALE", "PEOPLE ស-ខ្មៅ": "Black & white PEOPLE", "GOAL! ផ្ទុះ": "GOAL! burst",
+  "PERFECT រត់លឿន": "PERFECT motion", "ពន្លឺឆ្លុះ Shine": "Shine sweep", "DREAM គែមពីរ": "DREAM double outline",
+  "Cupcake ផ្កាឈូក": "Pink Cupcake", "ខ្មែរ Pop ម្តងមួយតួ": "Khmer letter pop", "THANK YOU ច្របាច់": "THANK YOU squash",
   // backend messages
   "មិនអាចទាញយក font": "Can't download font", "បានទេ — ពិនិត្យ internet (ត្រូវការតែលើកដំបូង)": "— check your internet (needed the first time only)",
   "មិនអាចបើករូបភាពនេះបានទេ": "Can't open this image", "មិនអាចយករូបពី video នៅពេលនេះបានទេ": "Can't read a frame at this time",

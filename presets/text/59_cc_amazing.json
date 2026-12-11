@@ -1,0 +1,25 @@
+{
+  "name": "AMAZING Glitch",
+  "icon": "⚡",
+  "category": "title",
+  "layer": {
+    "text": "AMAZING",
+    "font": "Anton",
+    "weight": 400,
+    "italic": true,
+    "size": 0.11,
+    "color": "#dc2626",
+    "strokes": [
+      {
+        "color": "#ffffff",
+        "width": 0.06
+      }
+    ],
+    "shadow": true,
+    "shadowAmt": 50,
+    "anim": "glitch_in",
+    "durIn": 0.7,
+    "loop": "glitch",
+    "y": 0.45
+  }
+}

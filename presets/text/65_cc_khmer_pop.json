@@ -1,0 +1,24 @@
+{
+  "name": "ខ្មែរ Pop ម្តងមួយតួ",
+  "icon": "🎉",
+  "category": "title",
+  "layer": {
+    "text": "អបអរសាទរ",
+    "font": "Koulen",
+    "weight": 400,
+    "size": 0.12,
+    "color": "#facc15",
+    "strokes": [
+      {
+        "color": "#7c2d12",
+        "width": 0.07
+      }
+    ],
+    "shadow": true,
+    "shadowAmt": 60,
+    "anim": "l_pop",
+    "durIn": 0.9,
+    "loop": "shine",
+    "y": 0.45
+  }
+}

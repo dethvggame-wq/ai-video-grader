@@ -1,0 +1,9 @@
+{
+  "name": "Bright Airy",
+  "icon": "☁️",
+  "colors": [
+    "#e0f2fe",
+    "#fefce8"
+  ],
+  "filter": "eq=brightness=0.06:contrast=0.95:saturation=0.95,curves=all='0/0.06 0.5/0.6 1/1',colorbalance=bs=0.03:bm=0.02"
+}

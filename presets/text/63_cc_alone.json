@@ -1,0 +1,19 @@
+{
+  "name": "ងើបពីក្រោម",
+  "icon": "⬆️",
+  "category": "title",
+  "layer": {
+    "text": "ALONE\nតែម្នាក់ឯង",
+    "font": "Kantumruy Pro",
+    "weight": 700,
+    "size": 0.09,
+    "color": "#ffffff",
+    "shadow": true,
+    "shadowAmt": 70,
+    "anim": "rise",
+    "stagger": 0.25,
+    "durIn": 0.7,
+    "lineGap": 1.4,
+    "y": 0.45
+  }
+}

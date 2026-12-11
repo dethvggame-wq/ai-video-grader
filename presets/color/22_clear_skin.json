@@ -1,0 +1,9 @@
+{
+  "name": "Clear Skin",
+  "icon": "✨",
+  "colors": [
+    "#fecaca",
+    "#ffffff"
+  ],
+  "filter": "eq=brightness=0.04:contrast=1.02:saturation=0.98:gamma=1.08,colorbalance=rm=0.03:gm=0.01:bm=-0.01"
+}
