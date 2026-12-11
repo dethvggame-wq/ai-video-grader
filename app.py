@@ -87,9 +87,23 @@ def _reload():
     return [{k: p[k] for k in ("id", "name", "icon", "colors", "user")} for p in PRESETS.values()]
 
 
-def _chain(preset_id, intensity, auto, adj=None):
+def _auto_for(sid):
+    """⚡ ពណ៌ស្វ័យប្រវត្តិ គិតតាម video នីមួយៗ (គណនាម្តង ហើយចងចាំ)"""
+    src = SOURCES.get(sid)
+    if not src:
+        return VIDEO.get("auto", "")
+    if "auto" not in src:
+        try:
+            src["auto"] = grader.auto_filter(grader.analyze(grader.extract_frames(src["path"])))
+        except Exception as e:  # noqa: BLE001
+            print(f"auto analyze failed {src['name']}: {e}")
+            src["auto"] = VIDEO.get("auto", "")
+    return src["auto"]
+
+
+def _chain(preset_id, intensity, auto, adj=None, sid=None):
     """filter ពណ៌ — None បើគ្មាន preset, auto ឬ adjust"""
-    auto_f = VIDEO.get("auto", "") if auto else ""
+    auto_f = _auto_for(sid) if auto else ""
     p = PRESETS.get(preset_id) if preset_id else None
     return grader.full_chain(p["filter"] if p else None, intensity, auto_f, adj)
 
@@ -151,10 +165,11 @@ class Api:
                 "templates": grader.load_text_templates(), "fonts": fonts.catalog()}
 
     def pick_video(self):
-        res = WINDOW.create_file_dialog(_dialog("OPEN"), file_types=VIDEO_TYPES)
+        res = WINDOW.create_file_dialog(_dialog("OPEN"), file_types=VIDEO_TYPES, allow_multiple=True)
         if not res:
             return None
-        path = res[0] if isinstance(res, (list, tuple)) else res
+        paths = list(res) if isinstance(res, (list, tuple)) else [res]
+        path = paths[0]
         frames = grader.extract_frames(path)
         info = grader.video_info(path)
         VIDEO.clear()
@@ -162,12 +177,21 @@ class Api:
                      auto=grader.auto_filter(grader.analyze(frames)), info=info)
         SOURCES.clear()
         sid, src = _register(path)
+        src["auto"] = VIDEO["auto"]
+        more = []
+        for extra in paths[1:]:                  # ជ្រើសច្រើន file ម្តង → video ទី២, ទី៣ … តភ្ជាប់បន្ត
+            try:
+                s2, x2 = _register(extra)
+                more.append(_src_payload(s2, x2))
+            except Exception as e:  # noqa: BLE001
+                print(f"add video failed {extra}: {e}")
+                more.append({"error": f"{os.path.basename(extra)}: មិនអាចបើក video នេះបានទេ"})
         dur = info["duration"]
         size = os.path.getsize(path) / 1024 / 1024
         return {"name": os.path.basename(path), "sid": sid,
                 "meta": f"{int(dur // 60)}:{int(dur % 60):02d} នាទី · {info['w']}×{info['h']} · {size:.1f} MB",
                 "info": info, "original": _b64(frames[1]), "thumbs": _thumbs(),
-                "bytes": os.path.getsize(path), "source": _src_payload(sid, src)}
+                "bytes": os.path.getsize(path), "source": _src_payload(sid, src), "more": more}
 
     def add_videos(self):
         """➕ បន្ថែម video ច្រើន (ជ្រើសបានច្រើន file ម្តង)"""
@@ -202,17 +226,17 @@ class Api:
         with LOCK:
             path = SOURCES[sid]["path"] if sid in SOURCES else VIDEO["path"]
             raw = grader.frame_at(path, float(t))
-            chain = _chain(preset_id, intensity, auto, adj)
+            chain = _chain(preset_id, intensity, auto, adj, sid)
             if not chain:
                 return _b64(raw)
             dst = os.path.join(grader.WORK, f"ft_{next(COUNTER)}.jpg")
             return _b64(grader.apply_to_image(raw, chain, dst))
 
-    def color_lut(self, preset_id, intensity, auto, adj=None):
+    def color_lut(self, preset_id, intensity, auto, adj=None, sid=None):
         """LUT សម្រាប់កែពណ៌ពេលចាក់ video (preview លើ GPU)"""
         if not VIDEO:
             return None
-        chain = _chain(preset_id, intensity, auto, adj)
+        chain = _chain(preset_id, intensity, auto, adj, sid)
         if not chain:
             return None
         path, vig = grader.make_lut(chain)
@@ -306,8 +330,12 @@ class Api:
             out += ".mp4"
         canvas = VIDEO["info"]
         clips = [{"sid": c.get("sid") or next(iter(SOURCES)), "in": float(c["in"]), "out": float(c["out"]),
-                  "speed": float(c.get("speed", 1) or 1)}
+                  "speed": float(c.get("speed", 1) or 1), "fx": c.get("fx"), "tr": c.get("tr"), "grade": c.get("grade")}
                  for c in (clips or []) if float(c["out"]) - float(c["in"]) > 0.02]
+        for c in clips:                          # ពណ៌៖ ដុំដែលមានពណ៌ដាច់ដោយឡែក ឬពណ៌រួម (auto តាម video នីមួយៗ)
+            g = c.pop("grade", None)
+            c["chain"] = (_chain(g.get("preset"), g.get("intensity", 100), g.get("auto"), g.get("adj"), c["sid"]) if g
+                          else _chain(preset_id, intensity, auto, adj, c["sid"]))
         if not clips:
             sid = next(iter(SOURCES))
             clips = [{"sid": sid, "in": 0.0, "out": SOURCES[sid]["info"]["duration"], "speed": 1.0}]

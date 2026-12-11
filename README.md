@@ -53,6 +53,12 @@ Font ត្រូវការ internet តែលើកដំបូង (ទាញ
 - ចុច **💾 Export video** → ជ្រើស Resolution (រហូតដល់ 4K), Frame rate (រហូតដល់ 60fps), គុណភាព → ⬇ Export
 - 4K / 60fps ប្រើពេល export យូរជាង (ពេលច្រើនអាស្រ័យលើកុំព្យូទ័រ)
 
+## 🎨 ពណ៌, ✨ Effect, 🔀 Transition (ផ្ទាំង 🎬 Video)
+- **🎨 ពណ៌**៖ ជ្រើស 🌐 Video ទាំងអស់ ឬ 🎬 តែដុំនេះ (ចុចលើដុំ video ជាមុនសិន) → ជ្រើសស្ទីល / Adjust
+- **✨ Effect**៖ ចុចលើដុំ video → ជ្រើស Effect → ▶ មើលដុំនេះ
+- **🔀 Transition**៖ ចុចសញ្ញា ＋ នៅចន្លោះដុំ video ក្នុង timeline → ជ្រើស Transition និងរយៈពេល
+- ចុច **Space** ដើម្បី Play / Pause
+
 ## Logo, Sticker, Blur / Mosaic
 
 1. ចូល tab **🧩 ធាតុ** ហើយចុច Logo / Blur / Mosaic ឬ Sticker

@@ -474,6 +474,98 @@ def clip_duration(c):
     return (float(c["out"]) - float(c["in"])) / max(0.05, float(c.get("speed", 1) or 1))
 
 
+# ======================= ✨ Effect និង 🔀 Transition (ដុំ video) =======================
+# ត្រូវគ្នានឹង preview ក្នុង ui.html (clipFx) — ពេល t = វិនាទីក្នុងដុំ video (ក្រោយល្បឿន)
+EFFECTS = ("zoomin", "zoomout", "pulse", "shake", "mirror", "bw", "sepia", "blur")
+TRANSITIONS = ("fade", "white", "zoom", "blur", "slideleft", "slideup")
+
+
+def trans_half(clips, i):
+    """ពាក់កណ្តាល transition នៅចុងដុំទី i (ទៅដុំ i+1) — 0 បើគ្មាន"""
+    if i < 0 or i >= len(clips) - 1:
+        return 0.0, None
+    tr = clips[i].get("tr") or {}
+    if tr.get("type") not in TRANSITIONS:
+        return 0.0, None
+    d = max(0.1, min(2.0, float(tr.get("d", 0.6) or 0.6)))
+    return min(d / 2, clip_duration(clips[i]) / 2, clip_duration(clips[i + 1]) / 2), tr["type"]
+
+
+def clip_fx_graph(i, clips, W, H, fps, src_label):
+    """filter graph សម្រាប់ effect + transition របស់ដុំទី i → (បន្ទាត់ filter, label ចេញ)"""
+    c, L = clips[i], clip_duration(clips[i])
+    ho, to = trans_half(clips, i)          # ចេញ (ចុងដុំ)
+    hi, ti = trans_half(clips, i - 1)      # ចូល (ដើមដុំ)
+    fx = c.get("fx") if c.get("fx") in EFFECTS else None
+    if not (fx or to or ti):
+        return [], src_label
+    P = f"clip((t-{L - ho:.4f})/{max(ho, 1e-3):.4f},0,1)" if to else "0"      # ដំណើរចេញ 0→1
+    Q = f"(1-clip(t/{max(hi, 1e-3):.4f},0,1))" if ti else "0"                 # ដំណើរចូល 1→0
+    chain, lines, cur = [], [], src_label
+    if fx == "bw":
+        chain.append("hue=s=0")
+    elif fx == "sepia":
+        chain.append("colorchannelmixer=.393:.769:.189:0:.349:.686:.168:0:.272:.534:.131,noise=alls=10:allf=t")
+    elif fx == "mirror":
+        chain.append("hflip")
+    elif fx == "blur":
+        chain.append(f"gblur=sigma={max(1.0, W / 150):.2f}")
+    # zoom / ញ័រ
+    Z = []
+    if fx == "zoomin":
+        Z.append(f"(1+0.15*t/{L:.4f})")
+    elif fx == "zoomout":
+        Z.append(f"(1.15-0.15*t/{L:.4f})")
+    elif fx == "pulse":
+        Z.append("(1+0.06*abs(sin(t*PI)))")
+    elif fx == "shake":
+        Z.append("1.08")
+    if to == "zoom":
+        Z.append(f"(1+0.6*pow({P},2))")
+    if ti == "zoom":
+        Z.append(f"(1+0.6*pow({Q},2))")
+    if Z:
+        z = "*".join(Z)
+        dx = f"({W}*0.015*sin(t*41)+{W}*0.01*sin(t*17))" if fx == "shake" else "0"
+        dy = f"({H}*0.015*cos(t*37))" if fx == "shake" else "0"
+        chain += [f"scale=w='2*trunc({W}*{z}/2)':h='2*trunc({H}*{z}/2)':eval=frame:flags=bicubic",
+                  f"crop={W}:{H}:x='clip((iw-{W})/2-{dx},0,iw-{W})':y='clip((ih-{H})/2-{dy},0,ih-{H})'"]
+    if chain:
+        lines.append(f"[{cur}]{','.join(chain)},format=yuv420p[fxa{i}]"); cur = f"fxa{i}"
+    # រអិល (slide) — ដាក់លើផ្ទៃខ្មៅ
+    X, Y = [], []
+    if to == "slideleft":
+        X.append(f"-{W}*{P}")
+    if ti == "slideleft":
+        X.append(f"{W}*{Q}")
+    if to == "slideup":
+        Y.append(f"-{H}*{P}")
+    if ti == "slideup":
+        Y.append(f"{H}*{Q}")
+    if X or Y:
+        lines += [f"color=black:s={W}x{H}:r={fps}:d={L + 0.5:.3f},format=yuv420p[bg{i}]",
+                  f"[bg{i}][{cur}]overlay=x='{'+'.join(X) or '0'}':y='{'+'.join(Y) or '0'}':eval=frame:shortest=1,"
+                  f"format=yuv420p[fxs{i}]"]
+        cur = f"fxs{i}"
+    # Blur transition
+    K = [x for x, on in ((P.replace("t", "T"), to == "blur"), (Q.replace("t", "T"), ti == "blur")) if on]
+    if K:
+        k = f"max({','.join(K)},0)" if len(K) == 2 else K[0]
+        lines += [f"[{cur}]split=2[bA{i}][bB{i}]", f"[bB{i}]gblur=sigma={max(2.0, W / 40):.2f}[bC{i}]",
+                  f"[bA{i}][bC{i}]blend=all_expr='A*(1-{k})+B*{k}'[fxb{i}]"]
+        cur = f"fxb{i}"
+    # Fade ខ្មៅ / ស
+    F = []
+    if ti in ("fade", "white"):
+        F.append(f"fade=t=in:st=0:d={hi:.4f}:color={'white' if ti == 'white' else 'black'}")
+    if to in ("fade", "white"):
+        F.append(f"fade=t=out:st={L - ho:.4f}:d={ho:.4f}:color={'white' if to == 'white' else 'black'}")
+    if F:
+        lines.append(f"[{cur}]{','.join(F)}[fxf{i}]"); cur = f"fxf{i}"
+    return lines, cur
+
+
+
 def export_project(sources, clips, W, H, fps, color_chain, text_dir, t0, out_path, blur_jobs=None,
                    crf=18):
     """Export project៖ video ច្រើន → កាត់/ល្បឿន/ទំហំ/fps ដូចគ្នា → តភ្ជាប់ → ពណ៌ → blur → អក្សរ
@@ -502,8 +594,11 @@ def export_project(sources, clips, W, H, fps, color_chain, text_dir, t0, out_pat
                   f"{pre_filter(sources[c['sid']])}"
                   f"scale={W}:{H}:force_original_aspect_ratio=decrease:force_divisible_by=2:flags=bicubic,"
                   f"setsar=1,fps={fps},scale=out_range=tv,format=yuv420p,"
-                  f"{color_chain or 'null'},format=yuv420p,"      # ពណ៌លើ video នីមួយៗ → ផ្ទៃខ្មៅ (letterbox) នៅខ្មៅ
-                  f"pad={W}:{H}:(ow-iw)/2:(oh-ih)/2:black[vc{i}]")
+                  f"{c.get('chain', color_chain) or 'null'},format=yuv420p,"   # ពណ៌លើ video នីមួយៗ → ផ្ទៃខ្មៅ (letterbox) នៅខ្មៅ
+                  f"pad={W}:{H}:(ow-iw)/2:(oh-ih)/2:black[vp{i}]")
+        fl, lab = clip_fx_graph(i, clips, W, H, fps, f"vp{i}")
+        fc += fl
+        fc.append(f"[{lab}]null[vc{i}]")
         if any_audio:
             if aud[c["sid"]]:
                 fc.append(f"[a{k}_{i}]atrim=start={a:.3f}:end={b:.3f},asetpts=PTS-STARTPTS,{_atempo(sp)},"

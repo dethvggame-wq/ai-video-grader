@@ -52,6 +52,19 @@
   .single { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; display: none; }
   #stageCanvas { display: none; cursor: default; position: absolute; z-index: 2; }
   #vid, video.vpool { position: absolute; z-index: 1; background: #000; object-fit: contain; visibility: hidden; }
+  .subtabs { display: grid; grid-template-columns: repeat(4,1fr); gap: 4px; margin: -4px 0 14px; padding: 3px; border-radius: 10px; background: #0c111b; border: 1px solid var(--line); }
+  .subtabs button { padding: 7px 2px; border-radius: 8px; font-size: 12px; font-weight: 600; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .subtabs button.on { background: var(--panel2); color: var(--text); }
+  .scope { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 8px; }
+  .scope button { padding: 9px 4px; border-radius: 10px; background: var(--panel2); border: 1px solid var(--line); font-size: 12.5px; font-weight: 600; }
+  .scope button.on { border-color: var(--teal); color: var(--teal); background: rgba(45,212,191,.08); }
+  .scope button:disabled { opacity: .4; }
+  .scopehint { font-size: 11.5px; color: var(--muted); margin-bottom: 12px; line-height: 1.5; }
+  .fxgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
+  .fxgrid button { display: grid; justify-items: center; gap: 3px; padding: 11px 4px; border-radius: 12px; background: var(--panel2); border: 1px solid var(--line); font-size: 12px; }
+  .fxgrid button b { font-size: 20px; line-height: 1; }
+  .fxgrid button.on { border-color: var(--teal); color: var(--teal); background: rgba(45,212,191,.08); }
+  .fxgrid button:hover { border-color: #3a4560; }
   .srclist { display: grid; gap: 8px; margin-bottom: 10px; }
   .src { display: flex; gap: 10px; align-items: center; padding: 8px; border-radius: 12px; background: var(--panel2); border: 1px solid var(--line); }
   .src img { width: 64px; height: 40px; object-fit: cover; border-radius: 7px; background: #000; flex: none; }
@@ -95,7 +108,7 @@
   .ghost:hover { color: var(--text); border-color: #3a4560; }
 
   /* sidebar */
-  .tabs { display: grid; grid-template-columns: repeat(4,1fr); gap: 6px; padding: 4px; border-radius: 12px; background: #0c111b; border: 1px solid var(--line); margin-bottom: 16px; }
+  .tabs { display: grid; grid-template-columns: repeat(3,1fr); gap: 6px; padding: 4px; border-radius: 12px; background: #0c111b; border: 1px solid var(--line); margin-bottom: 16px; }
   .tab { padding: 9px 4px; border-radius: 9px; font-weight: 600; font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--muted); position: relative; }
   .tab.active { background: var(--panel2); color: var(--text); }
   .tab.soon::after { content: "ឆាប់ៗ"; position: absolute; top: -7px; right: 4px; font-size: 9.5px; padding: 1px 6px; border-radius: 99px; background: #f59e0b; color: #111; }
@@ -229,6 +242,10 @@
   .tl-bar.blur { background: rgba(148,163,184,.3); border-color: rgba(148,163,184,.8); }
   .tl-bar.image { background: rgba(167,139,250,.3); border-color: rgba(167,139,250,.8); }
   .tl-bar.sel { background: rgba(245,158,11,.4) !important; border-color: var(--orange) !important; }
+  .tl-tr { position: absolute; top: 5px; width: 18px; height: 18px; margin-left: -9px; z-index: 3; border-radius: 6px; background: #1b2232;
+    border: 1px solid #3a4560; color: var(--muted); font-size: 10px; line-height: 16px; text-align: center; cursor: pointer; }
+  .tl-tr:hover { border-color: var(--teal); color: var(--teal); }
+  .tl-tr.on { background: #0f3a3a; border-color: var(--teal); font-size: 10px; }
   .tl-bar.clip { background: linear-gradient(180deg, rgba(56,189,248,.35), rgba(14,165,233,.25)); border-color: rgba(56,189,248,.85); font-weight: 600; }
   .tl-bar.clip.selc { background: rgba(56,189,248,.6) !important; border-color: #fff !important; box-shadow: 0 0 0 2px rgba(56,189,248,.4); }
   .kfbox .cutbtn { width: auto; padding: 0 9px; font-size: 12.5px; white-space: nowrap; }
@@ -263,6 +280,7 @@
         <div class="drop" id="drop" onclick="pickVideo()">
           <div class="big">🎞️</div>
           <h2>ចុចទីនេះដើម្បីជ្រើស video</h2>
+          <p>ជ្រើសបានច្រើន video ម្តង (Ctrl / Shift + ចុច)</p>
           <p>MP4 · MOV · MKV · AVI · WEBM</p>
         </div>
         <img class="single" id="single">
@@ -309,23 +327,9 @@
     <aside class="sidebar">
       <div class="side-scroll">
         <div class="tabs">
-          <button class="tab active" data-tab="color" onclick="setTab('color')">🎨 ពណ៌</button>
+          <button class="tab active" data-tab="video" onclick="setTab('video')">🎬 Video</button>
           <button class="tab" data-tab="text" onclick="setTab('text')">🔤 អក្សរ</button>
           <button class="tab" data-tab="elem" onclick="setTab('elem')">🧩 ធាតុ</button>
-          <button class="tab" data-tab="video" onclick="setTab('video')">🎬 Video</button>
-        </div>
-
-        <!-- ពណ៌ -->
-        <div id="panel-color">
-          <div class="label"><span>ស្ទីលពណ៌</span>
-            <button class="mini" onclick="reloadPresets()">🔄 ផ្ទុកឡើងវិញ</button></div>
-          <div class="styles" id="styles"></div>
-          <div class="adj">
-            <div class="adj-h" onclick="$('adjBody').classList.toggle('hide'); this.querySelector('.ar').textContent = $('adjBody').classList.contains('hide') ? '▸' : '▾'">
-              <span>🎛 កែសម្រួល (Adjust)</span>
-              <span style="display:flex;gap:8px;align-items:center"><button class="mini" onclick="event.stopPropagation(); resetAdj()">↺ Reset</button><span class="ar">▾</span></span></div>
-            <div class="adj-b" id="adjBody"></div>
-          </div>
         </div>
 
         <!-- អក្សរ -->
@@ -334,11 +338,47 @@
           <div class="layers" id="layers"></div>
         </div>
 
-        <div id="panel-video" class="hide">
-          <div class="label"><span>🎞 Video ក្នុង project</span><span id="srcCount" style="color:var(--muted)"></span></div>
-          <div class="srclist" id="srcList"></div>
-          <button class="bigbtn" onclick="addVideos()">➕ បន្ថែម video (ជ្រើសបានច្រើន)</button>
-          <div class="editor" id="clipEd" style="display:grid"></div>
+        <div id="panel-video">
+          <div class="subtabs" id="vsub">
+            <button data-v="clip" class="on" onclick="setVSub('clip')">🎞 Clip</button>
+            <button data-v="color" onclick="setVSub('color')">🎨 ពណ៌</button>
+            <button data-v="fx" onclick="setVSub('fx')">✨ Effect</button>
+            <button data-v="tr" onclick="setVSub('tr')">🔀 Transition</button>
+          </div>
+          <div id="vs-clip">
+            <div class="label"><span>🎞 Video ក្នុង project</span><span id="srcCount" style="color:var(--muted)"></span></div>
+            <div class="srclist" id="srcList"></div>
+            <button class="bigbtn" onclick="addVideos()">➕ បន្ថែម video (ជ្រើសបានច្រើន)</button>
+            <div class="editor" id="clipEd" style="display:grid"></div>
+          </div>
+          <div id="vs-color" class="hide">
+            <div class="scope" id="gScope">
+              <button data-s="all" class="on" onclick="setScope('all')">🌐 Video ទាំងអស់</button>
+              <button data-s="clip" onclick="setScope('clip')">🎬 តែដុំនេះ</button>
+            </div>
+            <div class="scopehint" id="scopeHint"></div>
+
+          <div class="label"><span>ស្ទីលពណ៌</span>
+            <button class="mini" onclick="reloadPresets()">🔄 ផ្ទុកឡើងវិញ</button></div>
+          <div class="styles" id="styles"></div>
+            <div class="adj" style="padding:12px 14px;margin-bottom:10px">
+          <div class="label" style="margin:0 0 8px"><span>កម្រិតខ្លាំង</span><span id="intVal">100%</span></div>
+          <input type="range" class="slider" id="intensity" min="0" max="100" step="5" value="100" style="margin-bottom:12px"
+                 oninput="setIntensity(this.value); queueRender()">
+          <div class="toggle" id="autoT" onclick="toggleAuto()" style="margin-bottom:8px">
+            <div><div class="t1">⚡ កែពន្លឺ & ពណ៌ស្វ័យប្រវត្តិ</div><div class="t2">ជួសជុល video ងងឹតពេក ឬពណ៌ខុស</div></div>
+            <div class="sw-toggle"></div>
+          </div>
+            </div>
+          <div class="adj">
+            <div class="adj-h" onclick="$('adjBody').classList.toggle('hide'); this.querySelector('.ar').textContent = $('adjBody').classList.contains('hide') ? '▸' : '▾'">
+              <span>🎛 កែសម្រួល (Adjust)</span>
+              <span style="display:flex;gap:8px;align-items:center"><button class="mini" onclick="event.stopPropagation(); resetAdj()">↺ Reset</button><span class="ar">▾</span></span></div>
+            <div class="adj-b" id="adjBody"></div>
+          </div>
+          </div>
+          <div id="vs-fx" class="hide"><div id="fxBox"></div></div>
+          <div id="vs-tr" class="hide"><div id="trBox"></div></div>
         </div>
 
         <div id="panel-elem" class="hide">
@@ -440,15 +480,6 @@
       </div>
 
       <div class="side-foot">
-        <div id="foot-color">
-          <div class="label" style="margin:0 0 8px"><span>កម្រិតខ្លាំង</span><span id="intVal">100%</span></div>
-          <input type="range" class="slider" id="intensity" min="0" max="100" step="5" value="100" style="margin-bottom:12px"
-                 oninput="setIntensity(this.value); queueRender()">
-          <div class="toggle" id="autoT" onclick="toggleAuto()" style="margin-bottom:8px">
-            <div><div class="t1">⚡ កែពន្លឺ & ពណ៌ស្វ័យប្រវត្តិ</div><div class="t2">ជួសជុល video ងងឹតពេក ឬពណ៌ខុស</div></div>
-            <div class="sw-toggle"></div>
-          </div>
-        </div>
         <button class="primary" id="btnExport" onclick="exportVideo()" disabled>💾 Export video</button>
       </div>
     </aside>
@@ -488,7 +519,7 @@
 <!--TEXTFX-->
 <!--I18N-->
 <script>
-const S = { tab: "color", preset: null, video: null, info: null, auto: false, presets: [], thumbs: {},
+const S = { tab: "video", gAll: { preset: null, intensity: 100, adj: {}, auto: false }, gScope: "all", vsub: "clip", preset: null, video: null, info: null, auto: false, presets: [], thumbs: {},
             templates: [], fonts: [], layers: [], sel: null, sources: {}, canvas: null, clips: null, T: 0, playing: false, frameImg: null, seq: 0, fseq: 0, adj: {} };
 const $ = id => document.getElementById(id);
 const esc = t => String(t).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -572,24 +603,25 @@ function mapT(T) {                            // ពេល project → {ដុ�
   }
   return { i: 0, sid: S.clips[0] && S.clips[0].sid, src: 0 };
 }
-function syncDur() {
+function syncDur(quiet) {
   const D = S.clips.reduce((a, c) => a + clipLen(c), 0);
   S.info = Object.assign({}, S.canvas, { duration: D });
   S.layers.forEach(l => { l.end = Math.min(l.end, D); l.start = Math.min(l.start, Math.max(0, l.end - 0.3)); });
   if (S.T > D) S.T = D; _ui.lbl = null; renderTrack(); updateTimeUI(); updateExportBtn(); updateCutUI();
-  if (S.tab === "video") renderVideoPanel();
+  if (S.tab === "video" && !quiet) renderVideoPanel();
 }
 function updateCutUI() { $("btnDelClip").disabled = !(S.selClip && S.clips.length > 1); }
 function rippleLayers(fromT, delta, base) {    // ផ្លាស់ layer ដែលនៅក្រោយកន្លែងកែ
   S.layers.forEach((l, k) => { const o = base ? base[k] : l; if (o.start >= fromT - 0.001) { l.start = Math.max(0, o.start + delta); l.end = Math.max(l.start + 0.3, o.end + delta); } });
 }
 function newClip(sid, a, b, speed = 1) { return { id: "C" + CID++, sid, in: a, out: b, speed }; }
+function cloneClip(c, over) { return Object.assign(JSON.parse(JSON.stringify(c)), { id: "C" + CID++ }, over || {}); }
 function splitClip() {
   if (!S.video) return;
   if (S.playing) togglePlay();
   const { i, src } = mapT(S.T), c = S.clips[i];
   if (src - c.in < 0.1 || c.out - src < 0.1) return toast("✂️ ផ្លាស់ timeline ទៅកណ្តាលដុំ video ជាមុនសិន");
-  const a = newClip(c.sid, c.in, src, c.speed), b = newClip(c.sid, src, c.out, c.speed);
+  const a = cloneClip(c, { in: c.in, out: src, tr: null }), b = cloneClip(c, { in: src, out: c.out });
   S.clips.splice(i, 1, a, b); S.selClip = b.id; S.sel = null;
   syncDur(); renderLayers(); syncEditor(); drawStage(); commitNow();
   toast("✂️ កាត់រួច — ចុចលើដុំ video ហើយចុច 🗑 ដើម្បីលុបផ្នែកដែលមិនចង់បាន");
@@ -611,12 +643,14 @@ function selClipObj() { return S.clips && S.clips.find(c => c.id === S.selClip);
 function selectClip(id) {
   S.selClip = id; S.sel = null;
   if (S.tab !== "video") setTab("video");
-  renderLayers(); syncEditor(); drawStage(); updateCutUI(); renderVideoPanel();
+  renderLayers(); syncEditor(); drawStage(); updateCutUI();
+  if (S.gScope === "clip" && S.vsub === "color") loadGrade();
+  renderVideoPanel();
 }
 function duplicateClip() {
   const i = S.clips.findIndex(c => c.id === S.selClip); if (i < 0) return;
   if (S.playing) togglePlay();
-  const c = S.clips[i], d = newClip(c.sid, c.in, c.out, c.speed), end = clipStart(i) + clipLen(c);
+  const c = S.clips[i], d = cloneClip(c), end = clipStart(i) + clipLen(c);
   rippleLayers(end, clipLen(c));
   S.clips.splice(i + 1, 0, d); S.selClip = d.id; setT(end + 0.01);
   syncDur(); renderLayers(); fetchFrame(); commitNow(); toast("⧉ ចម្លងដុំ video រួច");
@@ -631,12 +665,12 @@ function setClipSpeed(v, commit) {
   const i = S.clips.findIndex(c => c.id === S.selClip); if (i < 0) return;
   const c = S.clips[i], before = clipLen(c), end0 = clipStart(i) + before;
   c.speed = Math.max(0.25, Math.min(4, +v)); rippleLayers(end0, clipLen(c) - before);
-  syncDur(); drawStage(); if (commit) { fetchFrame(); commitNow(); }
+  syncDur(!commit); drawStage(); if (commit) { fetchFrame(); commitNow(); }
 }
 
 /* ======================= Undo / Redo ======================= */
 const H = { stack: [], idx: -1, timer: null, lock: false };
-function snap() { return JSON.stringify({ layers: S.layers, clips: S.clips, preset: S.preset, adj: S.adj, intensity: +$("intensity").value, auto: S.auto }); }
+function snap() { return JSON.stringify({ layers: S.layers, clips: S.clips, gAll: S.gAll }); }
 function commitNow() {
   clearTimeout(H.timer); if (H.lock) return; const sn = snap();
   if (H.stack[H.idx] === sn) return;
@@ -647,13 +681,13 @@ function scheduleCommit() { if (H.lock || drag || tdrag) return; clearTimeout(H.
 function undoUI() { $("btnUndo").disabled = H.idx <= 0; $("btnRedo").disabled = H.idx >= H.stack.length - 1; }
 function restore(sn) {
   H.lock = true; const d = JSON.parse(sn);
-  S.layers = d.layers; S.preset = d.preset; S.adj = d.adj || {}; S.auto = d.auto;
+  S.layers = d.layers; if (d.gAll) S.gAll = d.gAll;
   if (d.clips && S.canvas) { S.clips = d.clips; if (!S.clips.find(c => c.id === S.selClip)) S.selClip = null; syncDur(); }
   if (!S.layers.find(l => l.id === S.sel)) S.sel = null;
-  $("intensity").value = d.intensity; setIntensity(d.intensity); $("autoT").classList.toggle("on", S.auto);
+  loadGrade();
   S.layers.filter(l => l.type === "image").forEach(l => TextFX.getImg(l.src, drawStage));
-  renderStyles(); renderAdj(); renderLayers(); syncEditor(); updateExportBtn(); showView(); drawStage();
-  if (S.video) { if (isStage()) fetchFrame(); else doRender(); }
+  renderLayers(); syncEditor(); updateExportBtn(); showView(); drawStage();
+  if (S.video) { lgPrefetch(); fetchFrame(); if (S.tab === "video") renderVideoPanel(); }
   H.lock = false; undoUI();
 }
 function undo() { clearTimeout(H.timer); commitNow(); if (H.idx > 0) { H.idx--; restore(H.stack[H.idx]); toast("↶ Undo"); } }
@@ -672,10 +706,9 @@ const typeOf = L => (L && L.type) || "text";
 function setTab(t) {
   const was = isStage(); S.tab = t; if (S.playing) togglePlay();
   document.querySelectorAll(".tab[data-tab]").forEach(b => b.classList.toggle("active", b.dataset.tab === t));
-  $("panel-color").classList.toggle("hide", t !== "color"); $("panel-text").classList.toggle("hide", t !== "text");
+  $("panel-text").classList.toggle("hide", t !== "text");
   $("panel-elem").classList.toggle("hide", t !== "elem"); $("panel-layers").classList.toggle("hide", t !== "text" && t !== "elem");
   $("panel-video").classList.toggle("hide", t !== "video"); if (t === "video") renderVideoPanel();
-  $("foot-color").classList.toggle("hide", t !== "color");
   $("timeline").classList.toggle("show", isStage() && !!S.video);
   showView();
   if (t === "text") renderTemplates();
@@ -684,8 +717,7 @@ function setTab(t) {
 function showView() {
   const v = !!S.video;
   $("drop").style.display = v ? "none" : "block";
-  $("single").style.display = v && S.tab === "color" && !hasColor() ? "block" : "none";
-  $("compare").style.display = v && S.tab === "color" && hasColor() ? "block" : "none";
+  $("single").style.display = "none"; $("compare").style.display = "none";
   $("stageCanvas").style.display = v && isStage() ? "block" : "none";
   if (v && isStage()) { sizeStage(); drawStage(); }
 }
@@ -702,24 +734,50 @@ function renderStyles() {
 }
 function selectPreset(id) {
   if (!S.video) { toast("សូមជ្រើស video ជាមុនសិន"); return pickVideo(); }
+  if (S.gScope === "clip" && !selClipObj()) setScope("all");
   S.preset = S.preset === id ? null : id;       // ចុចម្តងទៀត = ដកចេញ
   document.querySelectorAll("#styles .card[data-id]").forEach(x => x.classList.toggle("active", x.dataset.id === S.preset));
   const p = S.presets.find(x => x.id === S.preset); $("tagAfter").textContent = p ? p.name : "ក្រោយ";
   showView(); updateExportBtn(); doRender();
 }
 let _t; function queueRender() { clearTimeout(_t); _t = setTimeout(doRender, 120); }
-async function doRender() {
-  scheduleCommit();
+async function doRender() {             // ពណ៌ប្តូរ → រក្សាទុក ហើយបង្ហាញលើ video ភ្លាម
+  storeGrade(); scheduleCommit();
   if (!S.video) return;
-  if (!hasColor()) { showView(); return; }
-  const my = ++S.seq; $("rendering").classList.add("show");
-  try {
-    const img = await pywebview.api.render(S.preset, +$("intensity").value, S.auto, S.adj);
-    if (my !== S.seq) return;
-    $("imgAfter").src = img; showView();
-  } catch (e) { toast(errMsg(e), true); }
-  if (my === S.seq) $("rendering").classList.remove("show");
+  renderTrack(); lgPrefetch(); fetchFrame();
 }
+/* ---- ពណ៌៖ video ទាំងអស់ ឬតែដុំមួយ ---- */
+const gClone = g => ({ preset: g.preset || null, intensity: g.intensity ?? 100, adj: Object.assign({}, g.adj || {}), auto: !!g.auto });
+const gHas = g => !!(g && (g.preset || g.auto || Object.values(g.adj || {}).some(v => +v)));
+function gradeOf(c) { return (c && c.grade) || S.gAll; }
+function curClip() { return S.clips && S.clips.length ? S.clips[S.playing && S.playClip != null ? S.playClip : mapT(S.T).i] : null; }
+function curGrade() { return gradeOf(curClip()); }
+function editClip() { return S.gScope === "clip" ? selClipObj() : null; }
+function loadGrade() {                  // យកពណ៌ដែលកំពុងកែ មកបង្ហាញលើ panel
+  const c = editClip(), g = gClone(c ? gradeOf(c) : S.gAll);
+  S.preset = g.preset; S.adj = g.adj; S.auto = g.auto;
+  $("intensity").value = g.intensity; setIntensity(g.intensity); $("autoT").classList.toggle("on", S.auto);
+  renderStyles(); renderAdj(); renderScope();
+}
+function storeGrade() {
+  const g = gClone({ preset: S.preset, intensity: +$("intensity").value, adj: S.adj, auto: S.auto }), c = editClip();
+  if (c) c.grade = g; else S.gAll = g;
+  renderScope();
+}
+function setScope(sc) {
+  if (sc === "clip" && !selClipObj()) { toast("👉 ចុចលើដុំ video ក្នុង timeline ជាមុនសិន"); sc = "all"; }
+  S.gScope = sc; loadGrade();
+}
+function renderScope() {
+  const c = selClipObj();
+  document.querySelectorAll("#gScope button").forEach(b => b.classList.toggle("on", b.dataset.s === S.gScope));
+  document.querySelector('#gScope button[data-s="clip"]').disabled = !c;
+  const ec = editClip();
+  $("scopeHint").innerHTML = ec
+    ? `🎬 កំពុងកែពណ៌តែដុំទី ${S.clips.indexOf(ec) + 1} ${ec.grade ? `· <a href="#" onclick="clearClipGrade(); return false">↺ ប្រើពណ៌ដូច video ទាំងអស់</a>` : ""}`
+    : `🌐 ពណ៌នេះប្រើលើ video ទាំងអស់${S.clips && S.clips.some(x => x.grade) ? " (លើកលែងដុំដែលមានពណ៌ដាច់ដោយឡែក 🎨)" : ""}`;
+}
+function clearClipGrade() { const c = editClip(); if (!c) return; c.grade = null; loadGrade(); renderTrack(); lgPrefetch(); fetchFrame(); commitNow(); }
 /* ---- Adjust ---- */
 const ADJ = [
   ["light", "☀️ ពន្លឺ", -100], ["contrast", "◐ Contrast", -100], ["saturation", "🎨 Saturation", -100],
@@ -727,8 +785,7 @@ const ADJ = [
   ["highlights", "🔆 Highlights", -100], ["shadows", "🌑 Shadows", -100], ["fade", "🌫 Fade", 0],
   ["sharpen", "🔪 Sharpen", 0], ["vignette", "⚫ Vignette", 0], ["grain", "🎞 Grain", 0],
 ];
-function adjActive() { return Object.values(S.adj).some(v => +v); }
-function hasColor() { return !!(S.preset || S.auto || adjActive()); }
+function hasColor() { return gHas(curGrade()); }
 function renderAdj() {
   $("adjBody").innerHTML = ADJ.map(([k, n, mn]) => `
     <div class="adj-row ${+S.adj[k] ? "on" : ""}" data-k="${k}"><span>${n}</span>
@@ -747,8 +804,8 @@ function setAdj(k, v, rerender) {
   if (row) { row.querySelector(".v").textContent = v; row.classList.toggle("on", !!v); const inp = row.querySelector("input"); if (rerender) inp.value = v; paintAdj(inp); }
   updateExportBtn(); queueRender();
 }
-function resetAdj() { S.adj = {}; renderAdj(); updateExportBtn(); doRender(); }
-function toggleAuto() { S.auto = !S.auto; $("autoT").classList.toggle("on", S.auto); updateExportBtn(); doRender(); }
+function resetAdj() { S.adj = {}; renderAdj(); doRender(); }
+function toggleAuto() { S.auto = !S.auto; $("autoT").classList.toggle("on", S.auto); doRender(); }
 async function addPreset() { await pywebview.api.open_user_presets(); toast("📁 ដាក់ file .cube ចូល folder ដែលទើបបើក រួចចុច 🔄 ផ្ទុកឡើងវិញ"); }
 async function reloadPresets() {
   try { const r = await pywebview.api.reload_presets(); S.presets = r.presets; S.thumbs = r.thumbs || {}; S.templates = r.templates;
@@ -1093,6 +1150,51 @@ function snapBase() {
   if (_baseCv.width !== view.w || _baseCv.height !== view.h) { _baseCv.width = view.w; _baseCv.height = view.h; }
   _baseCv.getContext("2d").drawImage(cv, 0, 0); return _baseCv;
 }
+/* ---- ✨ Effect / 🔀 Transition ក្នុង preview (ត្រូវគ្នានឹង export ក្នុង grader.py) ---- */
+const clamp01 = x => Math.max(0, Math.min(1, x));
+function trHalf(i) {
+  if (!S.clips || i < 0 || i >= S.clips.length - 1) return [0, null];
+  const tr = S.clips[i].tr; if (!tr || !tr.type) return [0, null];
+  const d = Math.max(0.1, Math.min(2, +tr.d || 0.6));
+  return [Math.min(d / 2, clipLen(S.clips[i]) / 2, clipLen(S.clips[i + 1]) / 2), tr.type];
+}
+function fxNow() {
+  if (!S.clips || !S.clips.length) return null;
+  const i = S.playing && S.playClip != null ? S.playClip : mapT(S.T).i, c = S.clips[i]; if (!c) return null;
+  const L = clipLen(c), u = Math.max(0, Math.min(L, S.T - clipStart(i)));
+  const [ho, to] = trHalf(i), [hi, ti] = trHalf(i - 1), fx = c.fx;
+  if (!fx && !to && !ti) return null;
+  const P = to ? clamp01((u - (L - ho)) / Math.max(ho, 1e-3)) : 0, Q = ti ? 1 - clamp01(u / Math.max(hi, 1e-3)) : 0;
+  const f = { z: 1, dx: 0, dy: 0, sx: 0, sy: 0, blurK: 0, black: 0, white: 0, css: [], mirror: fx === "mirror" };
+  if (fx === "zoomin") f.z *= 1 + 0.15 * u / L;
+  if (fx === "zoomout") f.z *= 1.15 - 0.15 * u / L;
+  if (fx === "pulse") f.z *= 1 + 0.06 * Math.abs(Math.sin(u * Math.PI));
+  if (fx === "shake") { f.z *= 1.08; f.dx = 0.015 * Math.sin(u * 41) + 0.01 * Math.sin(u * 17); f.dy = 0.015 * Math.cos(u * 37); }
+  if (fx === "bw") f.css.push("grayscale(1)");
+  if (fx === "sepia") f.css.push("sepia(0.9)");
+  if (fx === "blur") f.css.push(`blur(${(view.w / 150).toFixed(1)}px)`);
+  if (to === "zoom") f.z *= 1 + 0.6 * P * P;
+  if (ti === "zoom") f.z *= 1 + 0.6 * Q * Q;
+  if (to === "slideleft") f.sx -= P; if (ti === "slideleft") f.sx += Q;
+  if (to === "slideup") f.sy -= P; if (ti === "slideup") f.sy += Q;
+  if (to === "blur") f.blurK = Math.max(f.blurK, P); if (ti === "blur") f.blurK = Math.max(f.blurK, Q);
+  if (to === "fade") f.black = Math.max(f.black, P); if (ti === "fade") f.black = Math.max(f.black, Q);
+  if (to === "white") f.white = Math.max(f.white, P); if (ti === "white") f.white = Math.max(f.white, Q);
+  if (f.blurK > 0.01) f.css.push(`blur(${(f.blurK * view.w / 40).toFixed(1)}px)`);
+  return f;
+}
+function drawFx(src, fr, f) {
+  if (!f) { sctx.drawImage(src, fr.x, fr.y, fr.w, fr.h); return; }
+  sctx.save();
+  sctx.beginPath(); sctx.rect(0, 0, view.w, view.h); sctx.clip();
+  if (f.css.length) sctx.filter = f.css.join(" ");
+  sctx.translate(view.w / 2 + (f.dx + f.sx) * view.w, view.h / 2 + (f.dy + f.sy) * view.h);
+  sctx.scale(f.mirror ? -f.z : f.z, f.z);
+  sctx.drawImage(src, fr.x - view.w / 2, fr.y - view.h / 2, fr.w, fr.h);
+  sctx.restore();
+  if (f.black > 0.001) { sctx.fillStyle = `rgba(0,0,0,${f.black})`; sctx.fillRect(0, 0, view.w, view.h); }
+  if (f.white > 0.001) { sctx.fillStyle = `rgba(255,255,255,${f.white})`; sctx.fillRect(0, 0, view.w, view.h); }
+}
 function drawStage() {
   if (!isStage() || !S.video) return;
   if (!view.w) sizeStage();
@@ -1101,7 +1203,8 @@ function drawStage() {
   const live = S.canPlay && vid.readyState >= 2 && (S.playing || S.vidReady);
   // ប្រើ pipeline តែមួយគ្រប់ពេល (canvas) → ពណ៌ និងរូបមិនលោតពេល Play/Pause
   // (លើកលែងតែកុំព្យូទ័រ GPU ខ្សោយពេក ទើបចាក់ video ផ្ទាល់)
-  const native = live && S.playing && S.useVid && hasColor() && S.slowGrade;
+  const fx = fxNow();
+  const native = live && S.playing && S.useVid && hasColor() && S.slowGrade && !fx;
   setVis(vid, native && isStage());
   if (native) {
     sctx.clearRect(0, 0, view.w, view.h);
@@ -1112,12 +1215,12 @@ function drawStage() {
   let src = live && (!hasColor() || graded) ? vid : S.frameImg;
   const fr = fitRect(src);                       // video ទំហំខុសពី canvas → ដាក់កណ្តាល មានឆ្នូតខ្មៅ (ដូច export)
   if (graded) { try { src = lgDraw(vid, fr.w, fr.h); } catch (e) { console.log("live grade off", e); LG.ok = false; LG.ready = false; src = S.frameImg || vid; } }
-  const spatial = +S.adj.sharpen > 0 || +S.adj.grain > 0;
+  const cg = curGrade(), spatial = +(cg.adj || {}).sharpen > 0 || +(cg.adj || {}).grain > 0;
   setTag(live && hasColor() && !graded && S.playing ? "▶ ពណ៌ពេញលេញបង្ហាញពេលផ្អាក"
        : live && graded && spatial ? "ℹ️ Sharpen / Grain មាននៅក្នុង video ដែល export" : false);
-  if (src && fr.full) sctx.drawImage(src, 0, 0, view.w, view.h);
-  else { sctx.fillStyle = "#000"; sctx.fillRect(0, 0, view.w, view.h); if (src) sctx.drawImage(src, fr.x, fr.y, fr.w, fr.h); }
-  if (src && !fr.full) src = cv;                 // blur យកពីរូបដែលមានឆ្នូតខ្មៅ
+  if (src && fr.full && !fx) sctx.drawImage(src, 0, 0, view.w, view.h);
+  else { sctx.fillStyle = "#000"; sctx.fillRect(0, 0, view.w, view.h); if (src) drawFx(src, fr, fx); }
+  if (src && (!fr.full || fx)) src = cv;         // blur យកពីរូបដែលមានឆ្នូតខ្មៅ / effect
   const bb = TextFX.drawBlurPreview(sctx, view.w, view.h, S.layers, S.T, src === cv ? snapBase() : src);
   bounds = Object.assign(bb, TextFX.drawAll(sctx, view.w, view.h, S.layers, S.T));
   const b = bounds[S.sel], d = view.dpr;
@@ -1226,10 +1329,16 @@ function renderTrack() {
   const clipsHtml = (S.clips || []).map(c => { const st = acc; acc += clipLen(c);
     return `<div class="tl-bar clip ${c.id === S.selClip ? "selc" : ""}" data-clip="${c.id}"
       style="top:2px;left:${st / D * 100}%;width:${Math.max(0.5, clipLen(c) / D * 100)}%">🎬${nSrc > 1 ? " V" + (sidx[c.sid] + 1) : ""} ${clipLen(c).toFixed(1)}s${
-      (c.speed || 1) !== 1 ? ` ⚡${c.speed}x` : ""}</div>`; }).join("");
+      (c.speed || 1) !== 1 ? ` ⚡${c.speed}x` : ""}${c.fx ? " ✨" : ""}${c.grade ? " 🎨" : ""}</div>`; }).join("") +
+    (S.clips || []).slice(0, -1).map((c, i) => `<div class="tl-tr ${c.tr ? "on" : ""}" data-ci="${i}" title="Transition"
+      style="left:${clipStart(i + 1) / D * 100}%">${c.tr ? "🔀" : "+"}</div>`).join("");
   $("track").innerHTML = clipsHtml + S.layers.map((l, i) => `<div class="tl-bar ${typeOf(l)} ${typeOf(l) === "text" ? "notr" : ""} ${l.id === S.sel ? "sel" : ""}" data-id="${l.id}"
       style="top:${(i + 1) * 32 + 2}px;left:${l.start / D * 100}%;width:${Math.max(1, (l.end - l.start) / D * 100)}%">${esc(layerTitle(l))}${
       (l.kf || []).map(k => `<span class="kf" style="left:${k.t / Math.max(0.01, l.end - l.start) * 100}%"></span>`).join("")}</div>`).join("");
+  document.querySelectorAll(".tl-tr").forEach(b => b.onmousedown = e => {
+    e.preventDefault(); e.stopPropagation(); const c = S.clips[+b.dataset.ci];
+    selectClip(c.id); setVSub("tr");
+  });
   document.querySelectorAll(".tl-bar.clip").forEach(b => b.onmousedown = e => {
     e.preventDefault();
     const i = S.clips.findIndex(c => c.id === b.dataset.clip), c = S.clips[i], r = b.getBoundingClientRect(), off = e.clientX - r.left;
@@ -1292,7 +1401,8 @@ async function fetchFrame() {
   if (seekVid(S.T) && (!hasColor() || lgActive())) return;
   const my = ++S.fseq; $("rendering").classList.add("show");
   try {
-    const m = mapT(S.T), src = await pywebview.api.frame_at(m.src, S.preset, +$("intensity").value, S.auto, S.adj, m.sid);
+    const m = mapT(S.T), g = gradeOf(S.clips[m.i]);
+    const src = await pywebview.api.frame_at(m.src, g.preset, g.intensity, g.auto, g.adj, m.sid);
     if (my !== S.fseq) return;
     const img = new Image(); img.src = src; await img.decode(); S.frameImg = img; drawStage();
   } catch (e) { toast(errMsg(e), true); }
@@ -1334,33 +1444,49 @@ function lgInit() {
     LG.gl = gl; LG.prog = pr; return true;
   } catch (e) { console.log("WebGL2 unavailable", e); LG.ok = false; return false; }
 }
-function lgKey() { return JSON.stringify([S.preset, +$("intensity").value, S.auto, S.adj]); }
+function gKey(g, sid) { return JSON.stringify([g.preset, +g.intensity, !!g.auto, g.adj, g.auto ? sid : ""]); }
+function lgKey() { const c = curClip(); return gKey(curGrade(), c && c.sid); }
+LG.cache = new Map();                  // LUT សម្រាប់ពណ៌នីមួយៗ (ដុំ video មានពណ៌ខុសគ្នា)
+async function lgFetch(g, sid) {
+  const key = gKey(g, sid); if (LG.cache.has(key)) return LG.cache.get(key);
+  const r = await pywebview.api.color_lut(g.preset, g.intensity, g.auto, g.adj, sid);
+  if (!r) return null;
+  const im = new Image(); im.src = r.lut; await im.decode();
+  const c = document.createElement("canvas"); c.width = im.width; c.height = im.height;
+  const cx = c.getContext("2d"); cx.drawImage(im, 0, 0);
+  const px = cx.getImageData(0, 0, c.width, c.height).data;   // Hald: index = r + g·n + b·n² = លំដាប់ 3D texture
+  const e = { px: new Uint8Array(px.buffer), n: r.n, vig: r.vignette || 0 };
+  if (LG.cache.size > 24) LG.cache.delete(LG.cache.keys().next().value);
+  LG.cache.set(key, e); return e;
+}
+function lgUse(key) {                  // ប្តូរ LUT ពី cache (លឿន — ប្រើពេលចាក់ឆ្លងដុំ)
+  const e = LG.cache.get(key); if (!e || !lgInit()) return false;
+  const gl = LG.gl; gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_3D, LG.texLut);
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+  gl.texImage3D(gl.TEXTURE_3D, 0, gl.RGBA8, e.n, e.n, e.n, 0, gl.RGBA, gl.UNSIGNED_BYTE, e.px);
+  LG.n = e.n; LG.vig = e.vig; LG.key = key; LG.ready = true; return true;
+}
 async function lgUpdate() {
   if (!S.video || !hasColor()) { LG.ready = false; LG.key = null; return; }
-  const key = lgKey(); if (key === LG.key || LG.busy || !lgInit()) return;
+  const key = lgKey(); if (key === LG.key || !lgInit()) return;
+  if (lgUse(key)) { drawStage(); return; }
+  if (LG.busy) return;
   LG.busy = true;
-  try {
-    const r = await pywebview.api.color_lut(S.preset, +$("intensity").value, S.auto, S.adj);
-    if (!r) { LG.ready = false; return; }
-    const im = new Image(); im.src = r.lut; await im.decode();
-    const c = document.createElement("canvas"); c.width = im.width; c.height = im.height;
-    const cx = c.getContext("2d"); cx.drawImage(im, 0, 0);
-    const px = cx.getImageData(0, 0, c.width, c.height).data;   // Hald: index = r + g·n + b·n² = លំដាប់ 3D texture
-    const gl = LG.gl; gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_3D, LG.texLut);
-    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
-    gl.texImage3D(gl.TEXTURE_3D, 0, gl.RGBA8, r.n, r.n, r.n, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(px.buffer));
-    LG.n = r.n; LG.vig = r.vignette || 0; LG.key = key; LG.ready = true; drawStage();
-  } catch (e) { console.log("LUT failed", e); LG.ready = false; }
+  try { const c = curClip(); await lgFetch(curGrade(), c && c.sid); if (lgKey() === key) { lgUse(key); drawStage(); } }
+  catch (e) { console.log("LUT failed", e); LG.ready = false; }
   finally { LG.busy = false; if (lgKey() !== LG.key && hasColor()) lgUpdate(); }
 }
-function lgDraw(src, w, h) {
-  const gl = LG.gl; if (LG.cv.width !== w || LG.cv.height !== h) { LG.cv.width = w; LG.cv.height = h; }
-  gl.viewport(0, 0, w, h);
-  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, LG.texImg);
-  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, src);
-  gl.uniform1f(LG.uN, LG.n); gl.uniform1f(LG.uVig, LG.vig); gl.uniform2f(LG.uWH, w, h);
-  gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-  return LG.cv;
+let _pf = null;
+async function lgPrefetch() {          // រៀបចំ LUT គ្រប់ដុំទុកមុន → ចាក់ឆ្លងដុំមិនទាក់
+  if (!S.clips || _pf) return; _pf = true;
+  try {
+    for (let k = 0; k < 3; k++) {
+      const todo = S.clips.filter(c => gHas(gradeOf(c)) && !LG.cache.has(gKey(gradeOf(c), c.sid)));
+      if (!todo.length) break;
+      for (const c of todo) { try { await lgFetch(gradeOf(c), c.sid); } catch (e) { console.log("LUT prefetch", e); } }
+    }
+  } finally { _pf = null; }
+  lgUpdate();
 }
 const lgActive = () => LG.ready && hasColor() && LG.key === lgKey();
 
@@ -1457,6 +1583,7 @@ function togglePlay() {
     if (p && !p.ok && p.prev && !p.prev.ready) { toast($("prevTag").textContent || "⏳ កំពុងរៀបចំ preview…"); return; }
   }
   S.playing = !S.playing; $("playBtn").textContent = S.playing ? "❚❚" : "▶";
+  if (!S.playing) _stopAt = null;
   if (S.playing) {
     if (S.T >= S.info.duration - 0.05) setT(0);
     _last = performance.now(); S.useVid = false;
@@ -1502,7 +1629,7 @@ function switchPlay(n) {               // ដុំ video បន្ទាប់�
   if (old !== vid) setVis(old, false);
   const el = vid;
   vid.play().then(() => { if (S.playing && vid === el) S.useVid = true; }).catch(() => { S.useVid = false; });
-  setT(clipStart(S.playClip)); drawStage(); nextTick();
+  setT(clipStart(S.playClip)); lgUpdate(); drawStage(); nextTick();
 }
 let _vfc = null, _tmo = null;
 function nextTick() {
@@ -1525,7 +1652,7 @@ function tick(now) {
         if (Math.abs(n.in - c.out) > 0.02 || vid.ended) { vid.currentTime = n.in; st = n.in; }
         if (vid.paused) vid.play().catch(() => {});
         if (vid.playbackRate !== (n.speed || 1)) vid.playbackRate = n.speed || 1;
-        c = n;
+        c = n; lgUpdate();
       } else { setT(S.info.duration); togglePlay(); return; }
     }
     const nx = S.clips[S.playClip + 1];              // seek video បន្ទាប់ទុកមុន → ប្តូរដោយមិនទាក់
@@ -1542,17 +1669,29 @@ function tick(now) {
     S.gradeN = (S.gradeN || 0) + 1;
     if (S.gradeN > 20 && S.gradeMs > 28) { S.slowGrade = true; console.log("live grade too slow:", S.gradeMs.toFixed(1), "ms"); }
   }
-  if (S.T >= S.info.duration - 0.01) { togglePlay(); return; }
+  if (S.T >= S.info.duration - 0.01 || (_stopAt != null && S.T >= _stopAt)) { _stopAt = null; togglePlay(); return; }
   nextTick();
 }
 window.addEventListener("keydown", e => {
   if (!isStage() || ["TEXTAREA", "INPUT", "SELECT"].includes(document.activeElement.tagName)) return;
-  if (e.code === "Space") { e.preventDefault(); togglePlay(); }
   if ((e.key === "Delete" || e.key === "Backspace") && S.selClip && !S.sel) deleteClip();
   else if ((e.key === "Delete" || e.key === "Backspace") && S.sel) delLayer(S.sel);
   if (e.key === "s" || e.key === "S") splitClip();
 });
 
+/* Space = Play/Pause គ្រប់ពេល (លើកលែងពេលកំពុងវាយអក្សរ) — ទោះ focus នៅលើប៊ូតុងណាក៏ដោយ */
+function typingNow() {
+  const el = document.activeElement, tag = el && el.tagName;
+  return !!el && (tag === "TEXTAREA" || tag === "SELECT" || el.isContentEditable ||
+    (tag === "INPUT" && !["range", "checkbox", "radio", "color", "button", "submit"].includes(el.type)));
+}
+window.addEventListener("keydown", e => {
+  if (e.code !== "Space" || typingNow() || document.querySelector(".overlay.show")) return;
+  e.preventDefault(); e.stopPropagation();
+  const el = document.activeElement; if (el && el !== document.body && el.blur) el.blur();
+  if (!e.repeat && S.video) togglePlay();
+}, true);
+window.addEventListener("keyup", e => { if (e.code === "Space" && !typingNow()) { e.preventDefault(); e.stopPropagation(); } }, true);
 /* ======================= Video / export ======================= */
 async function pickVideo() {
   try {
@@ -1563,17 +1702,22 @@ async function pickVideo() {
     poolReset();
     S.video = v; S.canvas = v.info; S.info = Object.assign({}, v.info); S.thumbs = v.thumbs || {};
     S.sources = {}; addSource(v.source);
-    S.clips = [newClip(v.sid, 0, v.info.duration)]; S.selClip = null; S.playClip = 0;
-    LG.key = null; LG.ready = false;
+    S.clips = [newClip(v.sid, 0, v.info.duration)]; S.selClip = null; S.playClip = 0; S.gScope = "all";
+    LG.key = null; LG.ready = false; LG.cache.clear();
     startPreview(v.sid);
+    for (const m of v.more || []) {              // ជ្រើសច្រើន file ម្តង → តភ្ជាប់បន្ត
+      if (!m || m.error) { toast((m && m.error) || "មិនអាចបើក video បានទេ", true); continue; }
+      const isNew = !S.sources[m.sid]; addSource(m); S.clips.push(newClip(m.sid, 0, m.info.duration)); if (isNew) startPreview(m.sid);
+    }
+    if (S.clips.length > 1) syncDur();
     S.layers.forEach(l => { l.start = Math.min(l.start, v.info.duration - 0.5); l.end = Math.min(l.end, v.info.duration); });
     $("fname").textContent = v.name; $("fmeta").textContent = v.meta;
     $("imgBefore").src = v.original; $("single").src = v.original;
     const img = new Image(); img.src = v.original; await img.decode(); S.frameImg = img;
     setT(0); view.w = 0; renderStyles(); renderTrack(); renderVideoPanel();
     $("timeline").classList.toggle("show", isStage()); showView(); updateExportBtn();
-    if (S.preset) doRender();
-    if (isStage()) fetchFrame(); else if (!S.preset) toast("👉 ជ្រើសស្ទីលពណ៌ ឬចូល 🔤 អក្សរ ដើម្បីដាក់អក្សរ");
+    loadGrade(); lgPrefetch(); fetchFrame();
+    if (S.clips.length > 1) toast(`🎬 បានបញ្ចូល video ${S.clips.length} — ចាក់តគ្នាតាមលំដាប់`);
     H.stack = []; H.idx = -1; commitNow();
   } catch (e) { busy(false); toast(errMsg(e), true); }
 }
@@ -1620,8 +1764,15 @@ function appendSource(sid) {
   syncDur(); setT(at + 0.01); fetchFrame(); commitNow();
 }
 const SPEEDS = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 2, 3, 4];
+function setVSub(v) {
+  S.vsub = v;
+  document.querySelectorAll("#vsub button").forEach(b => b.classList.toggle("on", b.dataset.v === v));
+  for (const k of ["clip", "color", "fx", "tr"]) $("vs-" + k).classList.toggle("hide", k !== v);
+  if (v === "color") loadGrade();
+  renderVideoPanel();
+}
 function renderVideoPanel() {
-  renderSources();
+  renderSources(); renderFxPanel(); renderTrPanel(); if (S.vsub === "color") renderScope();
   const c = selClipObj(), box = $("clipEd");
   if (!c) { box.innerHTML = `<div class="hint">👉 ចុចលើដុំ video (ពណ៌ខៀវ) ក្នុង timeline ដើម្បីកែ — ល្បឿន, ចម្លង, ផ្លាស់ទីតាំង, កាត់, លុប</div>`; return; }
   const i = S.clips.indexOf(c), s = S.sources[c.sid] || { name: "" };
@@ -1630,7 +1781,7 @@ function renderVideoPanel() {
       <div class="sm" style="font-size:12px;color:var(--muted)">⏱ រយៈពេល <b id="cDur" style="color:var(--text)">${clipLen(c).toFixed(2)}s</b>
         · ${fmt(c.in)} → ${fmt(c.out)}</div></div>
     <div class="field"><div class="fl"><span>⚡ ល្បឿន (Speed)</span><span id="cSpV">${(+c.speed || 1).toFixed(2)}x</span></div>
-      <input type="range" id="cSpeed" min="0" max="100" value="${spToSl(c.speed || 1)}"
+      <input type="range" id="cSpeed" class="slider" min="0" max="1000" step="1" value="${spToSl(c.speed || 1)}"
         oninput="const v = slToSp(this.value); $('cSpV').textContent = v.toFixed(2) + 'x'; setClipSpeed(v, false); $('cDur').textContent = clipLen(selClipObj()).toFixed(2) + 's'"
         onchange="setClipSpeed(slToSp(this.value), true); renderVideoPanel()">
       <div class="chips">${SPEEDS.map(v => `<button class="${Math.abs((c.speed || 1) - v) < 0.001 ? "on" : ""}" onclick="setClipSpeed(${v}, true); renderVideoPanel()">${v}x</button>`).join("")}</div></div>
@@ -1645,8 +1796,69 @@ function renderVideoPanel() {
       </div></div>`;
 }
 // slider ល្បឿន៖ 0.25x … 1x (កណ្តាល) … 4x
-const slToSp = v => Math.round(Math.pow(4, (v - 50) / 50) * 100) / 100;
-const spToSl = sp => Math.round(50 + 50 * Math.log(sp) / Math.log(4));
+const slToSp = v => { const x = Math.pow(4, (v - 500) / 500); return Math.abs(x - 1) < 0.03 ? 1 : Math.round(x * 100) / 100; };
+const spToSl = sp => Math.round(500 + 500 * Math.log(sp) / Math.log(4));
+/* ---- ✨ Effect & 🔀 Transition ---- */
+const FX = [["", "🚫", "គ្មាន"], ["zoomin", "🔍", "Zoom ចូលយឺតៗ"], ["zoomout", "🔎", "Zoom ចេញយឺតៗ"], ["pulse", "💓", "លោតតាមចង្វាក់"],
+  ["shake", "📳", "ញ័រ (Shake)"], ["mirror", "🪞", "ឆ្លុះ (Mirror)"], ["bw", "⚫", "ស-ខ្មៅ"], ["sepia", "📜", "ខ្សែភាពយន្តចាស់"], ["blur", "🌫", "ព្រិល"]];
+const TRS = [["", "🚫", "គ្មាន"], ["fade", "⬛", "ងងឹត (Fade)"], ["white", "⬜", "Flash ស"], ["zoom", "🔍", "Zoom"],
+  ["blur", "🌫", "ព្រិល (Blur)"], ["slideleft", "⬅️", "រអិលទៅឆ្វេង"], ["slideup", "⬆️", "រអិលឡើង"]];
+const pickHint = t => `<div class="hint">👉 ${t}</div>`;
+function renderFxPanel() {
+  const c = selClipObj(), box = $("fxBox"); if (!box) return;
+  if (!c) { box.innerHTML = pickHint("ចុចលើដុំ video (ពណ៌ខៀវ) ក្នុង timeline ដើម្បីដាក់ Effect"); return; }
+  box.innerHTML = `<div class="label"><span>✨ Effect សម្រាប់ដុំទី ${S.clips.indexOf(c) + 1}</span></div>
+    <div class="fxgrid">${FX.map(([id, ic, n]) => `<button class="${(c.fx || "") === id ? "on" : ""}" onclick="setFx('${id}')"><b>${ic}</b>${n}</button>`).join("")}</div>
+    <div class="clipgrid" style="grid-template-columns:1fr 1fr">
+      <button onclick="previewClip()">▶ មើលដុំនេះ</button>
+      <button onclick="fxAll()" ${c.fx ? "" : "disabled"}>⧉ ដាក់គ្រប់ដុំ</button></div>`;
+}
+function setFx(id) {
+  const c = selClipObj(); if (!c) return;
+  c.fx = id || null; renderFxPanel(); renderTrack(); drawStage(); commitNow();
+}
+function fxAll() { const c = selClipObj(); if (!c) return; S.clips.forEach(x => x.fx = c.fx); renderTrack(); drawStage(); commitNow(); toast("✨ ដាក់ Effect គ្រប់ដុំរួច"); }
+function renderTrPanel() {
+  const c = selClipObj(), box = $("trBox"); if (!box) return;
+  const i = c ? S.clips.indexOf(c) : -1;
+  if (S.clips && S.clips.length < 2) { box.innerHTML = pickHint("Transition ប្រើនៅចន្លោះដុំ video ២ — កាត់ (✂️) ឬបន្ថែម video ជាមុនសិន"); return; }
+  if (!c) { box.innerHTML = pickHint("ចុចលើដុំ video ក្នុង timeline ឬចុចសញ្ញា 🔀 នៅចន្លោះដុំ"); return; }
+  if (i === S.clips.length - 1) { box.innerHTML = pickHint("ដុំចុងក្រោយគ្មានដុំបន្ទាប់ទេ — ជ្រើសដុំមុន ដើម្បីដាក់ Transition"); return; }
+  const tr = c.tr || {}, d = +tr.d || 0.6;
+  box.innerHTML = `<div class="label"><span>🔀 Transition៖ ដុំទី ${i + 1} → ${i + 2}</span></div>
+    <div class="fxgrid">${TRS.map(([id, ic, n]) => `<button class="${(tr.type || "") === id ? "on" : ""}" onclick="setTr('${id}')"><b>${ic}</b>${n}</button>`).join("")}</div>
+    <div class="field" style="margin-bottom:14px"><div class="fl"><span>⏱ រយៈពេល</span><span id="trDV">${d.toFixed(1)}s</span></div>
+      <input type="range" class="slider" min="2" max="20" step="1" value="${Math.round(d * 10)}" ${tr.type ? "" : "disabled"}
+        oninput="setTrDur(this.value / 10, false)" onchange="setTrDur(this.value / 10, true)"></div>
+    <div class="clipgrid" style="grid-template-columns:1fr 1fr">
+      <button onclick="previewTr()" ${tr.type ? "" : "disabled"}>▶ មើល Transition</button>
+      <button onclick="trAll()" ${tr.type ? "" : "disabled"}>⧉ ដាក់គ្រប់ចន្លោះ</button></div>`;
+}
+function setTr(id) {
+  const c = selClipObj(); if (!c) return;
+  c.tr = id ? { type: id, d: (c.tr && c.tr.d) || 0.6 } : null;
+  renderTrPanel(); renderTrack(); commitNow(); if (id) previewTr();
+}
+function setTrDur(v, commit) {
+  const c = selClipObj(); if (!c || !c.tr) return; c.tr.d = v; $("trDV").textContent = v.toFixed(1) + "s";
+  drawStage(); if (commit) commitNow();
+}
+function trAll() {
+  const c = selClipObj(); if (!c || !c.tr) return;
+  S.clips.forEach((x, k) => { if (k < S.clips.length - 1) x.tr = Object.assign({}, c.tr); });
+  renderTrack(); commitNow(); toast("🔀 ដាក់ Transition គ្រប់ចន្លោះរួច");
+}
+function previewTr() {
+  const i = S.clips.findIndex(c => c.id === S.selClip); if (i < 0 || i >= S.clips.length - 1) return;
+  if (S.playing) togglePlay();
+  const b = clipStart(i + 1); setT(Math.max(0, b - 1.2)); seekVid(S.T); _stopAt = Math.min(S.info.duration, b + 1.2); togglePlay();
+}
+function previewClip() {
+  const i = S.clips.findIndex(c => c.id === S.selClip); if (i < 0) return;
+  if (S.playing) togglePlay();
+  setT(clipStart(i) + 0.01); seekVid(S.T); _stopAt = clipStart(i) + clipLen(S.clips[i]) - 0.02; togglePlay();
+}
+let _stopAt = null;
 function resetClip() {
   const i = S.clips.findIndex(c => c.id === S.selClip); if (i < 0) return;
   const c = S.clips[i], before = clipLen(c), end0 = clipStart(i) + before;
@@ -1687,9 +1899,10 @@ async function doExport() {
     await TextFX.preloadImages(L);
     const t0 = L.length ? Math.min(...L.map(l => l.start)) : 0, t1 = L.length ? Math.max(...L.map(l => l.end)) : 0;
     busy(false);
-    const job = await pywebview.api.export_begin(S.preset, +$("intensity").value, S.auto, t0, t1, S.adj,
+    const G = S.gAll;
+    const job = await pywebview.api.export_begin(G.preset, G.intensity, G.auto, t0, t1, G.adj,
       BL.map(l => ({ start: l.start, end: l.end, mode: l.mode, strength: l.strength ?? 50 })),
-      S.clips.map(c => ({ sid: c.sid, in: c.in, out: c.out, speed: c.speed || 1 })),
+      S.clips.map(c => ({ sid: c.sid, in: c.in, out: c.out, speed: c.speed || 1, fx: c.fx || null, tr: c.tr || null, grade: c.grade || null })),
       { res: XO.res, fps: XO.fps || null, quality: XO.quality });
     if (!job) return;
     if (job.masks && job.masks.length) {
