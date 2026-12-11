@@ -144,7 +144,7 @@ const TextFX = (() => {
     if (im.complete && im.naturalWidth) {
       ctx.save(); ctx.globalAlpha = clamp(L.opacity * f.a);
       ctx.translate(cx + f.dx, cy + f.dy); ctx.rotate(((L.rotate || 0) + f.rot) * Math.PI / 180); ctx.scale(f.sc, f.sc);
-      if (L.shadow) { const sa = clamp((L.shadowAmt ?? 50) / 100); ctx.shadowColor = `rgba(0,0,0,${(0.2 + 0.7 * sa).toFixed(2)})`;
+      if (L.shadow) { const sa = clamp((L.shadowAmt ?? 50) / 100); ctx.shadowColor = hexA(L.shadowColor || "#000000", (0.2 + 0.7 * sa).toFixed(2));
         ctx.shadowBlur = w * (0.02 + 0.1 * sa); ctx.shadowOffsetY = w * (0.005 + 0.04 * sa); }
       ctx.drawImage(im, -w / 2, -h / 2, w, h); ctx.restore();
     }
@@ -337,8 +337,9 @@ const TextFX = (() => {
       let fill = L.color;
       if (L.color2) { const gr = ctx.createLinearGradient(0, ly - px * 0.55, 0, ly + px * 0.55); gr.addColorStop(0, L.color); gr.addColorStop(1, L.color2); fill = gr; }
       if (L.shadow && !L.glow) { const sa = clamp((L.shadowAmt ?? 50) / 100);
-        ctx.shadowColor = `rgba(0,0,0,${(0.2 + 0.75 * sa).toFixed(2)})`; ctx.shadowBlur = px * (0.06 + 0.32 * sa); ctx.shadowOffsetY = px * (0.015 + 0.09 * sa); }
-      if (L.glow) { ctx.shadowColor = L.glow; ctx.shadowBlur = px * 0.6; }
+        ctx.shadowColor = hexA(L.shadowColor || "#000000", (0.2 + 0.75 * sa).toFixed(2)); ctx.shadowBlur = px * (0.06 + 0.32 * sa); ctx.shadowOffsetY = px * (0.015 + 0.09 * sa); }
+      const ga = clamp((L.glowAmt ?? 60) / 100);         // ✨ កម្រិត Glow 0–100
+      if (L.glow) { ctx.shadowColor = L.glow; ctx.shadowBlur = px * (0.12 + 0.9 * ga); ctx.shadowOffsetY = 0; }
       const strokes = getStrokes(L);
       if (L.shadow3d && L.shadow3d.color) {               // ស្រមោល 3D (extrude)
         const depth = px * (L.shadow3d.depth ?? 0.08), step = Math.max(1, px * 0.015);
@@ -357,7 +358,11 @@ const TextFX = (() => {
         }
       }
       ctx.fillStyle = fill; ctx.fillText(shown, tx, ly);
-      if (L.glow) { ctx.shadowBlur = px * 0.25; ctx.fillText(shown, tx, ly); }
+      if (L.glow) {
+        ctx.shadowColor = L.glow; ctx.shadowBlur = px * (0.05 + 0.3 * ga); ctx.fillText(shown, tx, ly);
+        if (ga > 0.5) { ctx.shadowBlur = px * (0.3 + 0.9 * ga); ctx.fillText(shown, tx, ly); }      // ខ្លាំង → ភ្លឺបន្ថែម
+        if (ga > 0.8) { ctx.shadowBlur = px * 1.4 * ga; ctx.fillText(shown, tx, ly); ctx.fillText(shown, tx, ly); }
+      }
       if (L.anim === "typewriter" && reveal !== Infinity && used - g.length < reveal && reveal < used && Math.floor(tl * 2.5) % 2 === 0) {
         const cw = ctx.measureText(shown).width; ctx.shadowColor = "transparent";
         ctx.fillRect(tx + cw + px * 0.05, ly - px * 0.45, px * 0.06, px * 0.9);

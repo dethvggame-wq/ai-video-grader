@@ -65,6 +65,8 @@
   .fxgrid button b { font-size: 20px; line-height: 1; }
   .fxgrid button.on { border-color: var(--teal); color: var(--teal); background: rgba(45,212,191,.08); }
   .fxgrid button:hover { border-color: #3a4560; }
+  .minicolor { width: 30px; height: 22px; padding: 0; border: 1px solid var(--line); border-radius: 6px; background: none; cursor: pointer; }
+  .minicolor::-webkit-color-swatch-wrapper { padding: 2px; } .minicolor::-webkit-color-swatch { border: none; border-radius: 4px; }
   .srclist { display: grid; gap: 8px; margin-bottom: 10px; }
   .src { display: flex; gap: 10px; align-items: center; padding: 8px; border-radius: 12px; background: var(--panel2); border: 1px solid var(--line); }
   .src img { width: 64px; height: 40px; object-fit: cover; border-radius: 7px; background: #000; flex: none; }
@@ -422,7 +424,7 @@
                 <label class="cbox">Bullet<div class="cw"><select id="eBullet" class="text" style="padding:2px 4px;border:0;background:none" onchange="upd('bullet', this.value)">
                   <option value="">គ្មាន</option><option value="check">✓</option><option value="num">១២៣</option><option value="dot">•</option></select>
                   <input type="color" id="eBulletC" oninput="upd('bulletColor', this.value)"></div></label>
-                <label class="cbox">Glow<div class="cw"><input type="checkbox" id="eGlowOn" onchange="upd('glow', this.checked ? $('eGlow').value : null)"><input type="color" id="eGlow" oninput="upd('glow', this.value); $('eGlowOn').checked = true"></div></label>
+                <label class="cbox">Glow<div class="cw"><input type="checkbox" id="eGlowOn" onchange="upd('glow', this.checked ? $('eGlow').value : null); syncGlow()"><input type="color" id="eGlow" oninput="upd('glow', this.value); $('eGlowOn').checked = true; syncGlow()"></div></label>
               </div>
             </div>
             <div class="field">
@@ -430,8 +432,13 @@
               <div id="eStrokes" style="display:grid;gap:8px"></div>
             </div>
             <div class="field">
-              <div class="fl"><span>🌑 ស្រមោល</span><span id="eShadowV"></span></div>
+              <div class="fl"><span>🌑 ស្រមោល</span><span style="display:flex;gap:8px;align-items:center">
+                <input type="color" class="minicolor" id="eShadowC" value="#000000" title="ពណ៌ស្រមោល" oninput="setShadowColor(this.value)"><span id="eShadowV"></span></span></div>
               <input type="range" class="slider" id="eShadow" min="0" max="100" step="1" oninput="setShadow(+this.value)">
+            </div>
+            <div class="field" id="glowBox" style="display:none">
+              <div class="fl"><span>✨ កម្រិត Glow</span><span id="eGlowAmtV"></span></div>
+              <input type="range" class="slider" id="eGlowAmt" min="0" max="100" step="1" oninput="setGlowAmt(+this.value)">
             </div>
             <div class="field">
               <div class="fl"><span>✨ Effect ពេលចូល</span></div>
@@ -985,7 +992,8 @@ function syncEditor() {
     b.onclick = () => { L.textAlign = b.dataset.a; syncEditor(); drawStage(); }; });
   $("eBoxOn").checked = !!L.box; if (L.box) $("eBox").value = L.box.color;
   $("eBullet").value = L.bullet || ""; $("eBulletC").value = L.bulletColor || "#22c55e";
-  $("eGlowOn").checked = !!L.glow; if (L.glow) $("eGlow").value = L.glow;
+  $("eGlowOn").checked = !!L.glow; if (L.glow) $("eGlow").value = L.glow; syncGlow();
+  $("eShadowC").value = L.shadowColor || "#000000";
   const sv = L.shadow ? (L.shadowAmt ?? 50) : 0; $("eShadow").value = sv; $("eShadow").style.setProperty("--v", sv + "%");
   $("eShadowV").textContent = sv ? sv + "%" : "គ្មាន";
   $("eOuts").innerHTML = Object.entries(TextFX.OUTS).map(([k, n]) => `<button class="anim ${(L.animOut || "fade") === k ? "on" : ""}" data-o="${k}">${n}</button>`).join("");
@@ -1079,6 +1087,8 @@ function renderElemEditor() {
     h += `<div class="field"><div class="fl"><span>🚪 Effect ពេលចេញ</span></div><div class="anims" id="xOuts">${
       Object.entries(TextFX.IMG_OUTS).map(([k, n]) => `<button class="anim ${(L.animOut || "fade") === k ? "on" : ""}" data-o="${k}">${n}</button>`).join("")}</div></div>`;
     h += sl("xShadow", "🌑 ស្រមោល", 0, 100, 1, L.shadow ? (L.shadowAmt ?? 50) : 0);
+    h += `<div class="row" style="margin-top:-6px"><span style="font-size:12px;color:var(--muted)">ពណ៌ស្រមោល</span>
+      <input type="color" class="minicolor" value="${L.shadowColor || "#000000"}" oninput="setShadowColor(this.value)"></div>`;
   } else {
     h += `<div class="field"><div class="fl"><span>ប្រភេទ</span></div><div class="row" style="gap:10px">
       <div class="seg" id="xMode"><button data-v="blur" style="width:76px" class="${L.mode !== "mosaic" ? "on" : ""}">🌫 Blur</button><button data-v="mosaic" style="width:76px" class="${L.mode === "mosaic" ? "on" : ""}">▦ Mosaic</button></div>
@@ -1134,6 +1144,19 @@ function kfJump(dir) {
   if (t == null) return; if (S.playing) togglePlay(); setT(L.start + t); syncEditor(); drawStage(); clearTimeout(_ft); _ft = setTimeout(fetchFrame, 120);
 }
 
+function syncGlow() {
+  const L = cur(); if (!L || L.type) return;
+  const g = L.glowAmt ?? 60; $("glowBox").style.display = L.glow ? "" : "none";
+  $("eGlowAmt").value = g; $("eGlowAmt").style.setProperty("--v", g + "%"); $("eGlowAmtV").textContent = g + "%";
+}
+function setGlowAmt(v) {
+  const L = cur(); if (!L) return; L.glowAmt = v;
+  $("eGlowAmt").style.setProperty("--v", v + "%"); $("eGlowAmtV").textContent = v + "%"; drawStage();
+}
+function setShadowColor(c) {
+  const L = cur(); if (!L) return; L.shadowColor = c;
+  if (!L.shadow) { setShadow(50); $("eShadow").value = 50; if ($("xShadow")) $("xShadow").value = 50; } else drawStage();
+}
 function setShadow(v) {
   const L = cur(); if (!L) return; L.shadow = v > 0; L.shadowAmt = v;
   $("eShadow").style.setProperty("--v", v + "%"); $("eShadowV").textContent = v ? v + "%" : "គ្មាន";

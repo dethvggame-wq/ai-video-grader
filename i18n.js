@@ -97,6 +97,7 @@ const I18N_DICT = {
   "អក្សររត់លឿង": "Yellow subtitle", "ឈ្មោះ ស្វាយ": "Purple name tag", "ឈ្មោះ Highlight": "Highlight name tag",
   "បញ្ជីលេខ ផ្កាឈូក": "Pink numbered list", "បញ្ជីកាតស": "White card list", "ស្លាក NEW": "NEW badge", "ស្លាក ឥតគិតថ្លៃ": "FREE badge",
   "លេខទូរស័ព្ទ": "Phone number", "លេខធំ 100%": "Big 100%", "ប្រណីត ផ្កាឈូក": "Elegant pink", "ចំណងជើង 3D ក្រហម": "Red 3D title",
+  "✨ កម្រិត Glow": "✨ Glow strength", "ពណ៌ស្រមោល": "Shadow color",
   // backend messages
   "មិនអាចទាញយក font": "Can't download font", "បានទេ — ពិនិត្យ internet (ត្រូវការតែលើកដំបូង)": "— check your internet (needed the first time only)",
   "មិនអាចបើករូបភាពនេះបានទេ": "Can't open this image", "មិនអាចយករូបពី video នៅពេលនេះបានទេ": "Can't read a frame at this time",
