@@ -1214,7 +1214,7 @@ function drawStage() {
   const graded = live && hasColor() && lgActive();
   let src = live && (!hasColor() || graded) ? vid : S.frameImg;
   const fr = fitRect(src);                       // video ទំហំខុសពី canvas → ដាក់កណ្តាល មានឆ្នូតខ្មៅ (ដូច export)
-  if (graded) { try { src = lgDraw(vid, fr.w, fr.h); } catch (e) { console.log("live grade off", e); LG.ok = false; LG.ready = false; src = S.frameImg || vid; } }
+  if (graded) { try { src = lgDraw(vid, fr.w, fr.h); } catch (e) { console.log("live grade off", e); uilog("live grade off: " + e); LG.ok = false; LG.ready = false; src = vid; } }
   const cg = curGrade(), spatial = +(cg.adj || {}).sharpen > 0 || +(cg.adj || {}).grain > 0;
   setTag(live && hasColor() && !graded && S.playing ? "▶ ពណ៌ពេញលេញបង្ហាញពេលផ្អាក"
        : live && graded && spatial ? "ℹ️ Sharpen / Grain មាននៅក្នុង video ដែល export" : false);
@@ -1487,6 +1487,15 @@ async function lgPrefetch() {          // រៀបចំ LUT គ្រប់ដ
     }
   } finally { _pf = null; }
   lgUpdate();
+}
+function lgDraw(src, w, h) {
+  const gl = LG.gl; if (LG.cv.width !== w || LG.cv.height !== h) { LG.cv.width = w; LG.cv.height = h; }
+  gl.viewport(0, 0, w, h);
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, LG.texImg);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, src);
+  gl.uniform1f(LG.uN, LG.n); gl.uniform1f(LG.uVig, LG.vig); gl.uniform2f(LG.uWH, w, h);
+  gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  return LG.cv;
 }
 const lgActive = () => LG.ready && hasColor() && LG.key === lgKey();
 
