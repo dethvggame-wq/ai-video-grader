@@ -67,6 +67,13 @@
   .fxgrid button:hover { border-color: #3a4560; }
   .minicolor { width: 30px; height: 22px; padding: 0; border: 1px solid var(--line); border-radius: 6px; background: none; cursor: pointer; }
   .minicolor::-webkit-color-swatch-wrapper { padding: 2px; } .minicolor::-webkit-color-swatch { border: none; border-radius: 4px; }
+  .grp.off { display: none; }
+  .subtabs.st5 { grid-template-columns: repeat(5, 1fr); margin: 2px 0 4px; }
+  .subtabs.st5 button { display: grid; justify-items: center; gap: 1px; padding: 5px 1px; font-size: 11.5px; line-height: 1.2; }
+  .subtabs.st5 button b { font-size: 15px; font-weight: 400; }
+  .subtabs.st3 { grid-template-columns: repeat(3, 1fr); margin: 2px 0 4px; }
+  .newbtn { width: auto !important; padding: 9px 12px !important; flex: none; }
+  .layers { max-height: 190px; overflow-y: auto; }
   .droprow { display: flex; gap: 10px; justify-content: center; margin: 12px 0 6px; flex-wrap: wrap; }
   .droprow button { width: auto; padding: 9px 14px; }
   .projname { font-size: 12px; color: var(--muted); max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -249,13 +256,22 @@
     transform: translate(-50%, -50%) rotate(45deg); pointer-events: none; }
   .tl-bar.blur { background: rgba(148,163,184,.3); border-color: rgba(148,163,184,.8); }
   .tl-bar.image { background: rgba(167,139,250,.3); border-color: rgba(167,139,250,.8); }
-  .tl-bar.sel { background: rgba(245,158,11,.4) !important; border-color: var(--orange) !important; }
   .tl-tr { position: absolute; top: 5px; width: 18px; height: 18px; margin-left: -9px; z-index: 3; border-radius: 6px; background: #1b2232;
     border: 1px solid #3a4560; color: var(--muted); font-size: 10px; line-height: 16px; text-align: center; cursor: pointer; }
   .tl-tr:hover { border-color: var(--teal); color: var(--teal); }
   .tl-tr.on { background: #0f3a3a; border-color: var(--teal); font-size: 10px; }
-  .tl-bar.clip { background: linear-gradient(180deg, rgba(56,189,248,.35), rgba(14,165,233,.25)); border-color: rgba(56,189,248,.85); font-weight: 600; }
-  .tl-bar.clip.selc { background: rgba(56,189,248,.6) !important; border-color: #fff !important; box-shadow: 0 0 0 2px rgba(56,189,248,.4); }
+  /* 🎬 ផ្លូវ video៖ ខ្ពស់, មានរូបតូចៗ (thumbnail) ដូច CapCut — ងាយចំណាំខុសពីអក្សរ/ធាតុ */
+  .tl-bar.clip { background: linear-gradient(180deg, rgba(8,47,73,.15), rgba(8,47,73,.55)), var(--th, none), linear-gradient(180deg, #0c4a6e, #075985);
+    background-size: auto, auto 100%, auto; background-repeat: no-repeat, repeat-x, no-repeat; border: 2px solid #38bdf8; border-radius: 9px;
+    font-weight: 700; line-height: normal !important; display: flex; align-items: flex-end; padding: 0 14px 3px !important; overflow: hidden; }
+  .tl-bar.clip .cl { background: rgba(2,6,23,.7); padding: 1px 6px; border-radius: 5px; font-size: 11px; white-space: nowrap; }
+  .tl-bar.clip.selc { border-color: #fff !important; box-shadow: 0 0 0 3px rgba(56,189,248,.55); }
+  .tl-sep { position: absolute; left: 0; right: 0; height: 18px; border-top: 1px dashed #334155; font-size: 10.5px; color: var(--muted); padding: 3px 4px 0; pointer-events: none; }
+  /* 🔤 អក្សរ = លឿងទុំ · ⬛ Shape = បៃតង · 🖼 Logo/Sticker = ស្វាយ · 🌫 Blur = ប្រផេះ */
+  .tl-bar.text { background: linear-gradient(90deg, rgba(245,158,11,.45), rgba(234,88,12,.35)); border-color: #f59e0b; border-radius: 14px; height: 26px; }
+  .tl-bar.shape { background: rgba(20,184,166,.32); border-color: rgba(45,212,191,.9); height: 26px; }
+  .tl-bar.image { height: 26px; } .tl-bar.blur { height: 26px; }
+  .tl-bar.sel { background: rgba(255,255,255,.22) !important; border-color: #fff !important; box-shadow: 0 0 0 2px rgba(255,255,255,.35); }
   .kfbox .cutbtn { width: auto; padding: 0 9px; font-size: 12.5px; white-space: nowrap; }
   .elem-add { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 18px; }
   .elem-add button { display: grid; justify-items: center; gap: 2px; padding: 12px 6px; border-radius: 12px; background: var(--panel2);
@@ -371,9 +387,10 @@
             </div>
             <div class="scopehint" id="scopeHint"></div>
 
-          <div class="label"><span>ស្ទីលពណ៌</span>
-            <button class="mini" onclick="reloadPresets()">🔄 ផ្ទុកឡើងវិញ</button></div>
-          <div class="styles" id="styles"></div>
+          <div class="subtabs" id="csub" style="grid-template-columns:1fr 1fr">
+            <button data-g="cstyle" class="on">🎨 ស្ទីលពណ៌</button><button data-g="cadj">🎛 កែសម្រួល (Adjust)</button>
+          </div>
+          <div class="grp" data-g="cstyle">
             <div class="adj" style="padding:12px 14px;margin-bottom:10px">
           <div class="label" style="margin:0 0 8px"><span>កម្រិតខ្លាំង</span><span id="intVal">100%</span></div>
           <input type="range" class="slider" id="intensity" min="0" max="100" step="5" value="100" style="margin-bottom:12px"
@@ -383,11 +400,17 @@
             <div class="sw-toggle"></div>
           </div>
             </div>
+          <div class="label"><span>ស្ទីលពណ៌</span>
+            <button class="mini" onclick="reloadPresets()">🔄 ផ្ទុកឡើងវិញ</button></div>
+          <div class="styles" id="styles"></div>
+          </div>
+          <div class="grp" data-g="cadj">
           <div class="adj">
             <div class="adj-h" onclick="$('adjBody').classList.toggle('hide'); this.querySelector('.ar').textContent = $('adjBody').classList.contains('hide') ? '▸' : '▾'">
               <span>🎛 កែសម្រួល (Adjust)</span>
               <span style="display:flex;gap:8px;align-items:center"><button class="mini" onclick="event.stopPropagation(); resetAdj()">↺ Reset</button><span class="ar">▾</span></span></div>
             <div class="adj-b" id="adjBody"></div>
+          </div>
           </div>
           </div>
           <div id="vs-fx" class="hide"><div id="fxBox"></div></div>
@@ -396,16 +419,27 @@
 
         <div id="panel-elem" class="hide">
           <div class="editor" id="elemEditor"></div>
+          <div id="elemAdd">
+          <div class="subtabs" id="asub" style="grid-template-columns:repeat(3,1fr)">
+            <button data-g="shape" class="on">⬛ Shape</button><button data-g="sticker">😀 Sticker</button><button data-g="other">🖼 Logo / Blur</button>
+          </div>
+          <div class="grp" data-g="other">
           <div class="label" style="margin-top:6px"><span>➕ បន្ថែមធាតុ</span></div>
           <div class="elem-add">
             <button onclick="addImage()">🖼<b>Logo / រូបភាព</b><span>PNG · JPG</span></button>
             <button onclick="addBlur('blur')">🌫<b>Blur</b><span>បិទមុខ/កន្លែង</span></button>
             <button onclick="addBlur('mosaic')">▦<b>Mosaic</b><span>ការ៉េៗ</span></button>
           </div>
+          </div>
+          <div class="grp" data-g="shape">
           <div class="label"><span>⬛ Shape / ស្រមោល Gradient</span></div>
           <div class="elem-add" id="shapeAdd"></div>
+          </div>
+          <div class="grp" data-g="sticker">
           <div class="label"><span>😀 Sticker</span></div>
           <div class="emojis" id="emojis"></div>
+          </div>
+          </div>
         </div>
 
         <div id="panel-text" class="hide">
@@ -415,7 +449,13 @@
               <div class="fl"><span>✏️ អក្សរ</span><span>Enter = បន្ទាត់ថ្មី</span></div>
               <textarea class="text" id="eText" rows="3" oninput="upd('text', this.value)"></textarea>
             </div>
-            <button class="stylebtn" onclick="openStyles()">🎨 ប្តូរ Style / Template</button>
+            <div class="row" style="gap:8px"><button class="stylebtn" style="flex:1;margin:0" onclick="openStyles()">🎨 ប្តូរ Style / Template</button>
+              <button class="secondary newbtn" onclick="newItem()" title="បន្ថែមអក្សរថ្មី">＋ អក្សរថ្មី</button></div>
+            <div class="subtabs st5" id="tsub">
+              <button data-g="font" class="on"><b>🔤</b>Font</button><button data-g="style"><b>🎨</b>ពណ៌</button>
+              <button data-g="anim"><b>✨</b>ចលនា</button><button data-g="pos"><b>📍</b>ទីតាំង</button><button data-g="time"><b>⏱</b>ពេល</button>
+            </div>
+            <div class="grp" data-g="font">
             <div class="field">
               <div class="fl"><span>🔤 Font</span></div>
               <div class="row">
@@ -428,6 +468,8 @@
               <div class="fl"><span>📏 ទំហំ</span><span id="eSizeV"></span></div>
               <input type="range" class="slider" id="eSize" min="2" max="25" step="0.5" oninput="upd('size', this.value/100); syncEditor()">
             </div>
+            </div>
+            <div class="grp" data-g="style">
             <div class="field">
               <div class="fl"><span>🎨 ពណ៌</span></div>
               <div class="colors">
@@ -454,6 +496,8 @@
               <div class="fl"><span>✨ កម្រិត Glow</span><span id="eGlowAmtV"></span></div>
               <input type="range" class="slider" id="eGlowAmt" min="0" max="100" step="1" oninput="setGlowAmt(+this.value)">
             </div>
+            </div>
+            <div class="grp" data-g="anim">
             <div class="field">
               <div class="fl"><span>✨ Effect ពេលចូល</span></div>
               <div class="anims" id="eAnims"></div>
@@ -464,6 +508,8 @@
               <div class="fl"><span>🚪 Effect ពេលចេញ</span></div>
               <div class="anims" id="eOuts"></div>
             </div>
+            </div>
+            <div class="grp" data-g="pos">
             <div class="field">
               <div class="fl"><span>📍 ទីតាំង</span><span>ឬអូសលើរូប</span></div>
               <div class="row" style="justify-content:space-between">
@@ -478,6 +524,8 @@
                 </div>
               </div>
             </div>
+            </div>
+            <div class="grp" data-g="time">
             <div class="field">
               <div class="fl"><span>⏱ ពេលបង្ហាញ (វិនាទី)</span></div>
               <div class="row">
@@ -489,14 +537,17 @@
                 <button class="secondary" style="flex:1" onclick="toEnd()">↦ ដល់ចុង video</button>
               </div>
             </div>
+            </div>
             <div class="row">
               <button class="secondary" style="flex:1" onclick="dupLayer()">⧉ ចម្លង</button>
               <button class="secondary" style="flex:1;color:#fca5a5" onclick="delLayer(S.sel)">🗑 លុប</button>
             </div>
           </div>
 
-          <div class="label" style="margin-top:14px"><span>➕ បន្ថែម Template អក្សរ</span></div>
+          <div id="tplWrap">
+          <div class="label" style="margin-top:4px"><span>➕ ជ្រើស Template ដើម្បីបន្ថែមអក្សរ</span></div>
           <div class="styles" id="tpls"></div>
+          </div>
         </div>
       </div>
 
@@ -533,6 +584,15 @@
     <div class="xfoot"><span class="info" id="xInfo"></span>
       <button class="ghost" onclick="closeExport()">បោះបង់</button>
       <button class="primary" style="width:auto;padding:10px 22px" onclick="doExport()">⬇ Export</button></div>
+  </div></div>
+
+  <div class="overlay" id="closeModal" onclick="if(event.target===this)closeAsk()"><div class="modal" style="width:420px">
+    <div class="modal-h"><h3>🚪 បិទ AI Video Grader?</h3></div>
+    <div class="xbody" style="gap:10px"><div id="closeMsg" style="font-size:13.5px;line-height:1.7;color:var(--muted)"></div></div>
+    <div class="xfoot">
+      <button class="ghost" onclick="closeAsk()">បោះបង់</button>
+      <button class="secondary" style="width:auto;padding:10px 16px;color:#fca5a5" onclick="quitNow()">🚪 បិទ</button>
+      <button class="primary" id="btnSaveQuit" style="width:auto;padding:10px 16px" onclick="saveQuit()">💾 រក្សាទុក ហើយបិទ</button></div>
   </div></div>
 
   <div class="toast" id="toast"></div>
@@ -712,6 +772,7 @@ function snap() { return JSON.stringify({ layers: S.layers, clips: S.clips, gAll
 function commitNow() {
   clearTimeout(H.timer); if (H.lock) return; const sn = snap();
   if (H.stack[H.idx] === sn) return;
+  if (H.stack.length) S.dirty = true;
   autosaveSoon();
   H.stack = H.stack.slice(0, H.idx + 1); H.stack.push(sn);
   if (H.stack.length > 80) H.stack.shift(); H.idx = H.stack.length - 1; undoUI();
@@ -727,7 +788,7 @@ function restore(sn) {
   S.layers.filter(l => l.type === "image").forEach(l => TextFX.getImg(l.src, drawStage));
   renderLayers(); syncEditor(); updateExportBtn(); showView(); drawStage();
   if (S.video) { lgPrefetch(); fetchFrame(); if (S.tab === "video") renderVideoPanel(); }
-  H.lock = false; undoUI(); autosaveSoon();
+  H.lock = false; undoUI(); autosaveSoon(); S.dirty = true;
 }
 function undo() { clearTimeout(H.timer); commitNow(); if (H.idx > 0) { H.idx--; restore(H.stack[H.idx]); toast("↶ Undo"); } }
 function redo() { if (H.idx < H.stack.length - 1) { H.idx++; restore(H.stack[H.idx]); toast("↷ Redo"); } }
@@ -968,6 +1029,21 @@ function renderLayers() {
   $("editor").classList.toggle("show", typeOf(cur()) === "text" && !!cur());
   renderTrack(); updateKFUI();
 }
+/* ---- 📑 Tab តូចៗ ក្នុងផ្ទាំង (ជំនួសការ scroll វែង) ---- */
+S.subs = { tsub: "font", esub: "look", asub: "shape", csub: "cstyle" };
+function applySub(barId, scope) {
+  const bar = $(barId); if (!bar) return;
+  const cur_ = S.subs[barId];
+  bar.querySelectorAll("button").forEach(b => {
+    b.classList.toggle("on", b.dataset.g === cur_);
+    b.onclick = () => { S.subs[barId] = b.dataset.g; applySub(barId, scope); };
+  });
+  (scope || bar.parentElement).querySelectorAll(":scope > .grp").forEach(g => g.classList.toggle("off", g.dataset.g !== cur_));
+}
+function newItem() {                       // ＋ បន្ថែមថ្មី → បង្ហាញបញ្ជី Template / ធាតុ
+  S.sel = null; renderLayers(); syncEditor(); drawStage();
+  const t = S.tab === "text" ? $("tplWrap") : $("elemAdd"); if (t) t.scrollIntoView({ behavior: "smooth", block: "start" });
+}
 /* ⠿ ចាប់ទាញ layer ឡើង/ចុះ (បញ្ជីបង្ហាញ layer ខាងលើបំផុតនៅខាងលើ) */
 let _ld = null;
 function bindLayerDrag() {
@@ -1018,6 +1094,9 @@ function syncEditor() {
   const L = cur();
   $("editor").classList.toggle("show", !!L && typeOf(L) === "text");
   $("elemEditor").classList.toggle("show", !!L && typeOf(L) !== "text");
+  $("tplWrap").style.display = L && typeOf(L) === "text" ? "none" : "";      // កំពុងកែអក្សរ → លាក់បញ្ជី template
+  $("elemAdd").style.display = L && typeOf(L) !== "text" ? "none" : "";
+  applySub("tsub", $("editor")); applySub("asub", $("elemAdd"));
   if (L && typeOf(L) !== "text") { renderElemEditor(); return; }
   if (!L) return;
   if (document.activeElement !== $("eText")) $("eText").value = L.text;
@@ -1160,6 +1239,8 @@ function renderElemEditor() {
     <div class="field"><div class="fl"><span>${label}</span><span id="${id}V">${val}${unit}</span></div>
       <input type="range" class="slider" id="${id}" min="${min}" max="${max}" step="${step}" value="${val}"></div>`;
   let h = "";
+  const G = (g, html) => `<div class="grp" data-g="${g}">${html}</div>`;
+  let look = "", anim = "";
   if (L.type === "shape") {
     const seg = (id, items, val) => `<div class="seg" id="${id}">${items.map(([v, t, tt]) => `<button data-v="${v}" class="${val === v ? "on" : ""}" title="${tt || ""}">${t}</button>`).join("")}</div>`;
     h += `<div class="field"><div class="fl"><span>⬛ រាង</span></div>${seg("sShape", [["rect", "▭", "ការ៉េ"], ["round", "▢", "ជ្រុងមូល"], ["pill", "💊", "Pill"], ["ellipse", "⬭", "រង្វង់"]], L.shape)}</div>`;
@@ -1180,6 +1261,7 @@ function renderElemEditor() {
       <input type="range" class="slider" id="sBW" min="0" max="20" step="0.5" value="${L.borderW || 0}" style="flex:1"></div></div>`;
     h += sl("xRotate", "🔄 បង្វិល", -180, 180, 1, Math.round(LV.rotate || 0), "°");
     h += sl("xShadow", "🌑 ស្រមោល", 0, 100, 1, L.shadow ? (L.shadowAmt ?? 50) : 0);
+    h += "<!--ANIM-->";
     h += `<div class="field"><div class="fl"><span>✨ Effect ពេលចូល</span></div><div class="anims" id="xAnims">${
       Object.entries(TextFX.SHAPE_ANIMS).map(([k, n]) => `<button class="anim ${L.anim === k ? "on" : ""}" data-a="${k}">${n}</button>`).join("")}</div></div>`;
     h += `<div class="field"><div class="fl"><span>🚪 Effect ពេលចេញ</span></div><div class="anims" id="xOuts">${
@@ -1192,15 +1274,16 @@ function renderElemEditor() {
     h += sl("xOpacity", "👻 ភាពថ្លា", 5, 100, 1, Math.round(LV.opacity * 100), "%");
     h += sl("xRotate", "🔄 បង្វិល", -180, 180, 1, Math.round(LV.rotate || 0), "°");
     const A = { fade: "Fade", pop: "Pop", zoom: "Zoom", slide_up: "រអិលឡើង", slide_left: "រអិលពីឆ្វេង", bounce: "Bounce", spin: "Spin", none: "គ្មាន" };
+    const shadowPart = sl("xShadow", "🌑 ស្រមោល", 0, 100, 1, L.shadow ? (L.shadowAmt ?? 50) : 0) +
+      `<div class="row" style="margin-top:-6px"><span style="font-size:12px;color:var(--muted)">ពណ៌ស្រមោល</span>
+      <input type="color" class="minicolor" value="${L.shadowColor || "#000000"}" oninput="setShadowColor(this.value)"></div>`;
+    h += shadowPart + "<!--ANIM-->";
     h += `<div class="field"><div class="fl"><span>✨ Effect ពេលចូល</span></div><div class="anims" id="xAnims">${
       Object.entries(A).map(([k, n]) => `<button class="anim ${L.anim === k ? "on" : ""}" data-a="${k}">${n}</button>`).join("")}</div>
       <div class="row"><span style="font-size:12px;color:var(--muted);flex:none">ចលនាបន្ត</span>
       <select class="num" id="xLoop" style="flex:1;width:auto">${Object.entries(TextFX.LOOPS).map(([k, n]) => `<option value="${k}" ${L.loop === k ? "selected" : ""}>${n}</option>`).join("")}</select></div></div>`;
     h += `<div class="field"><div class="fl"><span>🚪 Effect ពេលចេញ</span></div><div class="anims" id="xOuts">${
       Object.entries(TextFX.IMG_OUTS).map(([k, n]) => `<button class="anim ${(L.animOut || "fade") === k ? "on" : ""}" data-o="${k}">${n}</button>`).join("")}</div></div>`;
-    h += sl("xShadow", "🌑 ស្រមោល", 0, 100, 1, L.shadow ? (L.shadowAmt ?? 50) : 0);
-    h += `<div class="row" style="margin-top:-6px"><span style="font-size:12px;color:var(--muted)">ពណ៌ស្រមោល</span>
-      <input type="color" class="minicolor" value="${L.shadowColor || "#000000"}" oninput="setShadowColor(this.value)"></div>`;
   } else {
     h += `<div class="field"><div class="fl"><span>ប្រភេទ</span></div><div class="row" style="gap:10px">
       <div class="seg" id="xMode"><button data-v="blur" style="width:76px" class="${L.mode !== "mosaic" ? "on" : ""}">🌫 Blur</button><button data-v="mosaic" style="width:76px" class="${L.mode === "mosaic" ? "on" : ""}">▦ Mosaic</button></div>
@@ -1209,6 +1292,8 @@ function renderElemEditor() {
     h += sl("xFeather", "🪶 គែមទន់", 0, 100, 1, Math.round((L.feather ?? 0.2) * 100), "%");
     h += `<div class="hint">💡 <b>មនុស្សកម្រើក?</b> ចុច <b>◆</b> នៅ timeline ដើម្បីដាក់ keyframe ទីមួយ → ទាញ timeline ទៅពេលផ្សេង → អូសប្រអប់ទៅលើមុខម្តងទៀត។ Keyframe ថ្មីនឹងបង្កើតដោយស្វ័យប្រវត្តិ ហើយប្រអប់នឹងរំកិលតាមរវាងពេលទាំងនោះ។</div>`;
   }
+  if (!h.includes("<!--ANIM-->")) h += "<!--ANIM-->";
+  h += "<!--TIME-->";
   h += `<div class="field"><div class="fl"><span>⏱ ពេលបង្ហាញ (វិនាទី)</span></div><div class="row">
       <span style="font-size:12px;color:var(--muted)">ចាប់ផ្តើម</span><input class="num" id="xStart" type="number" step="0.1" min="0" value="${L.start.toFixed(1)}">
       <span style="font-size:12px;color:var(--muted)">ដល់</span><input class="num" id="xEnd" type="number" step="0.1" min="0" value="${L.end.toFixed(1)}"></div>
@@ -1219,7 +1304,19 @@ function renderElemEditor() {
   h = h.replace(`<div class="row"><button class="secondary" style="flex:1" onclick="dupLayer()">⧉ ចម្លង</button>`,
     `<div class="row"><button class="secondary" style="flex:1" onclick="moveZ(1)" title="ដាក់ពីលើ layer ផ្សេង">⬆ ជាន់លើ</button><button class="secondary" style="flex:1" onclick="moveZ(-1)" title="ដាក់នៅក្រោម layer ផ្សេង">⬇ ជាន់ក្រោម</button></div>
     <div class="row"><button class="secondary" style="flex:1" onclick="dupLayer()">⧉ ចម្លង</button>`);
+  {                                          // 📑 បំបែកជា Tab៖ រូបរាង · ចលនា · ពេល/ជាន់
+    const [a1, rest] = h.split("<!--ANIM-->"), [a2, a3] = rest.split("<!--TIME-->");
+    const hasAnim = a2.trim().length > 0;
+    if (!hasAnim && S.subs.esub === "anim") S.subs.esub = "look";
+    h = `<div class="row" style="gap:8px;margin-bottom:2px"><div style="flex:1;font-weight:700;font-size:13.5px">${esc(layerTitle(L))}</div>
+        <button class="secondary newbtn" onclick="newItem()">＋ ធាតុថ្មី</button></div>
+      <div class="subtabs ${hasAnim ? "st3" : ""}" id="esub" style="${hasAnim ? "" : "grid-template-columns:1fr 1fr"}">
+        <button data-g="look">${L.type === "shape" ? "⬛ រាង & ពណ៌" : L.type === "image" ? "🖼 រូបរាង" : "⚙ កំណត់"}</button>
+        ${hasAnim ? `<button data-g="anim">✨ ចលនា</button>` : ""}<button data-g="time">⏱ ពេល & ជាន់</button></div>` +
+      G("look", a1) + (hasAnim ? G("anim", a2) : "") + G("time", a3);
+  }
   $("elemEditor").innerHTML = h;
+  applySub("esub", $("elemEditor"));
   if (L.type === "shape") {
     const re = () => { renderElemEditor(); drawStage(); };
     document.querySelectorAll("#sShape button").forEach(b => b.onclick = () => { L.shape = b.dataset.v; re(); });
@@ -1571,16 +1668,20 @@ function updateTimeUI() {
 }
 function renderTrack() {
   if (!S.info) return; const D = S.info.duration;
-  $("track").style.height = (S.layers.length + 1) * 32 + "px";
+  const VH = 48, LBL = 20, RH = 30;                // 🎬 video ធំ · ឆ្នូតចំណងជើង · layer អក្សរ/ធាតុ
+  $("track").style.height = VH + 4 + (S.layers.length ? LBL + S.layers.length * RH : 0) + "px";
   let acc = 0; const sidx = {}; Object.keys(S.sources || {}).forEach((k, i) => sidx[k] = i); const nSrc = Object.keys(sidx).length;
   const clipsHtml = (S.clips || []).map((c, ci) => { const st = clipStart(ci);
+    const th = S.sources && S.sources[c.sid] && S.sources[c.sid].thumb;
     return `<div class="tl-bar clip ${c.id === S.selClip ? "selc" : ""}" data-clip="${c.id}"
-      style="top:2px;left:${st / D * 100}%;width:${Math.max(0.5, clipLen(c) / D * 100)}%">🎬${nSrc > 1 ? " V" + (sidx[c.sid] + 1) : ""} ${clipLen(c).toFixed(1)}s${
-      (c.speed || 1) !== 1 ? ` ⚡${c.speed}x` : ""}${c.fx ? " ✨" : ""}${c.grade ? " 🎨" : ""}</div>`; }).join("") +
+      style="top:2px;height:${VH}px;left:${st / D * 100}%;width:${Math.max(0.5, clipLen(c) / D * 100)}%;${th ? `--th:url('${th}')` : ""}"><span class="cl">🎬${nSrc > 1 ? " V" + (sidx[c.sid] + 1) : ""} ${clipLen(c).toFixed(1)}s${
+      (c.speed || 1) !== 1 ? ` ⚡${c.speed}x` : ""}${c.fx ? " ✨" : ""}${c.grade ? " 🎨" : ""}</span></div>`; }).join("") +
     (S.clips || []).slice(0, -1).map((c, i) => `<div class="tl-tr ${c.tr ? "on" : ""}" data-ci="${i}" title="Transition"
-      style="left:${(clipStart(i + 1) + ovl(i) / 2) / D * 100}%">${c.tr ? "🔀" : "+"}</div>`).join("");
-  $("track").innerHTML = clipsHtml + S.layers.map((l, i) => `<div class="tl-bar ${typeOf(l)} ${typeOf(l) === "text" ? "notr" : ""} ${l.id === S.sel ? "sel" : ""}" data-id="${l.id}"
-      style="top:${(i + 1) * 32 + 2}px;left:${l.start / D * 100}%;width:${Math.max(1, (l.end - l.start) / D * 100)}%">${esc(layerTitle(l))}${
+      style="top:${VH / 2 - 7}px;left:${(clipStart(i + 1) + ovl(i) / 2) / D * 100}%">${c.tr ? "🔀" : "+"}</div>`).join("");
+  const n = S.layers.length, ico = { text: "🔤", shape: "", image: "", blur: "" };
+  $("track").innerHTML = clipsHtml + (n ? `<div class="tl-sep" style="top:${VH + 6}px">🔤 អក្សរ & ធាតុ</div>` : "") +
+    [...S.layers].reverse().map((l, i) => `<div class="tl-bar ${typeOf(l)} ${typeOf(l) === "text" ? "notr" : ""} ${l.id === S.sel ? "sel" : ""}" data-id="${l.id}"
+      style="top:${VH + 4 + LBL + i * RH + 2}px;left:${l.start / D * 100}%;width:${Math.max(1, (l.end - l.start) / D * 100)}%">${ico[typeOf(l)] ? ico[typeOf(l)] + " " : ""}${esc(layerTitle(l))}${
       (l.kf || []).map(k => `<span class="kf" style="left:${k.t / Math.max(0.01, l.end - l.start) * 100}%"></span>`).join("")}</div>`).join("");
   document.querySelectorAll(".tl-tr").forEach(b => b.onmousedown = e => {
     e.preventDefault(); e.stopPropagation(); const c = S.clips[+b.dataset.ci];
@@ -2021,8 +2122,27 @@ async function openVideo(v, proj) {
     loadGrade(); lgPrefetch(); fetchFrame();
     if (proj) { renderLayers(); syncEditor(); if (proj.T) setT(Math.min(proj.T, S.info.duration)); fetchFrame(); }
     else if (S.clips.length > 1) toast(`🎬 បានបញ្ចូល video ${S.clips.length} — ចាក់តគ្នាតាមលំដាប់`);
-    H.stack = []; H.idx = -1; commitNow();
+    H.stack = []; H.idx = -1; commitNow(); S.dirty = !proj;
   }
+}
+/* ======================= 🚪 សួរបញ្ជាក់មុនបិទ app ======================= */
+function askClose() {
+  if (!S.video) { quitNow(); return; }
+  if (S.playing) togglePlay();
+  $("closeMsg").innerHTML = S.dirty
+    ? "⚠️ អ្នកមានការកែប្រែដែល<b style='color:var(--text)'>មិនទាន់រក្សាទុក</b>ជា project។<br>ចុច <b>💾 រក្សាទុក ហើយបិទ</b> ដើម្បីធ្វើបន្តពេលក្រោយ។"
+    : "✅ Project បានរក្សាទុករួចហើយ។<br>តើអ្នកពិតជាចង់បិទ app មែនទេ?";
+  $("btnSaveQuit").style.display = S.dirty ? "" : "none";
+  $("closeModal").classList.add("show");
+}
+function closeAsk() { $("closeModal").classList.remove("show"); }
+async function quitNow() {
+  try { if (S.video) await pywebview.api.autosave(projectData()); } catch (e) {}   // ↺ បន្តការងារចុងក្រោយ
+  pywebview.api.quit_app();
+}
+async function saveQuit() {
+  closeAsk(); await saveProject(false);
+  if (!S.dirty) quitNow();
 }
 /* ======================= 💾 Project ======================= */
 const PROJ_VER = 1;
@@ -2036,7 +2156,7 @@ async function saveProject(asNew) {
   try {
     const r = await pywebview.api.save_project(projectData(), asNew ? null : S.projectPath || null);
     if (!r) return;
-    S.projectPath = r.path; setProjName(r.name); toast("💾 រក្សាទុក project រួច៖ " + r.name);
+    S.projectPath = r.path; setProjName(r.name); S.dirty = false; toast("💾 រក្សាទុក project រួច៖ " + r.name);
   } catch (e) { toast(errMsg(e), true); }
 }
 let _as = null;
@@ -2133,7 +2253,7 @@ function setVSub(v) {
   S.vsub = v;
   document.querySelectorAll("#vsub button").forEach(b => b.classList.toggle("on", b.dataset.v === v));
   for (const k of ["clip", "color", "fx", "tr"]) $("vs-" + k).classList.toggle("hide", k !== v);
-  if (v === "color") loadGrade();
+  if (v === "color") { loadGrade(); applySub("csub", $("vs-color")); }
   renderVideoPanel();
 }
 function renderVideoPanel() {

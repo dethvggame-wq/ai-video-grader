@@ -224,6 +224,12 @@ class Api:
         """បើក video របស់ project (ទីមួយ = ទំហំ project)"""
         return self._open_paths(paths)
 
+    def quit_app(self):
+        """បិទ app ពិតប្រាកដ (បន្ទាប់ពីអ្នកប្រើយល់ព្រម)"""
+        QUIT["ok"] = True
+        threading.Thread(target=WINDOW.destroy, daemon=True).start()
+        return True
+
     def has_autosave(self):
         p_ = os.path.join(HERE, "autosave.avgp")
         if not os.path.exists(p_):
@@ -465,6 +471,26 @@ class Api:
         return out
 
 
+QUIT = {"ok": False}
+
+
+def _on_closing():
+    """ចុច ✕ → មិនបិទភ្លាម; បង្ហាញផ្ទាំងសួរបញ្ជាក់ក្នុង app (ការពារច្រឡំដៃ)"""
+    if QUIT["ok"]:
+        return True
+    threading.Thread(target=lambda: _js("askClose()"), daemon=True).start()
+    return False
+
+
+def _js(code):
+    try:
+        WINDOW.evaluate_js(code)
+    except Exception as e:  # noqa: BLE001
+        print(f"js call failed: {e}")
+        QUIT["ok"] = True
+        WINDOW.destroy()
+
+
 def main():
     global WINDOW
     if not grader.check_ffmpeg():
@@ -480,6 +506,10 @@ def main():
     WINDOW = webview.create_window("AI Video Grader", html=html, js_api=Api(),
                                    width=1360, height=860, min_size=(1000, 660),
                                    background_color="#0a0d14")
+    try:
+        WINDOW.events.closing += _on_closing      # ❓ សួរបញ្ជាក់មុនបិទ app
+    except Exception as e:  # noqa: BLE001
+        print(f"close confirm unavailable: {e}")
     webview.start()
     os._exit(0)
 

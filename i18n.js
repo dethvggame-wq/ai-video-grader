@@ -125,6 +125,15 @@ const I18N_DICT = {
   "សូមបើក video ជាមុនសិន": "Open a video first", "Project នេះគ្មាន video ទេ": "This project has no video",
   "បានបោះបង់ការបើក project": "Opening the project was cancelled", "សូមជ្រើស file នេះ": "please select this file",
   "ចាប់ទាញឡើង/ចុះ ដើម្បីប្តូរជាន់ (ខាងលើ = នៅពីមុខ)": "Drag up/down to change order (top = in front)", "⠿ ប្តូរជាន់រួច": "⠿ Order changed",
+  // v2.5 — Tab, បិទ app
+  "🚪 បិទ AI Video Grader?": "🚪 Close AI Video Grader?", "🚪 បិទ": "🚪 Close", "💾 រក្សាទុក ហើយបិទ": "💾 Save and close",
+  "Project បានរក្សាទុករួចហើយ។": "The project is saved.", "តើអ្នកពិតជាចង់បិទ app មែនទេ?": "Do you really want to close the app?",
+  "អ្នកមានការកែប្រែដែល": "You have changes that are", "មិនទាន់រក្សាទុក": "not saved", "ជា project។": "as a project.",
+  "ចុច": "Click", "ដើម្បីធ្វើបន្តពេលក្រោយ។": "to continue later.",
+  "＋ អក្សរថ្មី": "＋ New text", "បន្ថែមអក្សរថ្មី": "Add new text", "＋ ធាតុថ្មី": "＋ New element", "🎨 ពណ៌": "🎨 Color", "✨ ចលនា": "✨ Motion",
+  "📍 ទីតាំង": "📍 Position", "⏱ ពេល": "⏱ Time", "⏱ ពេល & ជាន់": "⏱ Time & order", "⬛ រាង & ពណ៌": "⬛ Shape & color", "🖼 រូបរាង": "🖼 Look", "⚙ កំណត់": "⚙ Settings",
+  "😀 Sticker": "😀 Sticker", "🖼 Logo / Blur": "🖼 Logo / Blur", "🎨 ស្ទីលពណ៌": "🎨 Color styles", "🎛 កែសម្រួល (Adjust)": "🎛 Adjust",
+  "➕ ជ្រើស Template ដើម្បីបន្ថែមអក្សរ": "➕ Pick a template to add text", "🔤 អក្សរ & ធាតុ": "🔤 Text & elements",
   // backend messages
   "មិនអាចទាញយក font": "Can't download font", "បានទេ — ពិនិត្យ internet (ត្រូវការតែលើកដំបូង)": "— check your internet (needed the first time only)",
   "មិនអាចបើករូបភាពនេះបានទេ": "Can't open this image", "មិនអាចយករូបពី video នៅពេលនេះបានទេ": "Can't read a frame at this time",
