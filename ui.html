@@ -67,7 +67,12 @@
   .fxgrid button:hover { border-color: #3a4560; }
   .minicolor { width: 30px; height: 22px; padding: 0; border: 1px solid var(--line); border-radius: 6px; background: none; cursor: pointer; }
   .minicolor::-webkit-color-swatch-wrapper { padding: 2px; } .minicolor::-webkit-color-swatch { border: none; border-radius: 4px; }
+  .grp { display: grid; gap: 18px; padding-top: 4px; }   /* ចន្លោះរវាងប្រអប់នីមួយៗ (មិនចង្អៀត) */
   .grp.off { display: none; }
+  .grp .field { gap: 10px; }
+  .grp .field > .fl { font-size: 12.5px; align-items: center; min-height: 20px; }
+  .grp input[type=range].slider { margin: 4px 0 2px; }
+  .grp .row { gap: 10px; }
   .subtabs.st5 { grid-template-columns: repeat(5, 1fr); margin: 2px 0 4px; }
   .subtabs.st5 button { display: grid; justify-items: center; gap: 1px; padding: 5px 1px; font-size: 11.5px; line-height: 1.2; }
   .subtabs.st5 button b { font-size: 15px; font-weight: 400; }
