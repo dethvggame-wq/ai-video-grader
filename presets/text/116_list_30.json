@@ -1,0 +1,31 @@
+{
+  "name": "បញ្ជី កាតស ផ្កាឈូក ប្រណីត",
+  "icon": "🎀",
+  "category": "list",
+  "layer": {
+    "text": "Fast & Easy\nAffordable Price\nTrusted by 10,000+",
+    "font": "Kantumruy Pro",
+    "weight": 700,
+    "size": 0.052,
+    "align": "left",
+    "x": 0.08,
+    "y": 0.56,
+    "color": "#831843",
+    "bullet": "heart",
+    "bulletColor": "#ec4899",
+    "bulletInk": "#fff1f2",
+    "anim": "pop",
+    "stagger": 0.4,
+    "lineGap": 1.75,
+    "end": 6,
+    "box": {
+      "color": "#fff1f2",
+      "opacity": 0.88,
+      "radius": 0.12,
+      "padX": 0.6,
+      "padY": 0.45,
+      "mode": "block"
+    },
+    "shadow": false
+  }
+}

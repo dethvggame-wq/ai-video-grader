@@ -1,0 +1,32 @@
+{
+  "name": "បញ្ជី Gradient មាស ★",
+  "icon": "🏆",
+  "category": "list",
+  "layer": {
+    "text": "គុណភាពខ្ពស់\nតម្លៃសមរម្យ\nដឹកជញ្ជូនឥតគិតថ្លៃ",
+    "font": "Kantumruy Pro",
+    "weight": 700,
+    "size": 0.052,
+    "align": "left",
+    "x": 0.08,
+    "y": 0.56,
+    "color": "#fef08a",
+    "bullet": "star",
+    "bulletColor": "#fbbf24",
+    "bulletInk": "#ffffff",
+    "anim": "l_glow_in",
+    "stagger": 0.4,
+    "lineGap": 1.85,
+    "end": 6,
+    "strokes": [
+      {
+        "color": "#111827",
+        "width": 0.07
+      }
+    ],
+    "loop": "shine",
+    "color2": "#f59e0b",
+    "shadow": true,
+    "shadowAmt": 60
+  }
+}

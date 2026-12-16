@@ -1,0 +1,30 @@
+{
+  "name": "បញ្ជី គែមខ្មៅ ★ លឿង",
+  "icon": "🌟",
+  "category": "list",
+  "layer": {
+    "text": "ធ្វើពីធម្មជាតិ\nមិនមានសារធាតុគីមី\nសាកសមគ្រប់ប្រភេទស្បែក",
+    "font": "Kantumruy Pro",
+    "weight": 700,
+    "size": 0.052,
+    "align": "left",
+    "x": 0.08,
+    "y": 0.56,
+    "color": "#ffffff",
+    "bullet": "star",
+    "bulletColor": "#facc15",
+    "bulletInk": "#ffffff",
+    "anim": "slide_up",
+    "stagger": 0.4,
+    "lineGap": 1.85,
+    "end": 6,
+    "strokes": [
+      {
+        "color": "#000000",
+        "width": 0.09
+      }
+    ],
+    "shadow": true,
+    "shadowAmt": 60
+  }
+}

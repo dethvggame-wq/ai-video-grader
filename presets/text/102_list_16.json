@@ -1,0 +1,32 @@
+{
+  "name": "បញ្ជី Glass ខៀវ",
+  "icon": "💎",
+  "category": "list",
+  "layer": {
+    "text": "សេវាកម្ម ២៤ ម៉ោង\nធានាគុណភាព\nប្តូរវិញបាន ៧ ថ្ងៃ",
+    "font": "Kantumruy Pro",
+    "weight": 700,
+    "size": 0.052,
+    "align": "left",
+    "x": 0.08,
+    "y": 0.56,
+    "color": "#ffffff",
+    "bullet": "sparkle",
+    "bulletColor": "#38bdf8",
+    "bulletInk": "#ffffff",
+    "anim": "blur",
+    "stagger": 0.4,
+    "lineGap": 1.85,
+    "end": 6,
+    "box": {
+      "color": "#ffffff",
+      "opacity": 0.2,
+      "radius": 0.5,
+      "padX": 0.45,
+      "padY": 0.18,
+      "mode": "line"
+    },
+    "shadow": true,
+    "shadowAmt": 60
+  }
+}

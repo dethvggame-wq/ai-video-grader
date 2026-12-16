@@ -69,6 +69,7 @@
   .minicolor::-webkit-color-swatch-wrapper { padding: 2px; } .minicolor::-webkit-color-swatch { border: none; border-radius: 4px; }
   .grp { display: grid; gap: 18px; padding-top: 4px; }   /* ចន្លោះរវាងប្រអប់នីមួយៗ (មិនចង្អៀត) */
   .grp.off { display: none; }
+  .tplcats { margin: 4px 0 10px; } .tplcats small { opacity: .6; font-size: 10.5px; }
   .grp .field { gap: 10px; }
   .grp .field > .fl { font-size: 12.5px; align-items: center; min-height: 20px; }
   .grp input[type=range].slider { margin: 4px 0 2px; }
@@ -483,7 +484,10 @@
                 <label class="cbox">3D<div class="cw"><input type="checkbox" id="e3dOn" onchange="toggle3d(this.checked)"><input type="color" id="e3d" oninput="set3dColor(this.value)"></div></label>
                 <label class="cbox">ប្រអប់<div class="cw"><input type="checkbox" id="eBoxOn" onchange="toggleBox(this.checked)"><input type="color" id="eBox" oninput="setBoxColor(this.value)"></div></label>
                 <label class="cbox">Bullet<div class="cw"><select id="eBullet" class="text" style="padding:2px 4px;border:0;background:none" onchange="upd('bullet', this.value)">
-                  <option value="">គ្មាន</option><option value="check">✓</option><option value="num">១២៣</option><option value="dot">•</option></select>
+                  <option value="">គ្មាន</option><option value="check">✓</option><option value="sqcheck">☑</option><option value="num">123</option>
+                  <option value="kmnum">១២៣</option><option value="sqnum">[1]</option><option value="dot">•</option><option value="star">★</option>
+                  <option value="sparkle">✦</option><option value="heart">♥</option><option value="arrow">➜</option><option value="diamond">◆</option>
+                  <option value="ring">◎</option><option value="plus">＋</option><option value="dash">▬</option></select>
                   <input type="color" id="eBulletC" oninput="upd('bulletColor', this.value)"></div></label>
                 <label class="cbox">Glow<div class="cw"><input type="checkbox" id="eGlowOn" onchange="upd('glow', this.checked ? $('eGlow').value : null); syncGlow()"><input type="color" id="eGlow" oninput="upd('glow', this.value); $('eGlowOn').checked = true; syncGlow()"></div></label>
               </div>
@@ -952,9 +956,17 @@ function showFonts(script) {
 
 /* ======================= Text templates & layers ======================= */
 function tplLayer(t) { return Object.assign({}, TextFX.DEFAULTS, JSON.parse(JSON.stringify(t.layer))); }
+const TPL_CATS = [["", "ទាំងអស់"], ["list", "📋 បញ្ជី"], ["title", "🔠 ចំណងជើង"], ["lower", "🏷 ឈ្មោះ"], ["badge", "🔖 ស្លាក"], ["sub", "💬 អក្សររត់"]];
 function renderTemplates(box = "tpls", onPick = addLayer) {
   if (!$(box)) return;
-  $(box).innerHTML = S.templates.map(t => `
+  let bar = $(box + "Cat");                       // 📑 ជ្រើសប្រភេទ (បញ្ជី, ចំណងជើង …)
+  if (!bar) { bar = document.createElement("div"); bar.id = box + "Cat"; bar.className = "chips tplcats"; $(box).parentElement.insertBefore(bar, $(box)); }
+  const cat = S.tplCat || "";
+  const count = c => S.templates.filter(t => !c || (t.category || "title") === c).length;
+  bar.innerHTML = TPL_CATS.map(([c, n]) => `<button class="${cat === c ? "on" : ""}" data-c="${c}">${n} <small>${count(c)}</small></button>`).join("");
+  bar.querySelectorAll("button").forEach(b => b.onclick = () => { S.tplCat = b.dataset.c; renderTemplates(box, onPick); });
+  const list = S.templates.filter(t => !cat || (t.category || "title") === cat);
+  $(box).innerHTML = list.map(t => `
     <button class="card tpl" data-id="${esc(t.id)}" title="${esc(t.name)}">
       <div class="sw" style="background:linear-gradient(135deg,#1e293b,#334155)"><canvas width="320" height="140"></canvas></div>
       <div class="nm">${t.icon} ${esc(t.name)}</div></button>`).join("");

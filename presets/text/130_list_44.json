@@ -1,0 +1,31 @@
+{
+  "name": "បញ្ជី Gradient ផ្កាឈូក ♥",
+  "icon": "🌺",
+  "category": "list",
+  "layer": {
+    "text": "ធ្វើពីធម្មជាតិ\nមិនមានសារធាតុគីមី\nសាកសមគ្រប់ប្រភេទស្បែក",
+    "font": "Kantumruy Pro",
+    "weight": 700,
+    "size": 0.052,
+    "align": "left",
+    "x": 0.08,
+    "y": 0.56,
+    "color": "#fbcfe8",
+    "bullet": "heart",
+    "bulletColor": "#f472b6",
+    "bulletInk": "#ffffff",
+    "anim": "l_wave_in",
+    "stagger": 0.4,
+    "lineGap": 1.85,
+    "end": 6,
+    "strokes": [
+      {
+        "color": "#111827",
+        "width": 0.07
+      }
+    ],
+    "color2": "#ec4899",
+    "shadow": true,
+    "shadowAmt": 60
+  }
+}

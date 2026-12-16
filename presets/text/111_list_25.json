@@ -1,0 +1,25 @@
+{
+  "name": "បញ្ជី Neon ផ្កាឈូក",
+  "icon": "💖",
+  "category": "list",
+  "layer": {
+    "text": "ស្បែករលោងភ្លឺថ្លា\nកាត់បន្ថយស្នាមជ្រួញ\nលទ្ធផលឃើញភ្លាមៗ",
+    "font": "Kantumruy Pro",
+    "weight": 700,
+    "size": 0.052,
+    "align": "left",
+    "x": 0.08,
+    "y": 0.56,
+    "color": "#ffffff",
+    "bullet": "sparkle",
+    "bulletColor": "#ff2d95",
+    "bulletInk": "#ffffff",
+    "anim": "l_neon",
+    "stagger": 0.4,
+    "lineGap": 1.85,
+    "end": 6,
+    "glow": "#ff2d95",
+    "glowAmt": 40,
+    "shadow": false
+  }
+}

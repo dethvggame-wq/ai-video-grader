@@ -1,0 +1,31 @@
+{
+  "name": "បញ្ជី កាតស បៃតង",
+  "icon": "🍀",
+  "category": "list",
+  "layer": {
+    "text": "គុណភាពខ្ពស់\nតម្លៃសមរម្យ\nដឹកជញ្ជូនឥតគិតថ្លៃ",
+    "font": "Hanuman",
+    "weight": 700,
+    "size": 0.052,
+    "align": "left",
+    "x": 0.08,
+    "y": 0.56,
+    "color": "#111827",
+    "bullet": "check",
+    "bulletColor": "#16a34a",
+    "bulletInk": "#ffffff",
+    "anim": "slide_left",
+    "stagger": 0.4,
+    "lineGap": 1.85,
+    "end": 6,
+    "box": {
+      "color": "#ffffff",
+      "opacity": 0.95,
+      "radius": 1,
+      "padX": 0.45,
+      "padY": 0.18,
+      "mode": "line"
+    },
+    "shadow": false
+  }
+}

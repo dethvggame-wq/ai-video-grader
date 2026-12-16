@@ -1,0 +1,25 @@
+{
+  "name": "បញ្ជី Neon បៃតង",
+  "icon": "🟢",
+  "category": "list",
+  "layer": {
+    "text": "គុណភាពខ្ពស់\nតម្លៃសមរម្យ\nដឹកជញ្ជូនឥតគិតថ្លៃ",
+    "font": "Kantumruy Pro",
+    "weight": 700,
+    "size": 0.052,
+    "align": "left",
+    "x": 0.08,
+    "y": 0.56,
+    "color": "#ffffff",
+    "bullet": "check",
+    "bulletColor": "#22c55e",
+    "bulletInk": "#ffffff",
+    "anim": "l_neon",
+    "stagger": 0.4,
+    "lineGap": 1.85,
+    "end": 6,
+    "glow": "#22c55e",
+    "glowAmt": 40,
+    "shadow": false
+  }
+}

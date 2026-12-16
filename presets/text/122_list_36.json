@@ -1,0 +1,24 @@
+{
+  "name": "បញ្ជី Minimal • ផ្កាឈូក",
+  "icon": "🩷",
+  "category": "list",
+  "layer": {
+    "text": "ធ្វើពីធម្មជាតិ\nមិនមានសារធាតុគីមី\nសាកសមគ្រប់ប្រភេទស្បែក",
+    "font": "Battambang",
+    "weight": 700,
+    "size": 0.05,
+    "align": "left",
+    "x": 0.08,
+    "y": 0.56,
+    "color": "#ffffff",
+    "bullet": "dot",
+    "bulletColor": "#f9a8d4",
+    "bulletInk": "#ffffff",
+    "anim": "l_up",
+    "stagger": 0.4,
+    "lineGap": 1.85,
+    "end": 6,
+    "shadow": true,
+    "shadowAmt": 60
+  }
+}

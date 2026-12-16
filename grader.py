@@ -374,7 +374,11 @@ def prepare_image(path, max_side=1200):
 
 def load_text_templates():
     out = []
-    for path in sorted(glob.glob(os.path.join(HERE, "presets", "text", "*.json"))):
+    def num(p_):                               # តម្រៀបតាមលេខ (2 មុន 10, 10 មុន 100)
+        b = os.path.basename(p_)
+        n = b.split("_", 1)[0]
+        return (int(n) if n.isdigit() else 9999, b)
+    for path in sorted(glob.glob(os.path.join(HERE, "presets", "text", "*.json")), key=num):
         try:
             with open(path, encoding="utf-8") as f:
                 t = json.load(f)

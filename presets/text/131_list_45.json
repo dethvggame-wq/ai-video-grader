@@ -1,0 +1,31 @@
+{
+  "name": "បញ្ជី Gradient ខៀវ ✦",
+  "icon": "🌀",
+  "category": "list",
+  "layer": {
+    "text": "ពិគ្រោះយោបល់ឥតគិតថ្លៃ\nគ្រូពេទ្យជំនាញ\nឧបករណ៍ទំនើប",
+    "font": "Kantumruy Pro",
+    "weight": 700,
+    "size": 0.052,
+    "align": "left",
+    "x": 0.08,
+    "y": 0.56,
+    "color": "#e0f2fe",
+    "bullet": "sparkle",
+    "bulletColor": "#7dd3fc",
+    "bulletInk": "#ffffff",
+    "anim": "l_slide",
+    "stagger": 0.4,
+    "lineGap": 1.85,
+    "end": 6,
+    "strokes": [
+      {
+        "color": "#111827",
+        "width": 0.07
+      }
+    ],
+    "color2": "#38bdf8",
+    "shadow": true,
+    "shadowAmt": 60
+  }
+}

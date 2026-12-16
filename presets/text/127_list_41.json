@@ -1,0 +1,31 @@
+{
+  "name": "បញ្ជី ជំហាន 1-2-3 បៃតង",
+  "icon": "🟩",
+  "category": "list",
+  "layer": {
+    "text": "ស្បែករលោងភ្លឺថ្លា\nកាត់បន្ថយស្នាមជ្រួញ\nលទ្ធផលឃើញភ្លាមៗ",
+    "font": "Kantumruy Pro",
+    "weight": 700,
+    "size": 0.052,
+    "align": "left",
+    "x": 0.08,
+    "y": 0.56,
+    "color": "#111827",
+    "bullet": "sqnum",
+    "bulletColor": "#16a34a",
+    "bulletInk": "#ffffff",
+    "anim": "slide_left",
+    "stagger": 0.4,
+    "lineGap": 1.85,
+    "end": 6,
+    "box": {
+      "color": "#ffffff",
+      "opacity": 0.94,
+      "radius": 0.35,
+      "padX": 0.45,
+      "padY": 0.18,
+      "mode": "line"
+    },
+    "shadow": false
+  }
+}

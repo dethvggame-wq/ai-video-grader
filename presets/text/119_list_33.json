@@ -1,0 +1,31 @@
+{
+  "name": "បញ្ជី កាតស្វាយ",
+  "icon": "🍇",
+  "category": "list",
+  "layer": {
+    "text": "ស្បែករលោងភ្លឺថ្លា\nកាត់បន្ថយស្នាមជ្រួញ\nលទ្ធផលឃើញភ្លាមៗ",
+    "font": "Kantumruy Pro",
+    "weight": 700,
+    "size": 0.052,
+    "align": "left",
+    "x": 0.08,
+    "y": 0.56,
+    "color": "#f3e8ff",
+    "bullet": "arrow",
+    "bulletColor": "#c084fc",
+    "bulletInk": "#3b0764",
+    "anim": "pop",
+    "stagger": 0.4,
+    "lineGap": 1.75,
+    "end": 6,
+    "box": {
+      "color": "#3b0764",
+      "opacity": 0.88,
+      "radius": 0.12,
+      "padX": 0.6,
+      "padY": 0.45,
+      "mode": "block"
+    },
+    "shadow": false
+  }
+}

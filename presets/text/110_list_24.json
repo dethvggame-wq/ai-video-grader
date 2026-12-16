@@ -1,0 +1,30 @@
+{
+  "name": "បញ្ជី គែមខ្មៅ ១២៣",
+  "icon": "🔢",
+  "category": "list",
+  "layer": {
+    "text": "សេវាកម្ម ២៤ ម៉ោង\nធានាគុណភាព\nប្តូរវិញបាន ៧ ថ្ងៃ",
+    "font": "Kantumruy Pro",
+    "weight": 700,
+    "size": 0.052,
+    "align": "left",
+    "x": 0.08,
+    "y": 0.56,
+    "color": "#ffffff",
+    "bullet": "kmnum",
+    "bulletColor": "#a78bfa",
+    "bulletInk": "#ffffff",
+    "anim": "slide_up",
+    "stagger": 0.4,
+    "lineGap": 1.85,
+    "end": 6,
+    "strokes": [
+      {
+        "color": "#000000",
+        "width": 0.09
+      }
+    ],
+    "shadow": true,
+    "shadowAmt": 60
+  }
+}

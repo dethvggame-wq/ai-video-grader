@@ -15,7 +15,8 @@ const TextFX = (() => {
   const IMG_OUTS = { fade: "Fade", slide_down: "រអិលចុះ", slide_up: "រអិលឡើង", zoom: "Zoom តូច", pop: "Pop ផ្ទុះ", spin: "Spin", none: "គ្មាន" };
   const easeIn = p => p * p * p;
   const LOOPS = { "": "គ្មាន", pulse: "លោតញ័រ (Pulse)", float: "អណ្តែត (Float)", wiggle: "យោល (Wiggle)",
-    shine: "ពន្លឺឆ្លុះ (Shine)", glitch: "Glitch", shake: "ញ័រ (Shake)", wave: "រលកតួអក្សរ (Wave)" };
+    shine: "ពន្លឺឆ្លុះ (Shine)", glitch: "Glitch", shake: "ញ័រ (Shake)", wave: "រលកតួអក្សរ (Wave)",
+    flicker: "ភ្លឹបភ្លែត Neon", rainbow: "ឥន្ទធនូ (Rainbow)", jump: "លោតម្តងមួយតួ", heartbeat: "បេះដូងលោត", swing: "យោលដូចប៉ោល" };
   const ANIMS = {
     fade: "Fade", slide_up: "រអិលឡើង", slide_left: "រអិលពីឆ្វេង", pop: "Pop", zoom: "Zoom",
     typewriter: "វាយម្តងមួយតួ", wipe: "Wipe", blur: "Blur", bounce: "Bounce", highlight: "Highlight",
@@ -23,8 +24,16 @@ const TextFX = (() => {
     l_pop: "តួអក្សរ Pop", l_drop: "តួអក្សរធ្លាក់", l_up: "តួអក្សររលកឡើង", l_blur: "តួអក្សរ Blur", l_spin: "តួអក្សរវិល",
     l_random: "តួអក្សរចៃដន្យ", zoom_big: "Zoom ធំ → តូច", motion: "រត់លឿន (Motion)", rise: "ងើបពីក្រោម",
     glitch_in: "Glitch ចូល", shake_in: "ញ័រចូល", squash: "ច្របាច់ (Squash)", flip: "ត្រឡប់ (Flip)",
+    // ✨ ថ្មី v2.6
+    l_flip: "តួអក្សរត្រឡប់", l_slide: "តួអក្សររត់ពីស្តាំ", l_zoom_out: "តួអក្សរធំ → តូច", l_wave_in: "តួអក្សររលកចូល",
+    l_swing: "តួអក្សរយោល", l_elastic: "តួអក្សរយឺត (Elastic)", l_neon: "Neon ភ្លឺឡើង", l_glow_in: "តួអក្សរពន្លឺ",
+    l_scatter: "តួអក្សរហោះមកជុំ", l_fall: "តួអក្សរជ្រុះវិល", split_open: "បើកពីកណ្តាល", slide_down: "រអិលចុះ",
+    slide_right: "រអិលពីស្តាំ", stretch: "លាតផ្តេក (Stretch)", spiral: "វិលចូល (Spiral)", drop_bounce: "ធ្លាក់លោត",
+    swing_in: "បើកដូចទ្វារ",
   };
-  const LETTER_ANIMS = new Set(["l_pop", "l_drop", "l_up", "l_blur", "l_spin", "l_random"]);
+  const LETTER_ANIMS = new Set(["l_pop", "l_drop", "l_up", "l_blur", "l_spin", "l_random", "l_flip", "l_slide", "l_zoom_out",
+    "l_wave_in", "l_swing", "l_elastic", "l_neon", "l_glow_in", "l_scatter", "l_fall"]);
+  const easeElastic = x => x <= 0 ? 0 : x >= 1 ? 1 : Math.pow(2, -10 * x) * Math.sin((x * 10 - 0.75) * (2 * Math.PI) / 3) + 1;
   const hash = n => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
   const KM_FALLBACK = "Kantumruy Pro";
 
@@ -70,6 +79,44 @@ const TextFX = (() => {
       ctx.lineTo(cx + r * 0.5, cy - r * 0.35); ctx.stroke();
     } else if (L.bullet === "dot") {
       ctx.fillStyle = L.bulletColor; ctx.beginPath(); ctx.arc(cx, cy, r * 0.4, 0, Math.PI * 2); ctx.fill();
+    } else if (L.bullet === "sqcheck") {                    // ☑ ការ៉េជ្រុងមូល + ✓
+      ctx.fillStyle = L.bulletColor; roundRect(ctx, cx - r, cy - r, r * 2, r * 2, r * 0.35); ctx.fill();
+      ctx.strokeStyle = L.bulletInk || "#fff"; ctx.lineWidth = px * 0.09; ctx.lineCap = "round"; ctx.lineJoin = "round";
+      ctx.beginPath(); ctx.moveTo(cx - r * 0.45, cy + r * 0.02); ctx.lineTo(cx - r * 0.1, cy + r * 0.38); ctx.lineTo(cx + r * 0.5, cy - r * 0.35); ctx.stroke();
+    } else if (L.bullet === "sqnum" || L.bullet === "kmnum") {   // លេខក្នុងការ៉េ / លេខខ្មែរ ១ ២ ៣
+      ctx.fillStyle = L.bulletColor;
+      if (L.bullet === "sqnum") roundRect(ctx, cx - r, cy - r, r * 2, r * 2, r * 0.35); else { ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); }
+      ctx.fill(); ctx.fillStyle = L.bulletInk || "#fff";
+      const n = L.bullet === "kmnum" ? String(i + 1).replace(/\d/g, d => "០១២៣៤៥៦៧៨៩"[d]) : String(i + 1);
+      ctx.font = `700 ${px * (L.bullet === "kmnum" ? 0.55 : 0.5)}px "Kantumruy Pro", "Inter", sans-serif`;
+      ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(n, cx, cy + px * 0.03);
+    } else if (L.bullet === "star" || L.bullet === "sparkle") {  // ★ / ✦
+      const k = L.bullet === "star" ? 5 : 4, ro = r * 1.02, ri = L.bullet === "star" ? r * 0.45 : r * 0.28;
+      ctx.fillStyle = L.bulletColor; ctx.beginPath();
+      for (let j = 0; j < k * 2; j++) { const a = -Math.PI / 2 + j * Math.PI / k, rr = j % 2 ? ri : ro; ctx.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr); }
+      ctx.closePath(); ctx.fill();
+    } else if (L.bullet === "heart") {                       // ♥
+      const s = r * 0.95; ctx.fillStyle = L.bulletColor; ctx.beginPath();
+      ctx.moveTo(cx, cy + s * 0.85);
+      ctx.bezierCurveTo(cx - s * 1.3, cy - s * 0.1, cx - s * 0.6, cy - s * 1.05, cx, cy - s * 0.4);
+      ctx.bezierCurveTo(cx + s * 0.6, cy - s * 1.05, cx + s * 1.3, cy - s * 0.1, cx, cy + s * 0.85); ctx.fill();
+    } else if (L.bullet === "arrow") {                       // ➜ ក្នុងរង្វង់
+      ctx.fillStyle = L.bulletColor; ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = L.bulletInk || "#fff"; ctx.lineWidth = px * 0.09; ctx.lineCap = "round"; ctx.lineJoin = "round";
+      ctx.beginPath(); ctx.moveTo(cx - r * 0.45, cy); ctx.lineTo(cx + r * 0.42, cy); ctx.moveTo(cx + r * 0.05, cy - r * 0.38);
+      ctx.lineTo(cx + r * 0.45, cy); ctx.lineTo(cx + r * 0.05, cy + r * 0.38); ctx.stroke();
+    } else if (L.bullet === "diamond") {                     // ◆
+      ctx.fillStyle = L.bulletColor; ctx.beginPath(); ctx.moveTo(cx, cy - r * 0.8); ctx.lineTo(cx + r * 0.6, cy);
+      ctx.lineTo(cx, cy + r * 0.8); ctx.lineTo(cx - r * 0.6, cy); ctx.closePath(); ctx.fill();
+    } else if (L.bullet === "ring") {                         // ◎ រង្វង់មានចំណុច
+      ctx.strokeStyle = L.bulletColor; ctx.lineWidth = px * 0.08; ctx.beginPath(); ctx.arc(cx, cy, r * 0.62, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = L.bulletColor; ctx.beginPath(); ctx.arc(cx, cy, r * 0.28, 0, Math.PI * 2); ctx.fill();
+    } else if (L.bullet === "plus") {                         // ＋ ក្នុងរង្វង់
+      ctx.fillStyle = L.bulletColor; ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = L.bulletInk || "#fff"; ctx.lineWidth = px * 0.1; ctx.lineCap = "round";
+      ctx.beginPath(); ctx.moveTo(cx - r * 0.45, cy); ctx.lineTo(cx + r * 0.45, cy); ctx.moveTo(cx, cy - r * 0.45); ctx.lineTo(cx, cy + r * 0.45); ctx.stroke();
+    } else if (L.bullet === "dash") {                         // ▬
+      ctx.fillStyle = L.bulletColor; roundRect(ctx, cx - r * 0.7, cy - r * 0.14, r * 1.4, r * 0.28, r * 0.14); ctx.fill();
     }
   }
 
@@ -371,9 +418,18 @@ const TextFX = (() => {
         case "shake_in": alpha *= clamp(inP * 4); dx = Math.sin(tl * 70) * px * 0.22 * (1 - inP); dy = Math.cos(tl * 55) * px * 0.12 * (1 - inP); break;
         case "squash": alpha *= clamp(inP * 4); break;
         case "flip": alpha *= clamp(inP * 3); break;
+        case "slide_down": alpha *= ie; dy = -(1 - ie) * px * 0.9; break;
+        case "slide_right": alpha *= ie; dx = (1 - ie) * Math.min(W * 0.25, w + px); break;
+        case "stretch": alpha *= clamp(inP * 2.5); ctx.filter = `blur(${((1 - ie) * px * 0.2).toFixed(1)}px)`; break;
+        case "spiral": alpha *= clamp(inP * 2.5); sc = Math.max(0.01, easeBack(inP)); break;
+        case "drop_bounce": alpha *= clamp(inP * 4); dy = -(1 - easeBounce(inP)) * (ly + lineH); break;
+        case "split_open": case "swing_in": alpha *= clamp(inP * 3); break;
         case "wipe": case "highlight": case "typewriter": break;
       }
       if (loop === "shake") { dx += Math.sin(tl * 61) * px * 0.03 * lk; dy += Math.cos(tl * 47) * px * 0.03 * lk; }
+      if (loop === "flicker" && lk > 0) { const fk = hash(Math.floor(tl * 14)); if (fk > 0.86) alpha *= 0.25; else if (fk > 0.78) alpha *= 0.6; }
+      if (loop === "heartbeat") { const ph = tl % 1.2; sc *= 1 + lk * (0.09 * Math.exp(-Math.pow((ph - 0.1) / 0.06, 2)) + 0.06 * Math.exp(-Math.pow((ph - 0.32) / 0.06, 2))); }
+      if (loop === "rainbow" && lk > 0) ctx.filter = `hue-rotate(${((tl * 120) % 360).toFixed(0)}deg) saturate(1.6)`;
       let glitchNow = L.anim === "glitch_in" && inP < 1 ? 1 - inP : 0;
       if (loop === "glitch" && lk > 0) { const ph = (tl % 1.7) / 1.7; if (ph > 0.88) { glitchNow = 0.8; dx += (hash(Math.floor(tl * 30)) - 0.5) * px * 0.35; } }
       if (q > 0 && OT !== "same") {                     // Effect ពេលចេញ
@@ -388,8 +444,14 @@ const TextFX = (() => {
       let sx = sc, sy = sc;
       if (L.anim === "squash" && inP < 1) { const eb = easeBack(inP); sx *= 1.7 - 0.7 * eb; sy *= 0.2 + 0.8 * eb; }
       if (L.anim === "flip" && inP < 1) sy *= Math.max(0.02, easeBack(inP));
+      if (L.anim === "stretch" && inP < 1) { sx *= 2.6 - 1.6 * easeOut(inP); sy *= 0.6 + 0.4 * easeOut(inP); }
+      let rotIn = 0;
+      if (L.anim === "spiral" && inP < 1) rotIn = (1 - easeOut(inP)) * -360;
+      if (loop === "swing") rotIn += Math.sin(tl * 3) * 6 * lk;
+      if (L.anim === "split_open" && inP < 1) { const hw = (w / 2 + px) * easeOut(inP); ctx.beginPath(); ctx.rect(cx - hw, ly - lineH, hw * 2, lineH * 2); ctx.clip(); }
+      if (L.anim === "swing_in" && inP < 1) { const a = (1 - easeBack(inP)) * -90; ctx.translate(lx, ly); ctx.rotate(a * Math.PI / 180); ctx.translate(-lx, -ly); }
       if (L.anim === "rise" && inP < 1) { ctx.beginPath(); ctx.rect(lx - px * 2, ly - lineH * 0.62, w + px * 4, lineH * 1.24); ctx.clip(); }
-      ctx.translate(cx + dx, ly + dy); ctx.scale(sx, sy); ctx.translate(-cx, -ly);
+      ctx.translate(cx + dx, ly + dy); if (rotIn) ctx.rotate(rotIn * Math.PI / 180); ctx.scale(sx, sy); ctx.translate(-cx, -ly);
 
       if (L.anim === "wipe" || (OT === "wipe" && q > 0)) { ctx.beginPath();
         ctx.rect(lx - padX - bulletW, ly - lineH, (w + padX * 2 + bulletW) * (L.anim === "wipe" ? e : 1) * (OT === "wipe" ? 1 - qi : 1), lineH * 2); ctx.clip(); }
@@ -466,20 +528,38 @@ const TextFX = (() => {
             case "l_up": o.a = le; o.dy = (1 - easeBack(lp)) * px * 0.8; break;
             case "l_blur": o.a = le; o.sc = 1.4 - 0.4 * le; o.blur = (1 - le) * px * 0.3; break;
             case "l_spin": o.a = clamp(lp * 3); o.rot = (1 - easeBack(lp)) * -110; o.sc = 0.3 + 0.7 * le; break;
+            case "l_flip": o.a = clamp(lp * 3); o.sy = Math.max(0.02, easeBack(lp)); break;
+            case "l_slide": o.a = le; o.dx = (1 - easeOut(lp)) * px * 1.6; break;
+            case "l_zoom_out": o.a = clamp(lp * 2); o.sc = 3 - 2 * easeOut(lp); o.blur = (1 - le) * px * 0.15; break;
+            case "l_wave_in": o.a = clamp(lp * 2.5); o.dy = Math.sin(lp * Math.PI * 2.5) * (1 - lp) * px * 0.7; break;
+            case "l_swing": o.a = clamp(lp * 3); o.rot = Math.sin(lp * Math.PI * 3) * (1 - lp) * 55 + (1 - lp) * -40; o.pivot = -0.5; break;
+            case "l_elastic": { const el = easeElastic(lp); o.a = clamp(lp * 4); o.sy = Math.max(0.02, el); o.sx = Math.max(0.5, 1 + (1 - el) * 0.6); break; }
+            case "l_neon": { const on = lp >= 1 ? 1 : (hash(k * 7 + Math.floor(tl * 18)) < lp * 1.15 ? 1 : 0.08); o.a = lp > 0 ? on : 0; o.glow = lp < 1 ? 1 : 0; break; }
+            case "l_glow_in": o.a = le; o.glow = 1 - le; o.sc = 1.15 - 0.15 * le; break;
+            case "l_scatter": { const ang = hash(k * 13 + 3) * Math.PI * 2, dist = (1 - easeOut(lp)) * px * 3;
+              o.a = clamp(lp * 2); o.dx = Math.cos(ang) * dist; o.dy = Math.sin(ang) * dist; o.rot = (1 - lp) * (hash(k) - 0.5) * 360; break; }
+            case "l_fall": o.a = clamp(lp * 3); o.dy = -(1 - easeBounce(lp)) * px * 2.2; o.rot = (1 - easeOut(lp)) * (k % 2 ? 160 : -160); break;
           }
           if (loop === "wave") o.dy += Math.sin(tl * 5 - k * 0.6) * px * 0.08 * lk;
+          if (loop === "jump") { const ph = (tl * 1.6 - k * 0.12) % 1.6; o.dy -= ph > 0 && ph < 0.4 ? Math.sin(ph / 0.4 * Math.PI) * px * 0.35 * lk : 0; }
           return o;
         });
         for (const phase of ["back", "front"]) gsAll.forEach((ch, k) => {
           const o = st[k]; if (o.a <= 0.001) return;
           const x = tx + off[k], mx = x + (off[k + 1] - off[k]) / 2;
           ctx.save(); ctx.globalAlpha *= o.a; if (o.blur > 0.3) ctx.filter = `blur(${o.blur.toFixed(1)}px)`;
-          ctx.translate(mx, ly + o.dy); ctx.rotate(o.rot * Math.PI / 180); ctx.scale(o.sc, o.sc); ctx.translate(-mx, -ly);
+          const py = ly + (o.pivot || 0) * px;               // จุดหมุน (យោល៖ ផ្នែកខាងលើតួអក្សរ)
+          ctx.translate(mx + (o.dx || 0), py + o.dy); ctx.rotate(o.rot * Math.PI / 180);
+          ctx.scale(o.sc * (o.sx || 1), o.sc * (o.sy || 1)); ctx.translate(-mx, -py);
+          if (o.glow > 0.01 && phase === "front") { ctx.shadowColor = L.glow || "#ffffff"; ctx.shadowBlur = px * 0.9 * o.glow; ctx.fillStyle = "#ffffff";
+            ctx.globalAlpha *= o.glow; ctx.fillText(ch, x, ly); ctx.globalAlpha /= o.glow || 1; }
           paint(ch, x, ly, phase); ctx.restore();
         });
-      } else if (loop === "wave" && gsAll.length > 1) {   // រលកតួអក្សរ
+      } else if ((loop === "wave" || loop === "jump") && gsAll.length > 1) {   // រលក / លោតម្តងមួយតួ
         const off = [0]; for (let k = 1; k <= gsAll.length; k++) off.push(ctx.measureText(gsAll.slice(0, k).join("")).width);
-        for (const phase of ["back", "front"]) gsAll.forEach((ch, k) => paint(ch, tx + off[k], ly + Math.sin(tl * 5 - k * 0.6) * px * 0.08 * lk, phase));
+        const yk = k => { if (loop === "wave") return Math.sin(tl * 5 - k * 0.6) * px * 0.08 * lk;
+          const ph = (tl * 1.6 - k * 0.12) % 1.6; return ph > 0 && ph < 0.4 ? -Math.sin(ph / 0.4 * Math.PI) * px * 0.35 * lk : 0; };
+        for (const phase of ["back", "front"]) gsAll.forEach((ch, k) => paint(ch, tx + off[k], ly + yk(k), phase));
       } else {
         if (L.anim === "motion" && inP < 1) {             // ស្នាមរត់ (motion trail)
           const sp = (1 - ie) * W * 0.45;

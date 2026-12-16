@@ -1,0 +1,31 @@
+{
+  "name": "បញ្ជី Pill Teal ✦",
+  "icon": "🩵",
+  "category": "list",
+  "layer": {
+    "text": "ផ្ទៃមុខតឹងណែន\nលើកថ្ពាល់ និងចង្កា\nក្មេងជាងវ័យ",
+    "font": "Kantumruy Pro",
+    "weight": 700,
+    "size": 0.052,
+    "align": "left",
+    "x": 0.08,
+    "y": 0.56,
+    "color": "#ffffff",
+    "bullet": "sparkle",
+    "bulletColor": "#ffffff",
+    "bulletInk": "#0d9488",
+    "anim": "slide_left",
+    "stagger": 0.4,
+    "lineGap": 1.85,
+    "end": 6,
+    "box": {
+      "color": "#0d9488",
+      "opacity": 0.92,
+      "radius": 1,
+      "padX": 0.45,
+      "padY": 0.18,
+      "mode": "line"
+    },
+    "shadow": false
+  }
+}

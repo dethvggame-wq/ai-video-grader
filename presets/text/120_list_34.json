@@ -1,0 +1,31 @@
+{
+  "name": "បញ្ជី កាតក្រហម ប្រូម៉ូ",
+  "icon": "🔥",
+  "category": "list",
+  "layer": {
+    "text": "គ្មានការឈឺចាប់\nមិនចាំបាច់សម្រាក\nសុវត្ថិភាព ១០០%",
+    "font": "Kantumruy Pro",
+    "weight": 700,
+    "size": 0.052,
+    "align": "left",
+    "x": 0.08,
+    "y": 0.56,
+    "color": "#fee2e2",
+    "bullet": "plus",
+    "bulletColor": "#fb7185",
+    "bulletInk": "#7f1d1d",
+    "anim": "pop",
+    "stagger": 0.4,
+    "lineGap": 1.75,
+    "end": 6,
+    "box": {
+      "color": "#7f1d1d",
+      "opacity": 0.88,
+      "radius": 0.12,
+      "padX": 0.6,
+      "padY": 0.45,
+      "mode": "block"
+    },
+    "shadow": false
+  }
+}
