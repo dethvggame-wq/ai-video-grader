@@ -1,0 +1,18 @@
+{
+  "name": "Glitch ក្រហមខៀវ",
+  "icon": "📺",
+  "category": "title",
+  "layer": {
+    "text": "ERROR",
+    "font": "Rubik Mono One",
+    "weight": 400,
+    "size": 0.11,
+    "color": "#ffffff",
+    "anim": "glitch_in",
+    "durIn": 0.9,
+    "y": 0.45,
+    "shadow": true,
+    "loop": "glitch",
+    "shadowAmt": 60
+  }
+}

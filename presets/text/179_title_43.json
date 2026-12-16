@@ -1,0 +1,19 @@
+{
+  "name": "Tech Lines",
+  "icon": "💻",
+  "category": "title",
+  "layer": {
+    "text": "FUTURE",
+    "font": "Space Grotesk",
+    "weight": 700,
+    "size": 0.12,
+    "color": "#a5f3fc",
+    "anim": "split_open",
+    "durIn": 0.9,
+    "y": 0.45,
+    "shadow": true,
+    "loop": "shine",
+    "color2": "#22d3ee",
+    "shadowAmt": 60
+  }
+}

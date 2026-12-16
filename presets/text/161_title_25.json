@@ -1,0 +1,17 @@
+{
+  "name": "Minimal ស្តើង",
+  "icon": "◽",
+  "category": "title",
+  "layer": {
+    "text": "less is more",
+    "font": "Poppins Light",
+    "weight": 700,
+    "size": 0.09,
+    "color": "#ffffff",
+    "anim": "l_slide",
+    "durIn": 1.2,
+    "y": 0.45,
+    "shadow": true,
+    "shadowAmt": 30
+  }
+}

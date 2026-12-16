@@ -1,0 +1,26 @@
+{
+  "name": "ខ្មែរ មាសក្នុងប្រអប់ខ្មៅ",
+  "icon": "🖤",
+  "category": "title",
+  "layer": {
+    "text": "តែមួយគត់",
+    "font": "Moul",
+    "weight": 400,
+    "size": 0.08,
+    "color": "#fef3c7",
+    "anim": "l_zoom_out",
+    "durIn": 0.9,
+    "y": 0.45,
+    "shadow": false,
+    "loop": "shine",
+    "color2": "#f59e0b",
+    "box": {
+      "color": "#000000",
+      "opacity": 0.8,
+      "radius": 0.08,
+      "padX": 0.7,
+      "padY": 0.35,
+      "mode": "block"
+    }
+  }
+}

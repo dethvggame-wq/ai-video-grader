@@ -1,0 +1,24 @@
+{
+  "name": "Clean Corporate",
+  "icon": "🏢",
+  "category": "title",
+  "layer": {
+    "text": "ANNUAL REPORT",
+    "font": "Montserrat Black",
+    "weight": 700,
+    "size": 0.08,
+    "color": "#ffffff",
+    "anim": "wipe",
+    "durIn": 0.8,
+    "y": 0.45,
+    "shadow": false,
+    "box": {
+      "color": "#0f172a",
+      "opacity": 0.85,
+      "radius": 0.08,
+      "padX": 0.7,
+      "padY": 0.35,
+      "mode": "block"
+    }
+  }
+}

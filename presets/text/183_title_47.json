@@ -1,0 +1,19 @@
+{
+  "name": "Calm ស្ងប់",
+  "icon": "🍃",
+  "category": "title",
+  "layer": {
+    "text": "breathe",
+    "font": "Comfortaa",
+    "weight": 700,
+    "size": 0.13,
+    "color": "#ecfdf5",
+    "anim": "l_blur",
+    "durIn": 1.6,
+    "y": 0.45,
+    "shadow": true,
+    "loop": "float",
+    "color2": "#6ee7b7",
+    "shadowAmt": 35
+  }
+}

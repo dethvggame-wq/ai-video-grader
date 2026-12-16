@@ -1,0 +1,17 @@
+{
+  "name": "Highlight ផ្ទៃលឿង",
+  "icon": "🖍",
+  "category": "title",
+  "layer": {
+    "text": "MUST SEE",
+    "font": "Archivo Black",
+    "weight": 400,
+    "size": 0.1,
+    "color": "#111827",
+    "anim": "highlight",
+    "durIn": 0.9,
+    "y": 0.45,
+    "shadow": false,
+    "highlight": "#fde047"
+  }
+}

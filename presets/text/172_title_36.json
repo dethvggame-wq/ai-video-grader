@@ -1,0 +1,19 @@
+{
+  "name": "Dark Cinematic",
+  "icon": "🎥",
+  "category": "title",
+  "layer": {
+    "text": "CHAPTER ONE",
+    "font": "Bodoni Moda",
+    "weight": 700,
+    "size": 0.08,
+    "color": "#e7e5e4",
+    "anim": "blur",
+    "durIn": 1.6,
+    "y": 0.45,
+    "shadow": true,
+    "animOut": "blur",
+    "durOut": 1.2,
+    "shadowAmt": 80
+  }
+}

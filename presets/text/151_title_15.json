@@ -1,0 +1,26 @@
+{
+  "name": "ខ្មែរ Pastel",
+  "icon": "🍭",
+  "category": "title",
+  "layer": {
+    "text": "ស្រស់ថ្លា",
+    "font": "Nokora Black",
+    "weight": 700,
+    "size": 0.1,
+    "color": "#fbcfe8",
+    "anim": "l_elastic",
+    "durIn": 0.9,
+    "y": 0.45,
+    "shadow": true,
+    "loop": "float",
+    "color2": "#c4b5fd",
+    "strokes": [
+      {
+        "color": "#ffffff",
+        "width": 0.09
+      }
+    ],
+    "shadowColor": "#7c3aed",
+    "shadowAmt": 60
+  }
+}

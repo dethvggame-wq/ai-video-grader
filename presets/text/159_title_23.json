@@ -1,0 +1,24 @@
+{
+  "name": "Luxury មាស Serif",
+  "icon": "👑",
+  "category": "title",
+  "layer": {
+    "text": "PREMIUM",
+    "font": "Cinzel",
+    "weight": 700,
+    "size": 0.09,
+    "color": "#fde68a",
+    "anim": "l_zoom_out",
+    "durIn": 1.2,
+    "y": 0.45,
+    "shadow": false,
+    "loop": "shine",
+    "color2": "#b45309",
+    "strokes": [
+      {
+        "color": "#1c1203",
+        "width": 0.04
+      }
+    ]
+  }
+}

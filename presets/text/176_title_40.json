@@ -1,0 +1,19 @@
+{
+  "name": "Wedding ប្រណីត",
+  "icon": "💍",
+  "category": "title",
+  "layer": {
+    "text": "Save the Date",
+    "font": "Parisienne",
+    "weight": 400,
+    "size": 0.14,
+    "color": "#fef3c7",
+    "anim": "l_glow_in",
+    "durIn": 1.5,
+    "y": 0.45,
+    "shadow": false,
+    "loop": "shine",
+    "glow": "#fcd34d",
+    "glowAmt": 40
+  }
+}

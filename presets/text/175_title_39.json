@@ -1,0 +1,26 @@
+{
+  "name": "Double Shadow",
+  "icon": "🎨",
+  "category": "title",
+  "layer": {
+    "text": "POP ART",
+    "font": "Alfa Slab One",
+    "weight": 400,
+    "size": 0.12,
+    "color": "#facc15",
+    "anim": "pop",
+    "durIn": 0.9,
+    "y": 0.45,
+    "shadow": false,
+    "strokes": [
+      {
+        "color": "#000000",
+        "width": 0.06
+      }
+    ],
+    "shadow3d": {
+      "color": "#06b6d4",
+      "depth": 0.08
+    }
+  }
+}

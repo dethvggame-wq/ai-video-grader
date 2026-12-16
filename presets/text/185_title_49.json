@@ -1,0 +1,19 @@
+{
+  "name": "Music ចង្វាក់",
+  "icon": "🎵",
+  "category": "title",
+  "layer": {
+    "text": "FEEL THE BEAT",
+    "font": "Righteous",
+    "weight": 400,
+    "size": 0.1,
+    "color": "#f0abfc",
+    "anim": "l_wave_in",
+    "durIn": 0.9,
+    "y": 0.45,
+    "shadow": false,
+    "loop": "wave",
+    "glow": "#a855f7",
+    "glowAmt": 50
+  }
+}

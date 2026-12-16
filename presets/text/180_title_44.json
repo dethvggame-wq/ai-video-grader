@@ -1,0 +1,27 @@
+{
+  "name": "Kids ក្មេង",
+  "icon": "🧸",
+  "category": "title",
+  "layer": {
+    "text": "PLAY TIME",
+    "font": "Baloo 2",
+    "weight": 700,
+    "size": 0.13,
+    "color": "#fde047",
+    "anim": "l_elastic",
+    "durIn": 0.9,
+    "y": 0.45,
+    "shadow": false,
+    "loop": "jump",
+    "strokes": [
+      {
+        "color": "#2563eb",
+        "width": 0.09
+      },
+      {
+        "color": "#ffffff",
+        "width": 0.05
+      }
+    ]
+  }
+}

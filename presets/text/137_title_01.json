@@ -1,0 +1,28 @@
+{
+  "name": "ខ្មែរ មាសទង់",
+  "icon": "🏮",
+  "category": "title",
+  "layer": {
+    "text": "សួស្តីឆ្នាំថ្មី",
+    "font": "Moul",
+    "weight": 400,
+    "size": 0.085,
+    "color": "#fde68a",
+    "anim": "l_pop",
+    "durIn": 0.9,
+    "y": 0.45,
+    "shadow": false,
+    "loop": "shine",
+    "color2": "#d97706",
+    "strokes": [
+      {
+        "color": "#7f1d1d",
+        "width": 0.06
+      }
+    ],
+    "shadow3d": {
+      "color": "#450a0a",
+      "depth": 0.05
+    }
+  }
+}

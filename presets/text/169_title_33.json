@@ -1,0 +1,23 @@
+{
+  "name": "Stencil Army",
+  "icon": "🪖",
+  "category": "title",
+  "layer": {
+    "text": "MISSION",
+    "font": "Staatliches",
+    "weight": 400,
+    "size": 0.15,
+    "color": "#d9f99d",
+    "anim": "stretch",
+    "durIn": 0.9,
+    "y": 0.45,
+    "shadow": true,
+    "strokes": [
+      {
+        "color": "#1a2e05",
+        "width": 0.07
+      }
+    ],
+    "shadowAmt": 60
+  }
+}

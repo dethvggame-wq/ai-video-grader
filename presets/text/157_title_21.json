@@ -1,0 +1,27 @@
+{
+  "name": "Comic POW",
+  "icon": "🗯",
+  "category": "title",
+  "layer": {
+    "text": "POW!",
+    "font": "Bangers",
+    "weight": 400,
+    "size": 0.2,
+    "color": "#facc15",
+    "anim": "spiral",
+    "durIn": 0.9,
+    "y": 0.45,
+    "shadow": false,
+    "loop": "wiggle",
+    "strokes": [
+      {
+        "color": "#000000",
+        "width": 0.08
+      }
+    ],
+    "shadow3d": {
+      "color": "#dc2626",
+      "depth": 0.1
+    }
+  }
+}

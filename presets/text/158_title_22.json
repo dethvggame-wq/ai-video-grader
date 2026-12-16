@@ -1,0 +1,18 @@
+{
+  "name": "Elegant Script",
+  "icon": "🖋",
+  "category": "title",
+  "layer": {
+    "text": "Beautiful",
+    "font": "Great Vibes",
+    "weight": 400,
+    "size": 0.16,
+    "color": "#ffffff",
+    "anim": "l_glow_in",
+    "durIn": 1.4,
+    "y": 0.45,
+    "shadow": false,
+    "glow": "#fde68a",
+    "glowAmt": 35
+  }
+}

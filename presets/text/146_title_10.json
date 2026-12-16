@@ -1,0 +1,19 @@
+{
+  "name": "ខ្មែរ Neon ផ្កាឈូក",
+  "icon": "💗",
+  "category": "title",
+  "layer": {
+    "text": "ស្រលាញ់",
+    "font": "Kantumruy Pro",
+    "weight": 700,
+    "size": 0.1,
+    "color": "#ffe4f1",
+    "anim": "l_neon",
+    "durIn": 1.2,
+    "y": 0.45,
+    "shadow": false,
+    "loop": "flicker",
+    "glow": "#ff2d95",
+    "glowAmt": 80
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "name": "ខ្មែរ ស្លាកក្រហម",
+  "icon": "🟥",
+  "category": "title",
+  "layer": {
+    "text": "បញ្ចុះតម្លៃ",
+    "font": "Koulen",
+    "weight": 400,
+    "size": 0.09,
+    "color": "#ffffff",
+    "anim": "swing_in",
+    "durIn": 0.9,
+    "y": 0.45,
+    "shadow": true,
+    "box": {
+      "color": "#dc2626",
+      "opacity": 1,
+      "radius": 0.15,
+      "padX": 0.55,
+      "padY": 0.22,
+      "mode": "block"
+    },
+    "shadowAmt": 60
+  }
+}

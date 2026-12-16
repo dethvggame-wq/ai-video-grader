@@ -1,0 +1,17 @@
+{
+  "name": "Typewriter Vintage",
+  "icon": "⌨️",
+  "category": "title",
+  "layer": {
+    "text": "Once upon a time",
+    "font": "Courier Prime",
+    "weight": 700,
+    "size": 0.07,
+    "color": "#fef3c7",
+    "anim": "typewriter",
+    "durIn": 1.8,
+    "y": 0.45,
+    "shadow": true,
+    "shadowAmt": 60
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "name": "Chrome ប្រាក់",
+  "icon": "🪩",
+  "category": "title",
+  "layer": {
+    "text": "CHROME",
+    "font": "Russo One",
+    "weight": 400,
+    "size": 0.13,
+    "color": "#f8fafc",
+    "anim": "flip",
+    "durIn": 0.9,
+    "y": 0.45,
+    "shadow": false,
+    "loop": "shine",
+    "color2": "#64748b",
+    "strokes": [
+      {
+        "color": "#0f172a",
+        "width": 0.05
+      }
+    ],
+    "shadow3d": {
+      "color": "#334155",
+      "depth": 0.06
+    }
+  }
+}

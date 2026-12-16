@@ -1,0 +1,27 @@
+{
+  "name": "Sport ទ្រេត",
+  "icon": "🏁",
+  "category": "title",
+  "layer": {
+    "text": "GAME DAY",
+    "font": "Teko",
+    "weight": 700,
+    "size": 0.17,
+    "color": "#ffffff",
+    "anim": "motion",
+    "durIn": 0.6,
+    "y": 0.45,
+    "shadow": false,
+    "italic": true,
+    "strokes": [
+      {
+        "color": "#16a34a",
+        "width": 0.07
+      }
+    ],
+    "shadow3d": {
+      "color": "#052e16",
+      "depth": 0.06
+    }
+  }
+}

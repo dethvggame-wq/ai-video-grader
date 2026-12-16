@@ -1,0 +1,25 @@
+{
+  "name": "ខ្មែរ ខៀវទំនើប",
+  "icon": "💠",
+  "category": "title",
+  "layer": {
+    "text": "បច្ចេកវិទ្យាទំនើប",
+    "font": "Kantumruy Pro",
+    "weight": 700,
+    "size": 0.075,
+    "color": "#e0f2fe",
+    "anim": "split_open",
+    "durIn": 0.9,
+    "y": 0.45,
+    "shadow": true,
+    "loop": "shine",
+    "color2": "#38bdf8",
+    "strokes": [
+      {
+        "color": "#0c4a6e",
+        "width": 0.06
+      }
+    ],
+    "shadowAmt": 60
+  }
+}

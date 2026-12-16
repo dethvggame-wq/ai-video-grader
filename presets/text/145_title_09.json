@@ -1,0 +1,26 @@
+{
+  "name": "ខ្មែរ ក្រហមមាស 3D",
+  "icon": "🎊",
+  "category": "title",
+  "layer": {
+    "text": "អបអរសាទរ",
+    "font": "Bayon",
+    "weight": 400,
+    "size": 0.11,
+    "color": "#fde047",
+    "anim": "drop_bounce",
+    "durIn": 0.9,
+    "y": 0.45,
+    "shadow": false,
+    "strokes": [
+      {
+        "color": "#b91c1c",
+        "width": 0.08
+      }
+    ],
+    "shadow3d": {
+      "color": "#7f1d1d",
+      "depth": 0.08
+    }
+  }
+}

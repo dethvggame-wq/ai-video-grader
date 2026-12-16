@@ -1,0 +1,20 @@
+{
+  "name": "ខ្មែរ ស្រស់ស្អាត",
+  "icon": "🌷",
+  "category": "title",
+  "layer": {
+    "text": "ស្រស់ស្អាតជារៀងរហូត",
+    "font": "Moulpali",
+    "weight": 400,
+    "size": 0.07,
+    "color": "#ffffff",
+    "anim": "l_glow_in",
+    "durIn": 0.9,
+    "y": 0.45,
+    "shadow": false,
+    "loop": "float",
+    "color2": "#fbcfe8",
+    "glow": "#f472b6",
+    "glowAmt": 45
+  }
+}

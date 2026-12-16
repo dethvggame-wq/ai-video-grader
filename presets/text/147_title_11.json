@@ -1,0 +1,23 @@
+{
+  "name": "ខ្មែរ ស-ខ្មៅ ប្រណីត",
+  "icon": "🤍",
+  "category": "title",
+  "layer": {
+    "text": "សេវាកម្មឆ្នើម",
+    "font": "Noto Serif Khmer Black",
+    "weight": 700,
+    "size": 0.075,
+    "color": "#ffffff",
+    "anim": "blur",
+    "durIn": 1.2,
+    "y": 0.45,
+    "shadow": true,
+    "strokes": [
+      {
+        "color": "#000000",
+        "width": 0.05
+      }
+    ],
+    "shadowAmt": 60
+  }
+}

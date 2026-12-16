@@ -1,0 +1,23 @@
+{
+  "name": "Outline ប្រហោង",
+  "icon": "⭕",
+  "category": "title",
+  "layer": {
+    "text": "OUTLINE",
+    "font": "Anton",
+    "weight": 400,
+    "size": 0.16,
+    "color": "#00000000",
+    "anim": "l_flip",
+    "durIn": 0.9,
+    "y": 0.45,
+    "shadow": false,
+    "strokes": [
+      {
+        "color": "#ffffff",
+        "width": 0.05
+      }
+    ],
+    "glow": null
+  }
+}

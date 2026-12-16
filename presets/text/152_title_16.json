@@ -1,0 +1,28 @@
+{
+  "name": "Bold ក្រហម Impact",
+  "icon": "💥",
+  "category": "title",
+  "layer": {
+    "text": "BIG NEWS",
+    "font": "Anton",
+    "weight": 400,
+    "size": 0.16,
+    "color": "#ffffff",
+    "anim": "zoom_big",
+    "durIn": 0.9,
+    "y": 0.45,
+    "shadow": false,
+    "loop": "shake",
+    "italic": true,
+    "strokes": [
+      {
+        "color": "#dc2626",
+        "width": 0.07
+      }
+    ],
+    "shadow3d": {
+      "color": "#450a0a",
+      "depth": 0.08
+    }
+  }
+}

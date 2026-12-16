@@ -474,6 +474,81 @@ class Api:
 QUIT = {"ok": False}
 
 
+def _set_app_id():
+    """Windows taskbar៖ ឲ្យ app មាន icon ផ្ទាល់ខ្លួន (មិនមែន icon របស់ Python)"""
+    if os.name != "nt":
+        return
+    try:
+        import ctypes
+        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("AIVideoGrader.App")
+    except Exception as e:  # noqa: BLE001
+        print(f"app id: {e}")
+
+
+def _win32_set_icon(ico):
+    """Win32៖ ដាក់ icon លើគ្រប់វិនដូរបស់ process នេះ (មិនពឹងលើចំណងជើង)"""
+    import ctypes
+    from ctypes import wintypes
+    u = ctypes.windll.user32
+    u.LoadImageW.restype = wintypes.HANDLE
+    u.LoadImageW.argtypes = [wintypes.HINSTANCE, wintypes.LPCWSTR, wintypes.UINT, ctypes.c_int, ctypes.c_int, wintypes.UINT]
+    u.SendMessageW.argtypes = [wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM]
+    u.SendMessageW.restype = ctypes.c_ssize_t
+    u.GetWindowThreadProcessId.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.DWORD)]
+    big = u.LoadImageW(None, ico, 1, u.GetSystemMetrics(11), u.GetSystemMetrics(12), 0x10)
+    small = u.LoadImageW(None, ico, 1, u.GetSystemMetrics(49), u.GetSystemMetrics(50), 0x10)
+    pid, found = os.getpid(), []
+    PROC = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+
+    def cb(hwnd, _):
+        p_ = wintypes.DWORD()
+        u.GetWindowThreadProcessId(hwnd, ctypes.byref(p_))
+        if p_.value == pid and u.IsWindowVisible(hwnd):
+            found.append(hwnd)
+        return True
+    u.EnumWindows(PROC(cb), 0)
+    for h in found:
+        if small:
+            u.SendMessageW(h, 0x80, 0, small)      # WM_SETICON ICON_SMALL → របារចំណងជើង
+        if big:
+            u.SendMessageW(h, 0x80, 1, big)        # ICON_BIG → taskbar / Alt+Tab
+    return len(found)
+
+
+def _set_window_icon():
+    """ដាក់ logo របស់ app នៅលើរបារចំណងជើង និង taskbar (Windows) — ធ្វើច្រើនដង ព្រោះ pywebview អាចប្តូរវិញ"""
+    if os.name != "nt":
+        return
+    ico = os.path.join(HERE, "icon.ico")
+    if not os.path.exists(ico):
+        print("window icon: icon.ico not found")
+        return
+    for delay in (0.3, 1.0, 2.5, 5.0):
+        time.sleep(delay)
+        ok = False
+        try:                                        # ១) WinForms (pywebview លើ Windows)
+            from System import Action               # noqa: PLC0415  (pythonnet)
+            from System.Drawing import Icon as NetIcon  # noqa: PLC0415
+            form = WINDOW.native
+            if form is not None:
+                def apply():
+                    form.Icon = NetIcon(ico)
+                    form.ShowIcon = True
+                form.Invoke(Action(apply))
+                ok = True
+        except Exception as e:  # noqa: BLE001
+            if delay == 0.3:
+                print(f"window icon (winforms): {e}")
+        try:                                        # ២) Win32
+            n = _win32_set_icon(ico)
+            ok = ok or n > 0
+        except Exception as e:  # noqa: BLE001
+            if delay == 0.3:
+                print(f"window icon (win32): {e}")
+        if delay == 0.3:
+            print(f"window icon set: {ok}")
+
+
 def _on_closing():
     """ចុច ✕ → មិនបិទភ្លាម; បង្ហាញផ្ទាំងសួរបញ្ជាក់ក្នុង app (ការពារច្រឡំដៃ)"""
     if QUIT["ok"]:
@@ -503,6 +578,7 @@ def main():
     with open(os.path.join(HERE, "i18n.js"), encoding="utf-8") as f:
         html = html.replace("<!--I18N-->", "<script>" + f.read() + "</script>")
     fonts.prefetch_all()  # ទាញ font នៅ background សម្រាប់ប្រើ offline
+    _set_app_id()
     WINDOW = webview.create_window("AI Video Grader", html=html, js_api=Api(),
                                    width=1360, height=860, min_size=(1000, 660),
                                    background_color="#0a0d14")
@@ -510,7 +586,10 @@ def main():
         WINDOW.events.closing += _on_closing      # ❓ សួរបញ្ជាក់មុនបិទ app
     except Exception as e:  # noqa: BLE001
         print(f"close confirm unavailable: {e}")
-    webview.start()
+    try:
+        webview.start(_set_window_icon, icon=os.path.join(HERE, "icon.ico"))   # រត់ក្រោយវិនដូបើក
+    except TypeError:
+        webview.start(_set_window_icon)
     os._exit(0)
 
 

@@ -1,0 +1,31 @@
+{
+  "name": "Stamp ត្រា",
+  "icon": "🔖",
+  "category": "title",
+  "layer": {
+    "text": "APPROVED",
+    "font": "Black Ops One",
+    "weight": 400,
+    "size": 0.11,
+    "color": "#dc2626",
+    "anim": "zoom_big",
+    "durIn": 0.4,
+    "y": 0.45,
+    "shadow": false,
+    "rotate": -8,
+    "box": {
+      "color": "#ffffff",
+      "opacity": 0.0,
+      "radius": 0.05,
+      "padX": 0.4,
+      "padY": 0.15,
+      "mode": "block"
+    },
+    "strokes": [
+      {
+        "color": "#ffffff",
+        "width": 0.05
+      }
+    ]
+  }
+}

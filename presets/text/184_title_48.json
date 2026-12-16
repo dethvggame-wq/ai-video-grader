@@ -1,0 +1,20 @@
+{
+  "name": "Horror គួរឲ្យខ្លាច",
+  "icon": "🦇",
+  "category": "title",
+  "layer": {
+    "text": "SCARY",
+    "font": "Creepster",
+    "weight": 400,
+    "size": 0.17,
+    "color": "#fecaca",
+    "anim": "glitch_in",
+    "durIn": 0.9,
+    "y": 0.45,
+    "shadow": false,
+    "loop": "flicker",
+    "color2": "#991b1b",
+    "glow": "#dc2626",
+    "glowAmt": 45
+  }
+}

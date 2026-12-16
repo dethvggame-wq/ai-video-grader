@@ -1,0 +1,29 @@
+{
+  "name": "Bubble ផ្កាឈូក",
+  "icon": "🫧",
+  "category": "title",
+  "layer": {
+    "text": "CUTE",
+    "font": "Fredoka",
+    "weight": 700,
+    "size": 0.16,
+    "color": "#ffffff",
+    "anim": "l_pop",
+    "durIn": 0.9,
+    "y": 0.45,
+    "shadow": true,
+    "loop": "jump",
+    "strokes": [
+      {
+        "color": "#ec4899",
+        "width": 0.1
+      },
+      {
+        "color": "#ffffff",
+        "width": 0.06
+      }
+    ],
+    "shadowColor": "#9d174d",
+    "shadowAmt": 60
+  }
+}

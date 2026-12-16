@@ -1,0 +1,24 @@
+{
+  "name": "Rainbow Pop",
+  "icon": "🌈",
+  "category": "title",
+  "layer": {
+    "text": "HAPPY",
+    "font": "Chewy",
+    "weight": 400,
+    "size": 0.17,
+    "color": "#f472b6",
+    "anim": "l_scatter",
+    "durIn": 0.9,
+    "y": 0.45,
+    "shadow": true,
+    "loop": "rainbow",
+    "strokes": [
+      {
+        "color": "#ffffff",
+        "width": 0.08
+      }
+    ],
+    "shadowAmt": 60
+  }
+}

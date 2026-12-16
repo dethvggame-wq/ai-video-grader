@@ -1,0 +1,26 @@
+{
+  "name": "Fire ភ្លើង",
+  "icon": "🔥",
+  "category": "title",
+  "layer": {
+    "text": "HOT DEAL",
+    "font": "Luckiest Guy",
+    "weight": 400,
+    "size": 0.13,
+    "color": "#fef08a",
+    "anim": "zoom_big",
+    "durIn": 0.9,
+    "y": 0.45,
+    "shadow": false,
+    "loop": "flicker",
+    "color2": "#ea580c",
+    "glow": "#f97316",
+    "glowAmt": 60,
+    "strokes": [
+      {
+        "color": "#7c2d12",
+        "width": 0.05
+      }
+    ]
+  }
+}

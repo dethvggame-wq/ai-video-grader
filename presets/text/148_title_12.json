@@ -1,0 +1,24 @@
+{
+  "name": "ខ្មែរ ទឹកក្រូចកក់ក្តៅ",
+  "icon": "🍊",
+  "category": "title",
+  "layer": {
+    "text": "រសជាតិដើម",
+    "font": "Koh Santepheap Black",
+    "weight": 700,
+    "size": 0.095,
+    "color": "#fed7aa",
+    "anim": "l_drop",
+    "durIn": 0.9,
+    "y": 0.45,
+    "shadow": false,
+    "loop": "jump",
+    "color2": "#ea580c",
+    "strokes": [
+      {
+        "color": "#431407",
+        "width": 0.07
+      }
+    ]
+  }
+}

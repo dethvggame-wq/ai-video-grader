@@ -1,0 +1,19 @@
+{
+  "name": "Retro 80s",
+  "icon": "📼",
+  "category": "title",
+  "layer": {
+    "text": "RETRO",
+    "font": "Monoton",
+    "weight": 400,
+    "size": 0.14,
+    "color": "#fdf4ff",
+    "anim": "l_flip",
+    "durIn": 0.9,
+    "y": 0.45,
+    "shadow": false,
+    "glow": "#e879f9",
+    "glowAmt": 55,
+    "color2": "#f0abfc"
+  }
+}

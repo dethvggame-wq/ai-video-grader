@@ -1,0 +1,29 @@
+{
+  "name": "ខ្មែរ ក្រហមភ្លឺ",
+  "icon": "🧧",
+  "category": "title",
+  "layer": {
+    "text": "ប្រូម៉ូសិនពិសេស",
+    "font": "Koulen",
+    "weight": 400,
+    "size": 0.1,
+    "color": "#ffffff",
+    "anim": "zoom_big",
+    "durIn": 0.9,
+    "y": 0.45,
+    "shadow": false,
+    "loop": "heartbeat",
+    "strokes": [
+      {
+        "color": "#dc2626",
+        "width": 0.08
+      },
+      {
+        "color": "#ffffff",
+        "width": 0.05
+      }
+    ],
+    "glow": "#ef4444",
+    "glowAmt": 40
+  }
+}

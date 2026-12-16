@@ -1,0 +1,26 @@
+{
+  "name": "ខ្មែរ ស្លាកមាស",
+  "icon": "🟨",
+  "category": "title",
+  "layer": {
+    "text": "ថ្មីបំផុត",
+    "font": "Koulen",
+    "weight": 400,
+    "size": 0.09,
+    "color": "#422006",
+    "anim": "pop",
+    "durIn": 0.9,
+    "y": 0.45,
+    "shadow": true,
+    "loop": "pulse",
+    "box": {
+      "color": "#facc15",
+      "opacity": 1,
+      "radius": 0.3,
+      "padX": 0.55,
+      "padY": 0.22,
+      "mode": "block"
+    },
+    "shadowAmt": 60
+  }
+}

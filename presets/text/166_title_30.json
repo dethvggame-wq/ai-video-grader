@@ -1,0 +1,28 @@
+{
+  "name": "Gold 3D",
+  "icon": "🥇",
+  "category": "title",
+  "layer": {
+    "text": "WINNER",
+    "font": "Titan One",
+    "weight": 400,
+    "size": 0.14,
+    "color": "#fde047",
+    "anim": "drop_bounce",
+    "durIn": 0.9,
+    "y": 0.45,
+    "shadow": false,
+    "loop": "shine",
+    "color2": "#f59e0b",
+    "strokes": [
+      {
+        "color": "#713f12",
+        "width": 0.06
+      }
+    ],
+    "shadow3d": {
+      "color": "#422006",
+      "depth": 0.09
+    }
+  }
+}

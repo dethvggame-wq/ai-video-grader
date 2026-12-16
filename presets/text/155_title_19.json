@@ -1,0 +1,19 @@
+{
+  "name": "Neon ខៀវ Cyber",
+  "icon": "🔷",
+  "category": "title",
+  "layer": {
+    "text": "NIGHT CITY",
+    "font": "Orbitron",
+    "weight": 700,
+    "size": 0.09,
+    "color": "#e0f2fe",
+    "anim": "l_neon",
+    "durIn": 1.2,
+    "y": 0.45,
+    "shadow": false,
+    "loop": "flicker",
+    "glow": "#0ea5e9",
+    "glowAmt": 80
+  }
+}

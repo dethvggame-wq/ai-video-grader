@@ -1,0 +1,24 @@
+{
+  "name": "Travel ធ្វើដំណើរ",
+  "icon": "✈️",
+  "category": "title",
+  "layer": {
+    "text": "LET'S GO",
+    "font": "Kanit",
+    "weight": 700,
+    "size": 0.13,
+    "color": "#ffffff",
+    "anim": "slide_right",
+    "durIn": 0.9,
+    "y": 0.45,
+    "shadow": true,
+    "italic": true,
+    "strokes": [
+      {
+        "color": "#0284c7",
+        "width": 0.07
+      }
+    ],
+    "shadowAmt": 60
+  }
+}

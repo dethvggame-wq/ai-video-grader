@@ -1,0 +1,26 @@
+{
+  "name": "Fitness ខ្លាំង",
+  "icon": "💪",
+  "category": "title",
+  "layer": {
+    "text": "NO PAIN NO GAIN",
+    "font": "Fjalla One",
+    "weight": 400,
+    "size": 0.09,
+    "color": "#ffffff",
+    "anim": "shake_in",
+    "durIn": 0.9,
+    "y": 0.45,
+    "shadow": false,
+    "loop": "shake",
+    "italic": true,
+    "box": {
+      "color": "#dc2626",
+      "opacity": 1,
+      "radius": 0.05,
+      "padX": 0.5,
+      "padY": 0.2,
+      "mode": "block"
+    }
+  }
+}

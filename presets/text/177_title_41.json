@@ -1,0 +1,27 @@
+{
+  "name": "Food ឆ្ងាញ់",
+  "icon": "🍜",
+  "category": "title",
+  "layer": {
+    "text": "YUMMY!",
+    "font": "Lilita One",
+    "weight": 400,
+    "size": 0.16,
+    "color": "#fb923c",
+    "anim": "l_drop",
+    "durIn": 0.9,
+    "y": 0.45,
+    "shadow": false,
+    "loop": "jump",
+    "strokes": [
+      {
+        "color": "#ffffff",
+        "width": 0.08
+      }
+    ],
+    "shadow3d": {
+      "color": "#7c2d12",
+      "depth": 0.06
+    }
+  }
+}

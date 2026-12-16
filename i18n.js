@@ -165,6 +165,11 @@ const I18N_DICT = {
   "បញ្ជី": "List", "ផ្កាឈូក": "pink", "ស្វាយ": "purple", "បៃតង": "green", "ខៀវ": "blue", "ក្រហម": "red", "ទឹកក្រូច": "orange", "មាស": "gold",
   "កាតស": "White card", "គែមខ្មៅ": "Black outline", "កាតខ្មៅ": "Black card", "កាតខៀវ": "Blue card", "កាតបៃតង": "Green card",
   "ធម្មជាតិ": "natural", "កាតស្វាយ": "Purple card", "កាតក្រហម": "Red card", "ប្រូម៉ូ": "promo", "ប្រណីត": "elegant", "ជំហាន": "Steps", "លឿង": "yellow",
+  // v2.9 — title templates
+  "ខ្មែរ": "Khmer", "ភ្លឺ": "bright", "ស្រស់ស្អាត": "beautiful", "ទំនើប": "modern", "ស្លាក": "tag", "រលោង": "glossy", "ស-ខ្មៅ": "black & white",
+  "កក់ក្តៅ": "warm", "ក្នុងប្រអប់ខ្មៅ": "in black box", "ស្រមោលវែង": "long shadow", "ថ្ងៃលិច": "sunset", "ប្រាក់": "silver", "ទ្រេត": "italic",
+  "ស្តើង": "thin", "ភ្លើង": "fire", "ទឹកកក": "ice", "ត្រា": "stamp", "ប្រហោង": "hollow", "ធ្វើដំណើរ": "travel", "ក្មេង": "kids", "ខ្លាំង": "strong",
+  "ស្ងប់": "calm", "គួរឲ្យខ្លាច": "scary", "ចង្វាក់": "rhythm", "ឆ្ងាញ់": "yummy", "ផ្ទៃលឿង": "yellow highlight", "មាសទង់": "gold banner",
   // backend messages
   "មិនអាចទាញយក font": "Can't download font", "បានទេ — ពិនិត្យ internet (ត្រូវការតែលើកដំបូង)": "— check your internet (needed the first time only)",
   "មិនអាចបើករូបភាពនេះបានទេ": "Can't open this image", "មិនអាចយករូបពី video នៅពេលនេះបានទេ": "Can't read a frame at this time",

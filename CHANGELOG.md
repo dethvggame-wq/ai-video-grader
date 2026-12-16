@@ -1,5 +1,11 @@
 # មានអ្វីថ្មី
 
+## 2.9.0
+- 🔠 **Template ចំណងជើងថ្មី ៥០**៖ ខ្មែរ ១៥ (មាសទង់, ក្រហមភ្លឺ, Neon, ស្លាកក្រហម/មាស, 3D…) និង English ៣៥
+  (Impact, Sunset, Chrome, Cyber Neon, Retro 80s, Comic POW, Luxury, Sport, Glitch, Fire, Ice, Gold 3D, Typewriter,
+  Stamp, Cinematic, Highlight, Outline, Wedding, Food, Travel, Kids, Fitness, Sale, Horror, Music, Corporate…)
+- 🖼 ជួសជុល Logo app លើរបារចំណងជើង — ដាក់ឡើងវិញច្រើនដង និងប្រើ ២ វិធី (WinForms + Win32)
+
 ## 2.8.0
 - 📋 **Template បញ្ជីអត្ថប្រយោជន៍ថ្មី ៥០**៖ Pill ពណ៌ (៨), កាតស (៦), Glass ថ្លា (៤), គែមខ្មៅ (៦), Neon (៤),
   កាតធំ (៦), Minimal (៤), ជំហាន 1-2-3 / ១-២-៣ (៤), អក្សរ Gradient (៤), English (៤)

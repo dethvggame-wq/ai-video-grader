@@ -1,0 +1,26 @@
+{
+  "name": "Sale Tag ពណ៌",
+  "icon": "🏷",
+  "category": "title",
+  "layer": {
+    "text": "SALE 70%",
+    "font": "Paytone One",
+    "weight": 400,
+    "size": 0.11,
+    "color": "#ffffff",
+    "anim": "swing_in",
+    "durIn": 0.9,
+    "y": 0.45,
+    "shadow": true,
+    "loop": "heartbeat",
+    "box": {
+      "color": "#7c3aed",
+      "opacity": 1,
+      "radius": 1,
+      "padX": 0.6,
+      "padY": 0.25,
+      "mode": "block"
+    },
+    "shadowAmt": 60
+  }
+}
